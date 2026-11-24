@@ -12,9 +12,10 @@ workflows:
     scripts:
       - name: Descargar dependencias
         script: cd app && flutter pub get
-      - name: Compilar IPA sin firmar
+      - name: Compilar app iOS sin firmar
+        # Con --no-codesign Flutter crea el .xcarchive pero NO el .ipa.
         script: cd app && flutter build ipa --release --no-codesign
-      - name: Verificar IPA
-        script: find app/build/ios/ipa -name "*.ipa" -exec ls -lh {} \;
+      - name: Empaquetar IPA sin firmar
+        script: bash tools/package_unsigned_ipa.sh
     artifacts:
-      - app/build/ios/ipa/*.ipa
+      - XSOUND-unsigned.ipa

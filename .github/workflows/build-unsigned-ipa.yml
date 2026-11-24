@@ -33,19 +33,13 @@ jobs:
         working-directory: app
         run: flutter pub get
 
-      - name: Compilar IPA sin firmar
+      - name: Compilar app iOS sin firmar
         working-directory: app
+        # Con --no-codesign Flutter crea el .xcarchive pero NO el .ipa.
         run: flutter build ipa --release --no-codesign
 
-      - name: Preparar artefacto
-        run: |
-          IPA=$(find app/build/ios/ipa -maxdepth 1 -name '*.ipa' | head -n 1)
-          if [ -z "$IPA" ]; then
-            echo "No se generó ningún IPA" >&2
-            exit 1
-          fi
-          cp "$IPA" XSOUND-unsigned.ipa
-          ls -lh XSOUND-unsigned.ipa
+      - name: Empaquetar IPA sin firmar
+        run: bash tools/package_unsigned_ipa.sh
 
       - name: Subir IPA
         uses: actions/upload-artifact@v4
