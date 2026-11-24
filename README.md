@@ -17,8 +17,11 @@ Teléfono (Flutter + just_audio + youtube_explode)  -->  YouTube
 Dispositivo A  -- archivo .json -->  Dispositivo B   (sin red, sin cuenta)
 ```
 
-## Novedades de la 1.4.0
+## Novedades de la 1.4.1
 
+- **Letras corregidas**: se limpian las marcas de palabra (`<00:12.34>`) que
+  LRCLIB devuelve en algunas canciones, se ignoran las líneas duplicadas y se
+  evita que la letra de la canción anterior se pinte al saltar de tema.
 - **Traspaso por respaldo JSON**: en *Ajustes → Traspaso* puedes exportar tus
   *Me gusta*, playlists, álbumes y búsquedas a un archivo `.json` y abrirlo en
   otro teléfono para importarlos. Las listas se unen sin duplicar canciones.
@@ -169,7 +172,7 @@ Dispositivo A  -- archivo .json -->  Dispositivo B   (sin red, sin cuenta)
 El APK ya compilado está en la raíz del proyecto:
 
 ```
-XSOUND-1.4.0.apk
+XSOUND-1.4.1.apk
 ```
 
 1. Copia el `.apk` al teléfono (cable, Telegram, Drive…).

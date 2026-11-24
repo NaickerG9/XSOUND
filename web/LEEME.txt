@@ -11,7 +11,6 @@ Qué subir al hosting (todo junto, manteniendo las carpetas):
     mark.png          (logo X de XSOUND)
     logo.png
     favicon.png
-    apple-touch.png
     style.css
     app.js
     covers/    (portadas para la demo de ambiente)
@@ -25,11 +24,11 @@ archivo no se muestra en la página: para el usuario es simplemente XSOUND.
 
 Contacto: naickerpr23@gmail.com
 
-Versión publicada: 1.4.0 beta (versionCode 14) · 60,1 MB
+Versión publicada: 1.4.1 beta (versionCode 15) · 60,1 MB
 SHA-256 de app.apk:
-  5196f027360dc4b5e34a863c9b8b5896c9487fb2c04ad085d3280cbd6db77e29
+  d5a077511cb8a81178c3de61f5d9e757e0854b2681ca028056fff742c0103e5c
 
-El paquete XSOUND-web-1.4.0.zip en la raíz del proyecto contiene esta carpeta
+El paquete XSOUND-web-1.4.1.zip en la raíz del proyecto contiene esta carpeta
 completa, lista para arrastrar a Netlify.
 
 Actualizaciones: sube también `version.json` y `_headers` a la raíz del sitio.

@@ -1,6 +1,6 @@
 {
-  "version": "1.4.0",
-  "build": 14,
-  "notes": "Pasa tus Me gusta y playlists a otro móvil con un respaldo JSON, sin cuentas ni nube. También se puede generar el IPA para iPhone y firmarlo en ESign.",
+  "version": "1.4.1",
+  "build": 15,
+  "notes": "Corregida la sincronización y el formato de las letras en varias canciones. El traspaso por respaldo JSON sigue pasando tus listas sin cuentas ni nube.",
   "url": "https://prismatic-madeleine-bcb25b.netlify.app/#descargar"
 }

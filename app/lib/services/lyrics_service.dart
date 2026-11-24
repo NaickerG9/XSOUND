@@ -68,7 +68,7 @@ class LyricsService {
   final Dio _dio;
   Directory? _cacheDir;
   final Map<String, Lyrics?> _memory = {};
-  final Set<String> _inflight = {};
+  final Map<String, Future<Lyrics?>> _inflight = {};
 
   static const _base = 'https://lrclib.net/api';
 
@@ -85,17 +85,30 @@ class LyricsService {
       _cacheDir == null ? null : File('${_cacheDir!.path}/$id.json');
 
   /// Devuelve la letra o null si no se encontró.
-  Future<Lyrics?> forTrack(Track track, {bool refresh = false}) async {
+  ///
+  /// Si ya hay una búsqueda en curso para la misma canción se comparte su
+  /// Future: antes se devolvía null y la pantalla mostraba "Todavía no hay
+  /// letra" aunque la petición estuviera a punto de terminar.
+  Future<Lyrics?> forTrack(Track track, {bool refresh = false}) {
     if (!refresh) {
-      if (_memory.containsKey(track.id)) return _memory[track.id];
+      if (_memory.containsKey(track.id)) {
+        return Future.value(_memory[track.id]);
+      }
       final cached = _readCache(track.id);
       if (cached != null) {
         _memory[track.id] = cached;
-        return cached;
+        return Future.value(cached);
       }
     }
-    if (_inflight.contains(track.id)) return null;
-    _inflight.add(track.id);
+    final pending = _inflight[track.id];
+    if (pending != null) return pending;
+
+    final future = _loadAndCache(track);
+    _inflight[track.id] = future;
+    return future;
+  }
+
+  Future<Lyrics?> _loadAndCache(Track track) async {
     try {
       final found = await _fetch(track);
       _memory[track.id] = found;
@@ -200,14 +213,18 @@ class LyricsService {
       if (lyrics == null) continue;
       final itemArtist = '${item['artistName'] ?? ''}'.toLowerCase();
       final itemTrack = '${item['trackName'] ?? ''}'.toLowerCase();
-      var score = 1;
-      if (lyrics.hasTimed) score += 3;
-      if (_similar(itemTrack, song.toLowerCase())) score += 3;
-      if (_similar(itemArtist, artist.toLowerCase())) score += 2;
-      if (score > bestScore) {
-        bestScore = score;
-        best = lyrics;
-      }
+      final trackMatch = _similar(itemTrack, song);
+      final artistMatch = _similar(itemArtist, artist);
+      // Un resultado que no se parece ni al título ni al artista es otra
+      // canción: antes podía ganar por tener letra sincronizada.
+      if (!trackMatch && !artistMatch) continue;
+      var score = lyrics.hasTimed ? 3 : 0;
+      if (trackMatch) score += 4;
+      if (artistMatch) score += 3;
+      if (artist.isNotEmpty && !artistMatch) score -= 1;
+      if (score <= bestScore) continue;
+      bestScore = score;
+      best = lyrics;
     }
     return best;
   }
@@ -239,30 +256,47 @@ class LyricsService {
       .replaceAll(RegExp(r'\s+'), ' ')
       .trim();
 
+  static final RegExp _lrcTime = RegExp(
+    r'\[(\d{1,3}):(\d{2})(?:[.:](\d{1,3}))?\]',
+  );
+  // LRCLIB devuelve en algunas canciones LRC "mejorado", con marcas de palabra
+  // tipo <00:12.34> dentro del texto. Si no se quitan, la letra sale llena de
+  // números raros en mitad de la frase.
+  static final RegExp _lrcWord = RegExp(r'<\d{1,3}:\d{2}(?:[.:]\d{1,3})?>');
+  static final RegExp _lrcMeta = RegExp(r'\[[A-Za-z]+:[^\]]*\]');
+  static final RegExp _lrcInvisible = RegExp(r'[\u200B-\u200D\uFEFF]');
+
   /// Convierte texto LRC (`[01:23.45] hola`) en líneas con tiempo.
   static List<LyricLine> parseLrc(String text) {
     if (text.trim().isEmpty) return const [];
     final lines = <LyricLine>[];
-    final regex = RegExp(r'\[(\d{1,2}):(\d{2})(?:[.:](\d{1,3}))?\]');
-    for (final raw in text.split('\n')) {
-      final matches = regex.allMatches(raw);
+    final seen = <String>{};
+    for (final raw in text.replaceAll('\r', '').split('\n')) {
+      final matches = _lrcTime.allMatches(raw).toList();
       if (matches.isEmpty) continue;
-      final content = raw.replaceAll(regex, '').trim();
+      final content = raw
+          .replaceAll(_lrcTime, '')
+          .replaceAll(_lrcWord, '')
+          .replaceAll(_lrcMeta, '')
+          .replaceAll(_lrcInvisible, '')
+          .replaceAll(RegExp(r'\s+'), ' ')
+          .trim();
       if (content.isEmpty) continue;
       for (final m in matches) {
         final minutes = int.parse(m.group(1)!);
         final seconds = int.parse(m.group(2)!);
         final frac = m.group(3);
-        var ms = 0;
-        if (frac != null) {
-          ms = int.parse(frac.padRight(3, '0').substring(0, 3));
-        }
-        lines.add(
-          LyricLine(
-            Duration(minutes: minutes, seconds: seconds, milliseconds: ms),
-            content,
-          ),
+        final ms = frac == null
+            ? 0
+            : int.parse(frac.padRight(3, '0').substring(0, 3));
+        final line = LyricLine(
+          Duration(minutes: minutes, seconds: seconds, milliseconds: ms),
+          content,
         );
+        // Algunas letras repiten el mismo instante dos veces: no queremos la
+        // misma frase duplicada resaltándose a la vez.
+        final key = '${line.time.inMilliseconds}|$content';
+        if (seen.add(key)) lines.add(line);
       }
     }
     lines.sort((a, b) => a.time.compareTo(b.time));

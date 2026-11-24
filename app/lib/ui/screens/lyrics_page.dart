@@ -52,6 +52,7 @@ class _LyricsPageState extends State<LyricsPage> {
   Lyrics? _lyrics;
   bool _loading = true;
   int _active = -1;
+  int _loadGeneration = 0;
   late Track _track = widget.track;
   final Map<int, GlobalKey> _keys = {};
   final ScrollController _scroll = ScrollController();
@@ -69,12 +70,17 @@ class _LyricsPageState extends State<LyricsPage> {
   }
 
   Future<void> _load({bool refresh = false}) async {
+    // Si el usuario salta de canción mientras llega la letra anterior, esa
+    // respuesta vieja no debe pintarse encima de la nueva.
+    final requested = _track;
+    final generation = ++_loadGeneration;
     setState(() {
       _loading = true;
     });
     final service = context.read<LyricsService>();
-    final lyrics = await service.forTrack(_track, refresh: refresh);
-    if (!mounted) return;
+    final lyrics = await service.forTrack(requested, refresh: refresh);
+    if (!mounted || generation != _loadGeneration) return;
+    if (_track.id != requested.id) return;
     setState(() {
       _lyrics = lyrics;
       _loading = false;
@@ -106,9 +112,15 @@ class _LyricsPageState extends State<LyricsPage> {
       _track = playing;
       _active = -1;
       _keys.clear();
+      // Limpiamos la letra anterior para que no se vea unos milisegundos con
+      // la canción nueva mientras llega su respaldo.
+      _lyrics = null;
+      _loading = true;
+      _loadGeneration++;
       if (_scroll.hasClients) _scroll.jumpTo(0);
+      final id = playing.id;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _load();
+        if (mounted && _track.id == id) _load();
       });
     }
     final track = _track;
