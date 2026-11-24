@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  El icono de la notificación se referencia desde Dart (audio_service), así que
+  el reductor de recursos no lo ve y lo eliminaba del APK. Eso hacía que el
+  reproductor cerrara la app al mostrar la notificación.
+-->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/xsound_notification" />

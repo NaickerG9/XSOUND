@@ -1,0 +1,724 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:path_provider/path_provider.dart';
+
+import '../models/collection.dart';
+import '../models/track.dart';
+
+/// Guarda en disco: me gusta, descargas, historial y ajustes.
+/// Todo en JSON para que sea simple, rapido y funcione en Android y Linux.
+class LibraryStore extends ChangeNotifier {
+  LibraryStore();
+
+  Directory? _root;
+  File? _stateFile;
+  File? _collectionsFile;
+  Timer? _saveTimer;
+
+  final List<Track> _liked = [];
+  final List<Track> _recents = [];
+  final List<String> _searches = [];
+  final List<MusicCollection> _collections = [];
+  final Map<String, DownloadInfo> _downloads = {};
+  final Map<String, String> _localPaths = {};
+
+  bool _ready = false;
+  bool _autoDownloadOnLike = true;
+  bool _offlineMode = false;
+  bool _offlineAuto = false;
+  bool _crossfade = false;
+  bool _eqEnabled = false;
+  bool _autoplayRadio = true;
+  int _crossfadeSeconds = 4;
+  double _volume = 0.9;
+  String _iconVariant = 'classic';
+  bool _matteMode = false;
+  String _audioRoute = 'auto';
+  int _lastNotifiedBuild = 0;
+  List<double> _eqGains = const [0, 0, 0, 0, 0];
+
+  bool get ready => _ready;
+  bool get autoDownloadOnLike => _autoDownloadOnLike;
+  bool get offlineMode => _offlineMode;
+
+  /// El modo sin conexión lo activó la propia app al arrancar sin red (no el
+  /// usuario). Se puede quitar solo cuando vuelve la conexión.
+  bool get offlineAuto => _offlineAuto;
+  bool get crossfade => _crossfade;
+  bool get eqEnabled => _eqEnabled;
+  bool get autoplayRadio => _autoplayRadio;
+  int get crossfadeSeconds => _crossfadeSeconds;
+  double get volume => _volume;
+  String get iconVariant => _iconVariant;
+  bool get matteMode => _matteMode;
+  String get audioRoute => _audioRoute;
+
+  /// Último build por el que ya se avisó, para no repetir la notificación.
+  int get lastNotifiedBuild => _lastNotifiedBuild;
+
+  List<double> get eqGains => List.unmodifiable(_eqGains);
+
+  /// Playlists y álbumes guardados.
+  List<MusicCollection> get collections => List.unmodifiable(_collections);
+  List<MusicCollection> get playlists =>
+      _collections.where((c) => !c.isAlbum).toList();
+  List<MusicCollection> get albums =>
+      _collections.where((c) => c.isAlbum).toList();
+
+  MusicCollection? collectionById(String id) {
+    for (final c in _collections) {
+      if (c.id == id) return c;
+    }
+    return null;
+  }
+
+  List<Track> get liked => List.unmodifiable(_liked);
+  List<Track> get recents => List.unmodifiable(_recents);
+
+  List<Track> get downloadedTracks {
+    final tracks = _downloads.entries
+        .where((e) => e.value.isDone)
+        .map((e) => trackById(e.key))
+        .whereType<Track>()
+        .toList();
+    tracks.sort((a, b) {
+      final da = _downloads[a.id]?.sizeBytes ?? 0;
+      final db = _downloads[b.id]?.sizeBytes ?? 0;
+      return db.compareTo(da);
+    });
+    return tracks;
+  }
+
+  int get downloadsCount => downloadedTracks.length;
+
+  int get downloadsSize => _downloads.values
+      .where((d) => d.isDone)
+      .fold(0, (sum, d) => sum + (d.sizeBytes ?? 0));
+
+  List<Track> get allKnown {
+    final map = <String, Track>{};
+    for (final t in _recents) {
+      map[t.id] = t;
+    }
+    for (final t in _liked) {
+      map[t.id] = t;
+    }
+    for (final id in _downloads.keys) {
+      final t = trackById(id);
+      if (t != null) map[id] = t;
+    }
+    return map.values.toList();
+  }
+
+  Track? trackById(String id) {
+    for (final t in _liked) {
+      if (t.id == id) return t;
+    }
+    for (final t in _recents) {
+      if (t.id == id) return t;
+    }
+    final cached = _metaCache[id];
+    return cached;
+  }
+
+  final Map<String, Track> _metaCache = {};
+
+  // ------------------------------------------------------------- arranque
+  Future<void> init() async {
+    _root = Directory(
+      '${(await getApplicationSupportDirectory()).path}/xsound',
+    );
+    await _root!.create(recursive: true);
+    await Directory('${_root!.path}/media').create(recursive: true);
+    await Directory('${_root!.path}/covers').create(recursive: true);
+    await Directory('${_root!.path}/lyrics').create(recursive: true);
+    _stateFile = File('${_root!.path}/state.json');
+    _collectionsFile = File('${_root!.path}/collections.json');
+
+    if (await _stateFile!.exists()) {
+      try {
+        final data = jsonDecode(
+          await _stateFile!.readAsString(),
+        ) as Map<String, dynamic>;
+        _autoDownloadOnLike = data['autoDownloadOnLike'] as bool? ?? true;
+        _offlineMode = data['offlineMode'] as bool? ?? false;
+        _offlineAuto = data['offlineAuto'] as bool? ?? false;
+        _crossfade = data['crossfade'] as bool? ?? false;
+        _crossfadeSeconds = (data['crossfadeSeconds'] as num?)?.toInt() ?? 4;
+        _volume = (data['volume'] as num?)?.toDouble() ?? 0.9;
+        _eqEnabled = data['eqEnabled'] as bool? ?? false;
+        _autoplayRadio = data['autoplayRadio'] as bool? ?? true;
+        _iconVariant = data['iconVariant'] as String? ?? 'classic';
+        _matteMode = data['matteMode'] as bool? ?? false;
+        _audioRoute = data['audioRoute'] as String? ?? 'auto';
+        _lastNotifiedBuild = (data['lastNotifiedBuild'] as num?)?.toInt() ?? 0;
+        final gains = data['eqGains'];
+        if (gains is List && gains.isNotEmpty) {
+          _eqGains = gains.map((g) => (g as num).toDouble()).toList();
+        }
+        for (final item in (data['searches'] as List? ?? const [])) {
+          if (item is String && item.trim().isNotEmpty) _searches.add(item);
+        }
+        for (final item in (data['liked'] as List? ?? const [])) {
+          if (item is Map)
+            _liked.add(Track.fromJson(Map<String, dynamic>.from(item)));
+        }
+        for (final item in (data['recents'] as List? ?? const [])) {
+          if (item is Map)
+            _recents.add(Track.fromJson(Map<String, dynamic>.from(item)));
+        }
+        final dl = data['downloads'] as Map? ?? const {};
+        dl.forEach((key, value) {
+          if (value is! Map) return;
+          final path = value['path'] as String?;
+          if (path == null) return;
+          final file = File(path);
+          if (!file.existsSync()) return;
+          _localPaths[key.toString()] = path;
+          _downloads[key.toString()] = DownloadInfo(
+            status: DownloadStatus.done,
+            progress: 1,
+            path: path,
+            sizeBytes: (value['size'] as num?)?.toInt() ?? file.lengthSync(),
+          );
+          final meta = value['track'];
+          if (meta is Map) {
+            _metaCache[key.toString()] = Track.fromJson(
+              Map<String, dynamic>.from(meta),
+            );
+          }
+        });
+      } catch (_) {
+        // estado corrupto: seguimos con biblioteca vacia
+      }
+    }
+
+    await _loadCollections();
+
+    _ready = true;
+    notifyListeners();
+  }
+
+  Directory? get rootDir => _root;
+
+  Future<void> _loadCollections() async {
+    final file = _collectionsFile;
+    if (file == null || !await file.exists()) return;
+    try {
+      final raw = jsonDecode(await file.readAsString());
+      if (raw is! Map) return;
+      for (final item in (raw['collections'] as List? ?? const [])) {
+        if (item is! Map) continue;
+        final collection = MusicCollection.fromJson(
+          Map<String, dynamic>.from(item),
+        );
+        _collections.add(collection);
+        for (final t in collection.tracks) {
+          _metaCache[t.id] = t;
+        }
+      }
+    } catch (_) {
+      // archivo corrupto: seguimos sin playlists
+    }
+  }
+
+  // ------------------------------------------------------------- ajustes
+  void setAutoDownload(bool value) {
+    _autoDownloadOnLike = value;
+    _scheduleSave();
+    notifyListeners();
+  }
+
+  void setOfflineMode(bool value, {bool auto = false}) {
+    _offlineMode = value;
+    _offlineAuto = value && auto;
+    _scheduleSave();
+    notifyListeners();
+  }
+
+  void setAutoplayRadio(bool value) {
+    _autoplayRadio = value;
+    _scheduleSave();
+    notifyListeners();
+  }
+
+  void setVolume(double value) {
+    _volume = value.clamp(0.0, 1.0);
+    _scheduleSave();
+  }
+
+  void setCrossfade(bool value) {
+    _crossfade = value;
+    _scheduleSave();
+    notifyListeners();
+  }
+
+  void setCrossfadeSeconds(int seconds) {
+    _crossfadeSeconds = seconds.clamp(1, 12);
+    _scheduleSave();
+    notifyListeners();
+  }
+
+  // ------------------------------------------------------------- busquedas
+  List<String> get recentSearches => List.unmodifiable(_searches);
+
+  void addSearch(String query) {
+    final q = query.trim();
+    if (q.isEmpty) return;
+    _searches.removeWhere((s) => s.toLowerCase() == q.toLowerCase());
+    _searches.insert(0, q);
+    if (_searches.length > 12) _searches.removeRange(12, _searches.length);
+    _scheduleSave();
+    notifyListeners();
+  }
+
+  void removeSearch(String query) {
+    _searches.removeWhere((s) => s == query);
+    _scheduleSave();
+    notifyListeners();
+  }
+
+  void clearSearches() {
+    _searches.clear();
+    _scheduleSave();
+    notifyListeners();
+  }
+
+  // ------------------------------------------------------------- aspecto
+  void setIconVariant(String value) {
+    _iconVariant = value;
+    _scheduleSave();
+    notifyListeners();
+  }
+
+  /// Fondo negro sólido, sin blur ambiental; el acento sigue al icono activo.
+  void setMatteMode(bool value) {
+    _matteMode = value;
+    _scheduleSave();
+    notifyListeners();
+  }
+
+  void setAudioRoute(String value) {
+    _audioRoute = value;
+    _scheduleSave();
+    notifyListeners();
+  }
+
+  void setLastNotifiedBuild(int build) {
+    if (_lastNotifiedBuild == build) return;
+    _lastNotifiedBuild = build;
+    _scheduleSave();
+  }
+
+  void setEqEnabled(bool value) {
+    _eqEnabled = value;
+    _scheduleSave();
+    notifyListeners();
+  }
+
+  void setEqGain(int index, double gain) {
+    final gains = List<double>.of(_eqGains);
+    while (gains.length <= index) {
+      gains.add(0);
+    }
+    gains[index] = gain.clamp(-12.0, 12.0);
+    _eqGains = gains;
+    _scheduleSave();
+    // No notificamos: el ecualizador se mueve decenas de veces por segundo y
+    // no queremos reconstruir los ajustes enteros mientras arrastras.
+  }
+
+  void setEqGains(List<double> gains) {
+    _eqGains = gains.map((g) => g.clamp(-12.0, 12.0)).toList();
+    _scheduleSave();
+    notifyListeners();
+  }
+
+  // ------------------------------------------------------------- me gusta
+  bool isLiked(String id) => _liked.any((t) => t.id == id);
+
+  bool toggleLike(Track track) {
+    final index = _liked.indexWhere((t) => t.id == track.id);
+    final likedNow = index == -1;
+    if (likedNow) {
+      _liked.insert(0, track);
+      _metaCache[track.id] = track;
+    } else {
+      _liked.removeAt(index);
+    }
+    _scheduleSave();
+    notifyListeners();
+    return likedNow;
+  }
+
+  // ------------------------------------------------------------- historial
+  void addRecent(Track track) {
+    _recents.removeWhere((t) => t.id == track.id);
+    _recents.insert(0, track);
+    _metaCache[track.id] = track;
+    if (_recents.length > 40) _recents.removeRange(40, _recents.length);
+    _scheduleSave();
+    notifyListeners();
+  }
+
+  // ------------------------------------------------------------- descargas
+  DownloadInfo downloadOf(String id) => _downloads[id] ?? const DownloadInfo();
+
+  bool isDownloaded(String id) => _downloads[id]?.isDone ?? false;
+
+  String? localPathOf(String id) => _localPaths[id];
+
+  File? localFileOf(String id) {
+    final p = _localPaths[id];
+    if (p == null) return null;
+    final f = File(p);
+    return f.existsSync() ? f : null;
+  }
+
+  File? coverFileOf(String id) {
+    final root = _root;
+    if (root == null) return null;
+    final f = File('${root.path}/covers/$id.jpg');
+    return f.existsSync() ? f : null;
+  }
+
+  /// Preview animado guardado al descargar (si YouTube lo ofrecía).
+  File? animatedCoverFileOf(String id) {
+    final root = _root;
+    if (root == null) return null;
+    final f = File('${root.path}/covers/$id.webp');
+    return f.existsSync() ? f : null;
+  }
+
+  String mediaPath(String id) => '${_root!.path}/media/$id.m4a';
+
+  String coverPath(String id) => '${_root!.path}/covers/$id.jpg';
+
+  String animatedCoverPath(String id) => '${_root!.path}/covers/$id.webp';
+
+  /// La portada se escribe en segundo plano: avisamos a la UI para que la
+  /// carátula aparezca sin reiniciar la app.
+  void notifyCoversChanged() => notifyListeners();
+
+  int _lastDownloadTick = 0;
+
+  void setDownload(Track track, DownloadInfo info) {
+    final prev = _downloads[track.id];
+    _downloads[track.id] = info;
+    _metaCache[track.id] = track;
+    if (info.isDone && info.path != null) {
+      _localPaths[track.id] = info.path!;
+    }
+
+    // El progreso llega decenas de veces por segundo. Notificamos como mucho
+    // cada 350 ms (y siempre al empezar, terminar o fallar) para que las
+    // listas no se reconstruyan sin parar y la app vaya fluida.
+    final important =
+        info.isDone ||
+        info.status == DownloadStatus.error ||
+        prev == null ||
+        prev.status != info.status;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    if (important || now - _lastDownloadTick >= 350) {
+      _lastDownloadTick = now;
+      notifyListeners();
+    }
+
+    if (info.isDone || info.status == DownloadStatus.error) _scheduleSave();
+  }
+
+  void registerDownloaded(Track track, String path, int size) {
+    _downloads[track.id] = DownloadInfo(
+      status: DownloadStatus.done,
+      progress: 1,
+      path: path,
+      sizeBytes: size,
+    );
+    _localPaths[track.id] = path;
+    _metaCache[track.id] = track;
+    _saveNow();
+    notifyListeners();
+  }
+
+  Future<void> removeDownload(Track track, {bool deleteFile = true}) async {
+    _downloads.remove(track.id);
+    final path = _localPaths.remove(track.id);
+    if (deleteFile && path != null) {
+      final f = File(path);
+      if (await f.exists()) {
+        try {
+          await f.delete();
+        } catch (_) {}
+      }
+    }
+    notifyListeners();
+    _scheduleSave();
+  }
+
+  Future<void> clearDownloads() async {
+    for (final entry in _downloads.entries.toList()) {
+      final path = entry.value.path;
+      if (path != null) {
+        final f = File(path);
+        if (await f.exists()) {
+          try {
+            await f.delete();
+          } catch (_) {}
+        }
+      }
+    }
+    _downloads.removeWhere((_, d) => d.status != DownloadStatus.downloading);
+    _localPaths.clear();
+    notifyListeners();
+    _scheduleSave();
+  }
+
+  // ------------------------------------------------------------- playlists
+  MusicCollection createCollection({
+    required String name,
+    bool isAlbum = false,
+    String artist = '',
+    String coverUrl = '',
+    String source = 'local',
+    List<Track>? tracks,
+  }) {
+    final id = 'c_${DateTime.now().microsecondsSinceEpoch}';
+    final collection = MusicCollection(
+      id: id,
+      name: name.trim().isEmpty
+          ? (isAlbum ? 'Álbum sin nombre' : 'Playlist sin nombre')
+          : name.trim(),
+      isAlbum: isAlbum,
+      artist: artist,
+      coverUrl: coverUrl,
+      source: source,
+      tracks: tracks,
+    );
+    _collections.insert(0, collection);
+    for (final t in collection.tracks) {
+      _metaCache[t.id] = t;
+    }
+    _saveCollections();
+    notifyListeners();
+    return collection;
+  }
+
+  /// Guarda una colección ya armada (por ejemplo, una importada de Spotify).
+  MusicCollection saveCollection(MusicCollection collection) {
+    final index = _collections.indexWhere((c) => c.id == collection.id);
+    if (index == -1) {
+      _collections.insert(0, collection);
+    } else {
+      _collections[index] = collection;
+    }
+    for (final t in collection.tracks) {
+      _metaCache[t.id] = t;
+    }
+    _saveCollections();
+    notifyListeners();
+    return collection;
+  }
+
+  void renameCollection(String id, String name) {
+    final c = collectionById(id);
+    if (c == null) return;
+    c.name = name.trim().isEmpty ? c.name : name.trim();
+    _saveCollections();
+    notifyListeners();
+  }
+
+  void deleteCollection(String id) {
+    _collections.removeWhere((c) => c.id == id);
+    _saveCollections();
+    notifyListeners();
+  }
+
+  bool addToCollection(String id, Track track) {
+    final c = collectionById(id);
+    if (c == null || c.contains(track.id)) return false;
+    c.tracks.add(track);
+    _metaCache[track.id] = track;
+    _saveCollections();
+    notifyListeners();
+    return true;
+  }
+
+  void removeFromCollection(String id, String trackId) {
+    final c = collectionById(id);
+    if (c == null) return;
+    c.tracks.removeWhere((t) => t.id == trackId);
+    _saveCollections();
+    notifyListeners();
+  }
+
+  void setCollectionTracks(String id, List<Track> tracks) {
+    final c = collectionById(id);
+    if (c == null) return;
+    c.tracks
+      ..clear()
+      ..addAll(tracks);
+    _saveCollections();
+    notifyListeners();
+  }
+
+  // ------------------------------------------------------------- respaldo
+  /// Paquete portable con la biblioteca del usuario: sin cuentas ni nube.
+  Map<String, dynamic> exportBackup() => {
+    'format': 'xsound-backup',
+    'version': 1,
+    'device': Platform.isAndroid ? 'Android' : 'iPhone',
+    'exportedAt': DateTime.now().toIso8601String(),
+    'liked': _liked.map((t) => t.toJson()).toList(),
+    'collections': _collections.map((c) => c.toJson()).toList(),
+    'searches': _searches.take(20).toList(),
+  };
+
+  /// Fusiona un respaldo sin duplicar canciones ni colecciones.
+  /// Devuelve cuántas canciones nuevas se añadieron.
+  int importBackup(Map<String, dynamic> data) {
+    var added = 0;
+
+    final liked = data['liked'];
+    if (liked is List) {
+      for (final item in liked) {
+        if (item is! Map) continue;
+        final Track track;
+        try {
+          track = Track.fromJson(Map<String, dynamic>.from(item));
+        } on Object {
+          continue;
+        }
+        if (track.id.isEmpty) continue;
+        _metaCache[track.id] = track;
+        if (_liked.any((t) => t.id == track.id)) continue;
+        _liked.add(track);
+        added++;
+      }
+    }
+
+    final collections = data['collections'];
+    if (collections is List) {
+      for (final item in collections) {
+        if (item is! Map) continue;
+        final MusicCollection incoming;
+        try {
+          incoming = MusicCollection.fromJson(Map<String, dynamic>.from(item));
+        } on Object {
+          continue;
+        }
+        if (incoming.id.isEmpty) continue;
+        for (final t in incoming.tracks) {
+          _metaCache[t.id] = t;
+        }
+        final existing =
+            collectionById(incoming.id) ?? _findSimilarCollection(incoming);
+        if (existing == null) {
+          _collections.insert(0, incoming);
+          added += incoming.tracks.length;
+          continue;
+        }
+        for (final t in incoming.tracks) {
+          if (existing.contains(t.id)) continue;
+          existing.tracks.add(t);
+          added++;
+        }
+        if (existing.name.trim().isEmpty) existing.name = incoming.name;
+        if (existing.coverUrl.isEmpty) existing.coverUrl = incoming.coverUrl;
+        if (existing.artist.isEmpty) existing.artist = incoming.artist;
+      }
+    }
+
+    final searches = data['searches'];
+    if (searches is List) {
+      for (final item in searches) {
+        if (item is! String) continue;
+        final q = item.trim();
+        if (q.isEmpty || _searches.contains(q)) continue;
+        _searches.add(q);
+      }
+      if (_searches.length > 20) {
+        _searches.removeRange(20, _searches.length);
+      }
+    }
+
+    _scheduleSave();
+    _saveCollections();
+    notifyListeners();
+    return added;
+  }
+
+  MusicCollection? _findSimilarCollection(MusicCollection incoming) {
+    final name = incoming.name.trim().toLowerCase();
+    if (name.isEmpty) return null;
+    for (final c in _collections) {
+      if (c.isAlbum != incoming.isAlbum) continue;
+      if (c.name.trim().toLowerCase() != name) continue;
+      if (incoming.source.isNotEmpty && c.source != incoming.source) continue;
+      return c;
+    }
+    return null;
+  }
+
+  // ------------------------------------------------------------- persistencia
+  void _saveCollections() {
+    final file = _collectionsFile;
+    if (file == null) return;
+    try {
+      unawaited(
+        file.writeAsString(
+          jsonEncode({
+            'collections': _collections.map((c) => c.toJson()).toList(),
+          }),
+        ),
+      );
+    } catch (_) {}
+  }
+
+  void _scheduleSave() {
+    _saveTimer?.cancel();
+    _saveTimer = Timer(const Duration(milliseconds: 500), _saveNow);
+  }
+
+  void _saveNow() {
+    final file = _stateFile;
+    if (file == null) return;
+    final data = {
+      'autoDownloadOnLike': _autoDownloadOnLike,
+      'offlineMode': _offlineMode,
+      'offlineAuto': _offlineAuto,
+      'crossfade': _crossfade,
+      'crossfadeSeconds': _crossfadeSeconds,
+      'volume': _volume,
+      'eqEnabled': _eqEnabled,
+      'autoplayRadio': _autoplayRadio,
+      'eqGains': _eqGains,
+      'iconVariant': _iconVariant,
+      'matteMode': _matteMode,
+      'audioRoute': _audioRoute,
+      'lastNotifiedBuild': _lastNotifiedBuild,
+      'searches': _searches,
+      'liked': _liked.map((t) => t.toJson()).toList(),
+      'recents': _recents.map((t) => t.toJson()).toList(),
+      'downloads': {
+        for (final e in _downloads.entries)
+          if (e.value.isDone)
+            e.key: {
+              'path': e.value.path,
+              'size': e.value.sizeBytes,
+              'track': _metaCache[e.key]?.toJson(),
+            },
+      },
+    };
+    unawaited(file.writeAsString(jsonEncode(data)));
+  }
+
+  @override
+  void dispose() {
+    _saveTimer?.cancel();
+    _saveNow();
+    super.dispose();
+  }
+}

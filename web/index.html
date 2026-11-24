@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#08080a">
+<title>XSOUND — Tu música, a tu manera</title>
+<meta name="description" content="XSOUND es un reproductor de música para Android: biblioteca, álbumes y listas, letras sincronizadas, descargas sin conexión y un fondo que se tiñe con el color de cada carátula. Sin anuncios, sin cuentas y sin PC. Descarga directa del APK.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="XSOUND — Tu música, a tu manera">
+<meta property="og:description" content="Reproductor de música para Android. Descargas offline, letras sincronizadas, radio automática y un fondo que cambia con la carátula. Descarga directa del APK.">
+<meta property="og:image" content="assets/screens/home.webp">
+<meta property="og:locale" content="es_ES">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="apple-touch-icon" href="assets/apple-touch.png">
+<link rel="preload" href="assets/fonts/manrope-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/manrope-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/screens/home.webp" as="image">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<!-- Fondo ambiente global -->
+<div class="ambient" aria-hidden="true">
+  <span class="glow glow--a"></span>
+  <span class="glow glow--b"></span>
+  <span class="glow glow--c"></span>
+</div>
+<div class="progress" aria-hidden="true"></div>
+
+<!-- ===================== Navegación ===================== -->
+<header class="nav" id="nav">
+  <div class="nav__in">
+    <a class="brand" href="#inicio" aria-label="XSOUND, inicio">
+      <img src="assets/logo.png" alt="" width="30" height="30">
+      <span>SOUND</span>
+    </a>
+
+    <nav class="nav__links" aria-label="Principal">
+      <a href="#inicio">Inicio</a>
+      <a href="#funciones">Funciones</a>
+      <a href="#capturas">Capturas</a>
+      <a href="#ambiente">Ambiente</a>
+      <a href="#faq">Dudas</a>
+    </nav>
+
+    <a class="btn btn--primary nav__cta" href="#descargar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+      Descargar
+    </a>
+
+    <button class="nav__burger" aria-label="Abrir menú" aria-expanded="false"><span></span></button>
+  </div>
+</header>
+
+<main>
+<!-- ===================== Portada ===================== -->
+<section class="hero" id="inicio">
+  <div class="wrap">
+    <div class="hero__badge" data-reveal>
+      <i>v1.4.0 · Beta</i> Android 7+ y iPhone
+    </div>
+
+    <h1 data-reveal data-delay="60">Toda tu música,<br><em>a tu manera.</em></h1>
+
+    <p class="lead" data-reveal data-delay="120">
+      XSOUND organiza tu biblioteca, descarga tus canciones para escucharlas sin
+      conexión y tiñe la pantalla con el color de cada carátula. Rápido, privado y
+      sin cuentas de por medio.
+    </p>
+
+    <div class="hero__actions" data-reveal data-delay="180">
+      <a class="btn btn--primary btn--lg" href="#descargar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+        Descargar APK
+      </a>
+      <a class="btn btn--ghost btn--lg" href="#funciones">
+        Ver funciones
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+      </a>
+    </div>
+
+    <div class="hero__meta" data-reveal data-delay="240">
+      <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg> Sin anuncios</span>
+      <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg> Sin registro</span>
+      <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg> Funciona sin PC</span>
+      <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg> 60 MB</span>
+    </div>
+
+    <div class="hero__stage" data-reveal data-delay="120">
+      <div class="hero__phones">
+        <div class="phone phone--l">
+          <div class="phone__screen">
+            <img src="assets/screens/home.webp" alt="Pantalla de inicio de XSOUND con la sección Reproducir" width="540" height="1200" fetchpriority="high">
+          </div>
+        </div>
+        <div class="phone">
+          <div class="phone__screen">
+            <img src="assets/screens/player.webp" alt="Reproductor completo de XSOUND con la carátula del álbum" width="540" height="1200" fetchpriority="high">
+          </div>
+        </div>
+        <div class="phone phone--r">
+          <div class="phone__screen">
+            <img src="assets/screens/library.webp" alt="Biblioteca de XSOUND con álbumes y listas" width="540" height="1200" fetchpriority="high">
+          </div>
+        </div>
+      </div>
+
+      <div class="float-tag float-tag--1">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+        Letras sincronizadas
+      </div>
+      <div class="float-tag float-tag--2">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+        Descargas offline
+      </div>
+      <div class="float-tag float-tag--3">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a15 15 0 0 0 0 18 15 15 0 0 0 0-18Z"/><path d="M3 12h18"/></svg>
+        Color por carátula
+      </div>
+    </div>
+  </div>
+
+  <div class="strip" aria-hidden="true">
+    <div class="strip__track">
+      <span class="strip__item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1v-6h3v4Z"/><path d="M3 19a2 2 0 0 0 2 2h1v-6H3v4Z"/></svg>Audio de alta calidad</span>
+      <span class="strip__dot"></span>
+      <span class="strip__item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>Descargas silenciosas</span>
+      <span class="strip__dot"></span>
+      <span class="strip__item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>Letras karaoke</span>
+      <span class="strip__dot"></span>
+      <span class="strip__item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.9 19.1a10 10 0 0 1 14.2 0"/><path d="M7.8 16.2a6 6 0 0 1 8.4 0"/><path d="M10.6 13.4a2 2 0 0 1 2.8 0"/><circle cx="12" cy="20" r="1"/></svg>Radio automática</span>
+      <span class="strip__dot"></span>
+      <span class="strip__item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a15 15 0 0 0 0 18 15 15 0 0 0 0-18Z"/><path d="M3 12h18"/></svg>Ambiente por carátula</span>
+      <span class="strip__dot"></span>
+      <span class="strip__item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></svg>Álbumes y listas</span>
+      <span class="strip__dot"></span>
+      <span class="strip__item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1v-6h3v4Z"/><path d="M3 19a2 2 0 0 0 2 2h1v-6H3v4Z"/></svg>Audio de alta calidad</span>
+      <span class="strip__dot"></span>
+      <span class="strip__item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>Descargas silenciosas</span>
+      <span class="strip__dot"></span>
+      <span class="strip__item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>Letras karaoke</span>
+      <span class="strip__dot"></span>
+      <span class="strip__item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.9 19.1a10 10 0 0 1 14.2 0"/><path d="M7.8 16.2a6 6 0 0 1 8.4 0"/><path d="M10.6 13.4a2 2 0 0 1 2.8 0"/><circle cx="12" cy="20" r="1"/></svg>Radio automática</span>
+      <span class="strip__dot"></span>
+      <span class="strip__item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a15 15 0 0 0 0 18 15 15 0 0 0 0-18Z"/><path d="M3 12h18"/></svg>Ambiente por carátula</span>
+      <span class="strip__dot"></span>
+      <span class="strip__item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></svg>Álbumes y listas</span>
+      <span class="strip__dot"></span>
+    </div>
+  </div>
+</section>
+<!-- ===================== Funciones ===================== -->
+<section class="section" id="funciones">
+  <div class="wrap">
+    <div class="section__head" data-reveal>
+      <span class="eyebrow">Lo que hace</span>
+      <h2>Pequeña en el bolsillo.<br>Grande donde importa.</h2>
+      <p>Cada detalle está pensado para que escuches música en segundos: sin menús
+        escondidos, sin ventanas que estorban y sin esperas.</p>
+    </div>
+
+    <div class="grid-features">
+      <article class="card" data-reveal>
+        <div class="card__icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.8"/><rect x="14" y="3" width="7" height="7" rx="1.8"/><rect x="3" y="14" width="7" height="7" rx="1.8"/><rect x="14" y="14" width="7" height="7" rx="1.8"/></svg>
+        </div>
+        <h3>Tu biblioteca, en orden</h3>
+        <p>Canciones, álbumes, artistas y listas en un solo sitio. Encuentra lo
+          que suena y vuelve justo donde lo dejaste.</p>
+        <span class="card__tag">Canciones · Álbumes · Listas</span>
+      </article>
+
+      <article class="card" data-reveal>
+        <div class="card__icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 21h16"/></svg>
+        </div>
+        <h3>Descarga sin ruido</h3>
+        <p>Guarda una canción o un álbum completo y sigue a lo tuyo. Solo verás
+          un anillo de progreso y el sello de descargado.</p>
+        <span class="card__tag">Sin avisos de más</span>
+      </article>
+
+      <article class="card" data-reveal>
+        <div class="card__icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h9"/><path d="M4 12h12"/><path d="M4 18h7"/><path d="m17 15 2 2 4-5"/></svg>
+        </div>
+        <h3>Letras al ritmo</h3>
+        <p>La letra avanza línea a línea, con tipografía grande y contraste
+          pensado para cantar sin perderte.</p>
+        <span class="card__tag">Modo karaoke</span>
+      </article>
+
+      <article class="card" data-reveal>
+        <div class="card__icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.9 19.1a10 10 0 0 1 14.2 0"/><path d="M7.8 16.2a6 6 0 0 1 8.4 0"/><path d="M10.6 13.4a2 2 0 0 1 2.8 0"/><circle cx="12" cy="20" r="1"/></svg>
+        </div>
+        <h3>Radio que sigue sola</h3>
+        <p>Cuando acaba tu lista, XSOUND encadena temas parecidos. Tú pones el
+          primer play y nada más.</p>
+        <span class="card__tag">Sin cortes</span>
+      </article>
+
+      <article class="card" data-reveal>
+        <div class="card__icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg>
+        </div>
+        <h3>Búsqueda al instante</h3>
+        <p>Dos letras y aparecen canciones, artistas y álbumes al momento. Sin
+          recargar la pantalla ni esperar.</p>
+        <span class="card__tag">Al vuelo</span>
+      </article>
+
+      <article class="card" data-reveal>
+        <div class="card__icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/><path d="M18 4h4"/><path d="M20 2v4"/></svg>
+        </div>
+        <h3>Temporizador de sueño</h3>
+        <p>15, 30, 45 o 60 minutos, o «fin de la canción». El volumen baja poco
+          a poco y la música se detiene sola. Mantén pulsado el mini reproductor
+          para abrirlo.</p>
+        <span class="card__tag">Se apaga sin sustos</span>
+      </article>
+
+      <article class="card card--wide" data-reveal>
+        <div class="card__body">
+          <div class="card__icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a15 15 0 0 0 0 18 15 15 0 0 0 0-18Z"/><path d="M3 12h18"/></svg>
+          </div>
+          <h3>Un fondo que se tiñe con la carátula</h3>
+          <p>El color dominante de la portada se convierte en un ambiente suave
+            detrás de toda la app. Cada disco se siente distinto.</p>
+          <span class="card__tag">Cambia de canción, cambia de color</span>
+        </div>
+        <a class="btn btn--ghost" href="#ambiente">
+          Verlo en acción
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+        </a>
+      </article>
+    </div>
+
+    <div class="stats" data-reveal>
+      <div class="stat">
+        <span class="stat__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4.5 13.5H11l-1 8.5L19.5 10H13l1-8Z"/></svg></span>
+        <div><strong>60</strong><span>fps estables</span></div>
+      </div>
+      <div class="stat">
+        <span class="stat__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d="m17 9 4 6"/><path d="m21 9-4 6"/></svg></span>
+        <div><strong>0</strong><span>anuncios</span></div>
+      </div>
+      <div class="stat">
+        <span class="stat__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 11-5.7"/><path d="m17 16 5 5"/><path d="m22 16-5 5"/></svg></span>
+        <div><strong>0</strong><span>registros</span></div>
+      </div>
+      <div class="stat">
+        <span class="stat__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg></span>
+        <div><strong>59</strong><span>MB de app</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+<!-- ===================== Escaparates ===================== -->
+<section class="section" id="experiencia">
+  <div class="wrap">
+    <div class="section__head section__head--left" data-reveal>
+      <span class="eyebrow">La experiencia</span>
+      <h2>Se siente ligero.<br>Se ve como tú.</h2>
+    </div>
+
+    <article class="showcase">
+      <div class="showcase__media" data-reveal>
+        <div class="showcase__frame">
+          <img src="assets/screens/album.webp" alt="Página de álbum de XSOUND con portada, lista de canciones y botón de descarga" width="540" height="1200" loading="lazy">
+        </div>
+      </div>
+      <div class="showcase__text" data-reveal data-delay="80">
+        <span class="eyebrow">Biblioteca</span>
+        <h2>Todo tu catálogo, ordenado</h2>
+        <p>Álbumes con su portada, artistas y listas propias. Entra a un disco y
+          verás sus canciones al instante, con el tiempo de cada una y el estado
+          de descarga sin ruido visual.</p>
+        <ul class="checklist">
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg><span><b>Portadas siempre nítidas</b>, incluso con muchas canciones en pantalla.</span></li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg><span><b>Descarga por canción o álbum completo</b> con un solo toque.</span></li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg><span><b>Perfiles de artista</b> con su insignia de verificado, discografía y últimos estrenos.</span></li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg><span><b>Listas rápidas</b> para guardar lo que te gusta sin salir de la canción.</span></li>
+        </ul>
+      </div>
+    </article>
+
+    <article class="showcase">
+      <div class="showcase__media" data-reveal>
+        <div class="showcase__frame">
+          <img src="assets/screens/lyrics.webp" alt="Letras sincronizadas en XSOUND" width="540" height="1200" loading="lazy">
+        </div>
+      </div>
+      <div class="showcase__text" data-reveal data-delay="80">
+        <span class="eyebrow">Letras</span>
+        <h2>La letra, al ritmo</h2>
+        <p>Cambia al modo letra desde el reproductor y sigue la canción sin perder
+          el hilo. La línea activa se ilumina y las demás se apagan para que solo
+          importe lo que suena ahora.</p>
+        <ul class="checklist">
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg><span><b>Desplazamiento automático</b> que acompaña la reproducción.</span></li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg><span><b>Control total</b> desde el mismo panel: play, salto y cola.</span></li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg><span><b>Lectura cómoda</b> de noche, sobre el ambiente de la carátula.</span></li>
+        </ul>
+      </div>
+    </article>
+
+    <article class="showcase">
+      <div class="showcase__media" data-reveal>
+        <div class="showcase__frame">
+          <img src="assets/screens/downloads.webp" alt="Pantalla de descargas de XSOUND con canciones disponibles sin conexión" width="540" height="1200" loading="lazy">
+        </div>
+      </div>
+      <div class="showcase__text" data-reveal data-delay="80">
+        <span class="eyebrow">Sin conexión</span>
+        <h2>Tu música viaja contigo</h2>
+        <p>Descarga en segundo plano y sigue usando la app. Cuando termina, la
+          canción se queda en el teléfono y aparece con el icono de descargado.
+          Nada de notificaciones por cada tema.</p>
+        <ul class="checklist">
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg><span><b>Progreso discreto</b>: un anillo fino mientras baja.</span></li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg><span><b>Cola inteligente</b> que evita descargar dos veces lo mismo.</span></li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg><span><b>Modo avión sin dramas</b>: lo descargado suena igual de bien.</span></li>
+        </ul>
+      </div>
+    </article>
+  </div>
+</section>
+
+<!-- ===================== Capturas ===================== -->
+<section class="section" id="capturas">
+  <div class="wrap">
+    <div class="section__head" data-reveal>
+      <span class="eyebrow">Capturas reales</span>
+      <h2>Así se ve XSOUND</h2>
+      <p>Pantallas tomadas del propio teléfono, sin montajes. Toca una para verla
+        en grande.</p>
+    </div>
+
+    <div class="gallery" role="list">
+      <figure class="shot" role="listitem" data-reveal>
+        <div class="shot__frame"><img src="assets/screens/home.webp" alt="Inicio de XSOUND" width="540" height="1200" loading="lazy" data-full="assets/screens/home.webp"></div>
+        <figcaption>Inicio</figcaption>
+      </figure>
+      <figure class="shot" role="listitem" data-reveal>
+        <div class="shot__frame"><img src="assets/screens/player.webp" alt="Reproductor de XSOUND" width="540" height="1200" loading="lazy" data-full="assets/screens/player.webp"></div>
+        <figcaption>Reproductor</figcaption>
+      </figure>
+      <figure class="shot" role="listitem" data-reveal>
+        <div class="shot__frame"><img src="assets/screens/lyrics.webp" alt="Letras sincronizadas" width="540" height="1200" loading="lazy" data-full="assets/screens/lyrics.webp"></div>
+        <figcaption>Letras</figcaption>
+      </figure>
+      <figure class="shot" role="listitem" data-reveal>
+        <div class="shot__frame"><img src="assets/screens/library.webp" alt="Biblioteca de XSOUND" width="540" height="1200" loading="lazy" data-full="assets/screens/library.webp"></div>
+        <figcaption>Biblioteca</figcaption>
+      </figure>
+      <figure class="shot" role="listitem" data-reveal>
+        <div class="shot__frame"><img src="assets/screens/album.webp" alt="Álbum en XSOUND" width="540" height="1200" loading="lazy" data-full="assets/screens/album.webp"></div>
+        <figcaption>Álbum</figcaption>
+      </figure>
+      <figure class="shot" role="listitem" data-reveal>
+        <div class="shot__frame"><img src="assets/screens/playlist.webp" alt="Lista de reproducción en XSOUND" width="540" height="1200" loading="lazy" data-full="assets/screens/playlist.webp"></div>
+        <figcaption>Lista</figcaption>
+      </figure>
+      <figure class="shot" role="listitem" data-reveal>
+        <div class="shot__frame"><img src="assets/screens/downloads.webp" alt="Descargas de XSOUND" width="540" height="1200" loading="lazy" data-full="assets/screens/downloads.webp"></div>
+        <figcaption>Descargas</figcaption>
+      </figure>
+      <figure class="shot" role="listitem" data-reveal>
+        <div class="shot__frame"><img src="assets/screens/search.webp" alt="Búsqueda en XSOUND" width="540" height="1200" loading="lazy" data-full="assets/screens/search.webp"></div>
+        <figcaption>Búsqueda</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+<!-- ===================== Ambiente ===================== -->
+<section class="section" id="ambiente">
+  <div class="wrap">
+    <div class="section__head" data-reveal>
+      <span class="eyebrow">Fondo ambiente</span>
+      <h2>Cada disco pinta la app</h2>
+      <p>XSOUND lee la carátula que está sonando, saca su color dominante y lo
+        desparrama por el fondo con un desenfoque suave. Pruébalo aquí mismo:</p>
+    </div>
+
+    <div class="ambient-demo" data-reveal>
+      <div class="ambient-demo__preview">
+        <div class="ambient-demo__now">
+          <small>Ahora suena</small>
+          <strong data-demo-title>Britney Spears</strong>
+          <em data-demo-artist>Ámbar cálido</em>
+        </div>
+        <div class="covers" role="group" aria-label="Elige una carátula">
+          <button class="cover" type="button" aria-pressed="true"
+                  data-c1="209,120,63" data-c2="120,55,28"
+                  data-img="covers/britney.webp"
+                  data-title="Britney Spears" data-artist="Ámbar cálido" aria-label="Britney Spears">
+            <img src="assets/covers/britney.webp" alt="" width="60" height="60" loading="lazy">
+          </button>
+          <button class="cover" type="button" aria-pressed="false"
+                  data-c1="62,118,186" data-c2="214,138,68"
+                  data-img="covers/scorpion-kingdom.webp"
+                  data-title="Abuti Wa Di Voroso" data-artist="Azul desierto" aria-label="Scorpion Kingdom">
+            <img src="assets/covers/scorpion-kingdom.webp" alt="" width="60" height="60" loading="lazy">
+          </button>
+          <button class="cover" type="button" aria-pressed="false"
+                  data-c1="150,104,66" data-c2="74,52,38"
+                  data-img="covers/drake.webp"
+                  data-title="Drake" data-artist="Tierra profunda" aria-label="Scorpion, de Drake">
+            <img src="assets/covers/drake.webp" alt="" width="60" height="60" loading="lazy">
+          </button>
+        </div>
+      </div>
+
+      <div>
+        <h2>El color viaja contigo</h2>
+        <p>El mismo ambiente aparece en la biblioteca, en los álbumes, en las listas
+          y en el reproductor completo. Y no cuesta fluidez: el fondo se calcula una
+          vez por portada y se guarda en memoria.</p>
+        <p class="ambient-demo__hint">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          Toca una carátula y observa el cambio de ambiente en toda la página.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== Descarga ===================== -->
+<section class="download" id="descargar">
+  <div class="wrap">
+    <div class="download__card" data-reveal>
+      <img class="download__logo" src="assets/mark.png" alt="Logo de XSOUND" width="86" height="86">
+      <span class="eyebrow">Descarga directa · Beta</span>
+      <h2 style="margin-top:14px">Llévate XSOUND contigo</h2>
+      <p class="sub">Un solo archivo. Descárgalo, ábrelo en el teléfono y pulsa
+        instalar. Sin tiendas, sin cuentas y sin pasos raros.</p>
+
+      <div class="download__btn">
+        <a class="btn btn--primary btn--lg" href="app.apk" download id="downloadBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+          Descargar XSOUND
+        </a>
+        <p class="download__status" data-download-status aria-live="polite"></p>
+      </div>
+
+      <div class="download__meta">
+        <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg> Versión <b>1.4.0</b> <em class="beta">Beta</em></span>
+        <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg> Android <b>7+</b></span>
+        <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16v12H4z"/><path d="M4 7V5h16v2"/><path d="M8 11h8"/></svg> Peso <b>60 MB</b></span>
+        <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M2 12h20"/><path d="M12 3a15 15 0 0 0 0 18 15 15 0 0 0 0-18Z"/></svg> Español</span>
+      </div>
+
+      <p class="download__note">
+        Estás instalando una versión <b>beta</b>: todo lo esencial ya funciona, pero
+        puede quedar algún detalle por pulir. Al abrir el archivo, Android puede
+        pedirte permiso para instalar apps desconocidas; es lo normal fuera de
+        Play Store. Si algo falla, escríbeme y lo reviso.
+      </p>
+
+      <p class="download__note">
+        ¿Cambias de teléfono? En <b>Ajustes → Traspaso</b> exportas tus Me gusta y
+        playlists a un archivo JSON y lo importas en el otro móvil. Sin cuentas,
+        sin nube y sin permisos raros.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== Preguntas ===================== -->
+<section class="section" id="faq">
+  <div class="wrap">
+    <div class="section__head" data-reveal>
+      <span class="eyebrow">Antes de instalar</span>
+      <h2>Dudas rápidas</h2>
+    </div>
+
+    <div class="faq">
+      <details data-reveal open>
+        <summary>¿Cómo instalo el APK? <i>+</i></summary>
+        <div class="faq__body">
+          Pulsa <b>Descargar XSOUND</b> y, cuando termine, abre el archivo desde las
+          notificaciones o el gestor de archivos. Acepta la instalación y, si es la
+          primera vez que instalas algo fuera de Play Store, activa «Instalar apps
+          desconocidas» para ese navegador. Puedes desactivarlo después.
+        </div>
+      </details>
+
+      <details data-reveal>
+        <summary>¿Es gratis? ¿Tiene anuncios o cuentas? <i>+</i></summary>
+        <div class="faq__body">
+          Es gratis y no tiene anuncios, compras ni registro. Abres la app y ya está
+          tu música, sin crear cuenta ni iniciar sesión en ningún sitio.
+        </div>
+      </details>
+
+      <details data-reveal>
+        <summary>¿Funciona sin internet? <i>+</i></summary>
+        <div class="faq__body">
+          Lo que hayas descargado, sí. Las canciones guardadas se reproducen en modo
+          avión y se marcan con el icono de descargado en la biblioteca, los álbumes y
+          las listas.
+        </div>
+      </details>
+
+      <details data-reveal>
+        <summary>¿Pierdo mis listas al actualizar? <i>+</i></summary>
+        <div class="faq__body">
+          No. Instala la nueva versión encima de la anterior, sin desinstalar, y se
+          conservan biblioteca, listas y descargas. Solo perderías los datos si
+          desinstalas la app o borras su almacenamiento.
+        </div>
+      </details>
+
+      <details data-reveal>
+        <summary>¿Puedo pasar mis playlists a otro móvil? <i>+</i></summary>
+        <div class="faq__body">
+          Sí. En <b>Ajustes → Traspaso → Exportar respaldo</b> se crea un archivo
+          <b>.json</b> con tus Me gusta, listas y álbumes. Guárdalo donde quieras
+          y ábrelo en el otro teléfono con <b>Importar respaldo</b>. No hace falta
+          cuenta, internet ni cable, y las listas se unen sin duplicar
+          canciones. El audio descargado no viaja: se vuelve a bajar al escucharlo.
+        </div>
+      </details>
+
+      <details data-reveal>
+        <summary>¿Y en iPhone? <i>+</i></summary>
+        <div class="faq__body">
+          El proyecto genera un <b>.ipa sin firmar</b> desde Linux usando GitHub
+          Actions o Codemagic. Luego se importa en ESign y se firma allí con el
+          certificado corporativo. Las instrucciones completas están en el
+          archivo <b>README.md</b> del proyecto.
+        </div>
+      </details>
+
+      <details data-reveal>
+        <summary>¿Cómo sé que hay una versión nueva? <i>+</i></summary>
+        <div class="faq__body">
+          La propia app lo comprueba al abrirse y cada vez que vuelves a ella o
+          recuperas internet: si publico un APK más reciente, sale un aviso con
+          las novedades y un botón que te trae a esta página. También puedes
+          buscar actualizaciones en <b>Ajustes</b>. Las versiones anteriores a
+          la 1.3.3 no lo incluían; las nuevas sí.
+        </div>
+      </details>
+
+      <details data-reveal>
+        <summary>¿En qué móviles funciona? <i>+</i></summary>
+        <div class="faq__body">
+          En Android 7.0 o superior, con unos 80 MB libres para el APK. Está pensada
+          para usarse en vertical, en el teléfono, y se lleva bien con pantallas
+          pequeñas y grandes.
+        </div>
+      </details>
+
+      <details data-reveal>
+        <summary>¿Por qué pone beta? <i>+</i></summary>
+        <div class="faq__body">
+          XSOUND sigue creciendo: lo importante ya está y se usa a diario, pero
+          todavía puede quedar algún detalle por pulir. La etiqueta beta es un aviso
+          honesto. Si algo falla o echas algo en falta, escríbeme y lo miro.
+        </div>
+      </details>
+    </div>
+
+    <div class="contact" id="contacto" data-reveal>
+      <div class="contact__text">
+        <span class="eyebrow">Contacto</span>
+        <h3>¿Te quedó alguna duda?</h3>
+        <p>Cuéntame un fallo, una idea o lo que te gustaría ver en la próxima
+          versión. Leo todos los correos.</p>
+      </div>
+      <a class="btn btn--primary" href="mailto:naickerpr23@gmail.com?subject=XSOUND%20beta%20%C2%B7%20comentarios">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 6 9 7 9-7"/></svg>
+        naickerpr23@gmail.com
+      </a>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer__in">
+      <div class="footer__brand">
+        <a class="brand" href="#inicio">
+          <img src="assets/logo.png" alt="" width="30" height="30" style="box-shadow:none">
+          <span>SOUND</span>
+        </a>
+        <p>Reproductor de música para Android. Biblioteca, álbumes, listas, letras y
+          descargas en una app que se tiñe con tus carátulas.</p>
+      </div>
+
+      <div class="footer__cols">
+        <div class="footer__col">
+          <h4>App</h4>
+          <ul>
+            <li><a href="#funciones">Funciones</a></li>
+            <li><a href="#capturas">Capturas</a></li>
+            <li><a href="#ambiente">Fondo ambiente</a></li>
+            <li><a href="#descargar">Descargar APK</a></li>
+          </ul>
+        </div>
+        <div class="footer__col">
+          <h4>Ayuda</h4>
+          <ul>
+            <li><a href="#faq">Instalación</a></li>
+            <li><a href="#faq">Actualizaciones</a></li>
+            <li><a href="#faq">Compatibilidad</a></li>
+          </ul>
+        </div>
+        <div class="footer__col">
+          <h4>Contacto</h4>
+          <ul>
+            <li><a href="mailto:naickerpr23@gmail.com">naickerpr23@gmail.com</a></li>
+            <li><a href="#contacto">Enviar un correo</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer__bottom">
+      <span>© <span data-year>2026</span> XSOUND · Reproductor de música para Android.</span>
+      <span>Versión 1.4.0 Beta · 60 MB · Android 7+</span>
+    </div>
+  </div>
+</footer>
+
+<div class="viewer" role="dialog" aria-label="Vista ampliada de la captura">
+  <button class="viewer__close" aria-label="Cerrar">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+  </button>
+  <img src="assets/screens/home.webp" alt="">
+</div>
+
+<script src="assets/app.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+name: Compilar IPA sin firmar (para ESign)
+
+# Desde Linux no se puede crear un IPA: Xcode solo corre en macOS.
+# Este workflow lo compila gratis en la nube y deja el .ipa sin firmar listo
+# para importarlo en ESign y firmarlo allí con el certificado corporativo.
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v4
+
+      - name: Instalar Flutter 3.50
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.0'
+          channel: stable
+          cache: true
+
+      - name: Verificar entorno
+        run: |
+          flutter --version
+          xcodebuild -version
+
+      - name: Descargar paquetes
+        working-directory: app
+        run: flutter pub get
+
+      - name: Compilar IPA sin firmar
+        working-directory: app
+        run: flutter build ipa --release --no-codesign
+
+      - name: Preparar artefacto
+        run: |
+          IPA=$(find app/build/ios/ipa -maxdepth 1 -name '*.ipa' | head -n 1)
+          if [ -z "$IPA" ]; then
+            echo "No se generó ningún IPA" >&2
+            exit 1
+          fi
+          cp "$IPA" XSOUND-unsigned.ipa
+          ls -lh XSOUND-unsigned.ipa
+
+      - name: Subir IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: XSOUND-unsigned-ipa
+          path: XSOUND-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 30

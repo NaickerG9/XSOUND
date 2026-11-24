@@ -1,0 +1,36 @@
+Sí, ese certificado te sirve perfectamente para instalar tu aplicación como si fuera un APK y sin tener que renovarla cada 7 días.
+image_7b165e.png
+
+Lo que muestra tu captura:
+image_7b165e.png
+
+Tipo de certificado: iPhone Distribution: RAKUTEN SECURITIES,INC. (es un certificado empresarial/corporativo de distribución).
+image_7b165e.png
+
+Fecha de vencimiento: 2028-11-03 (tiene validez hasta noviembre de 2028, así que te da margen de sobra).
+image_7b165e.png
+
+Nota sobre el aviso rojo CO y Loading...: El estado CO en rojo y el mensaje Last update: No record aparecen porque tu perfil DNS anti-revocación está bloqueando con éxito la conexión hacia los servidores de verificación de Apple, impidiendo que el certificado sea revocado.
+image_7b165e.png
+
+Qué debes hacer ahora para tener tu app instalada
+Generar el .ipa sin firmar de tu proyecto:
+
+Como ya tienes ESign con el certificado listo en tu iPhone, solo necesitas compilar tu aplicación en formato .ipa (sin necesidad de firmarla en la computadora).
+image_7b165e.png
+
+Si tienes Mac, puedes exportarlo desde Xcode; si usas Windows o Linux, puedes compilarlo gratis en la nube usando GitHub Actions o Codemagic.
+
+Pasar el .ipa a tu iPhone e importarlo en ESign:
+
+Envía el archivo .ipa a tu teléfono (por Telegram, iCloud Drive, Google Drive o cable).
+
+Abre ESign → pestaña Archivos (Files) → toca los tres puntos (...) arriba a la derecha → Importar y selecciona tu .ipa.
+
+Firmar e instalar:
+
+Toca tu .ipa dentro de ESign → selecciona Firmar (Signature) → asegúrate de que esté seleccionado el certificado de RAKUTEN SECURITIES,INC. → toca Firmar y luego Instalar.
+image_7b165e.png
+
+Mantén tu DNS siempre activo
+Como estás usando un certificado corporativo (RAKUTEN SECURITIES,INC.) con bloqueo DNS, no desactives el perfil DNS ni uses otra VPN que lo reemplace. Si el teléfono llega a conectarse a los servidores de Apple sin bloqueo, iOS revocará tanto ESign como tu aplicación instalada.

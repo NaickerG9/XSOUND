@@ -1,0 +1,376 @@
+# XSOUND
+
+Reproductor de música estilo Spotify para Android y iPhone: busca canciones en
+YouTube, las reproduce al instante y, cuando te gusta una, la guarda en el
+teléfono para escucharla sin internet.
+
+**La app funciona sola.** No necesita PC, servidor ni estar en la misma red:
+habla directamente con YouTube. Para llevar tus listas a otro dispositivo hay
+un respaldo JSON que se exporta e importa desde Ajustes. Sin cuentas ni nube.
+
+```
+Teléfono (Flutter + just_audio + youtube_explode)  -->  YouTube
+        |-- búsqueda      (youtubei/v1/search)
+        |-- audio         (youtubei/v1/player)
+        '-- descargas     almacenamiento interno de la app
+
+Dispositivo A  -- archivo .json -->  Dispositivo B   (sin red, sin cuenta)
+```
+
+## Novedades de la 1.4.0
+
+- **Traspaso por respaldo JSON**: en *Ajustes → Traspaso* puedes exportar tus
+  *Me gusta*, playlists, álbumes y búsquedas a un archivo `.json` y abrirlo en
+  otro teléfono para importarlos. Las listas se unen sin duplicar canciones.
+  No sale nada a internet ni hace falta que los dispositivos estén juntos.
+- **IPA para iPhone**: el proyecto incluye el runner de iOS y un workflow para
+  generar un `.ipa` sin firmar desde Linux (compilado en la nube), listo para
+  importar en ESign y firmar con tu certificado corporativo.
+- **Sin versión de escritorio ni QR**: se eliminaron el AppImage, el panel de
+  escritorio, el escáner de QR y el servidor local. La app móvil sigue siendo
+  autónoma y no pide permiso de cámara.
+
+## Novedades de la 1.3.6
+
+- **Barra inferior neutra**: el desenfoque de *Inicio / Buscar / Biblioteca* ya
+  no tiene resplandor verde; usa el color de la base y el brillo de la píldora
+  activa es blanco, para que el blur concuerde con el fondo oscuro.
+
+## Novedades de la 1.3.5
+
+- **Barra de estado translúcida**: dejó de mostrarse como un velo verde sobre el
+  blur ambiental. Ahora es transparente con un velo neutro debajo y se desliza
+  con un gesto para abrir los ajustes rápidos de Android.
+- **Salida de audio en las opciones**: el icono de audio bajó al reproductor
+  completo, junto a *Letras*, *Descargar*, *Me gusta*, *Añadir* y *Sueño*; ya no
+  descuadra los controles de reproducción.
+- **Aviso de versión nueva**: además del panel dentro de la app, sale una
+  notificación en la bandeja de Android. Si la web todavía no publica
+  `version.json`, la app detecta un APK más grande que el instalado y avisa
+  igualmente, sin proponer versiones más antiguas.
+
+## Novedades de la 1.3.4
+
+- **Modo negro mate**: en *Ajustes* puedes desactivar el blur ambiental. La app
+  queda en negro sólido y el acento toma el color del icono elegido (blanco para
+  el clásico, verde neón, morado aurora, oro, hielo o rubí).
+- **Reconocimiento de canciones**: el botón *¿Qué canción es?* en *Buscar*
+  escucha unos segundos con el micrófono y, sin servidor propio ni claves,
+  identifica el tema estilo Shazam. Después puedes buscarlo o reproducirlo.
+- **Biblioteca aún más limpia**: una sola lista continua con *Me gusta* anclado,
+  playlists y álbumes mezclados por fecha y *Descargas* al final, cada fila con
+  una sola etiqueta (“Playlist” o “Álbum”) y su número de canciones.
+- **Descargas sin bug**: el botón *Volver* siempre aparece y tocar la pestaña
+  Biblioteca regresa a la lista completa.
+- **Reproductor y estado**: el corazón duplicado junto al icono de audio desapareció,
+  la salida de audio bajó a los controles y la barra de estado ya no tiñe de verde:
+  puedes deslizarla para abrir los ajustes rápidos.
+- **Búsqueda más fluida**: resultados deduplicados y ordenados por relevancia,
+  con descarte de respuestas atrasadas cuando escribes rápido.
+
+## Novedades de la 1.3.3
+
+- **Actualizaciones desde la web**: la app consulta `version.json` en
+  Netlify al arrancar, al volver del segundo plano y al recuperar la conexión.
+  Si hay un APK más nuevo, muestra un aviso con las novedades y abre la página
+  de descarga. También puedes buscar actualizaciones desde *Ajustes*.
+- **“Hecho para ti” en Inicio**: las recomendaciones calculadas con tus gustos
+  (lo último que escuchaste, tus me gusta y tus descargas) ahora viven en la
+  pantalla de Inicio, en lugar de “Música recomendada”.
+- **Búsqueda estilo Spotify**: nueva pestaña *Artistas*. Si buscas a un artista
+  conocido aparece el resultado principal con la insignia de **verificado**;
+  al abrirlo ves su perfil con foto, botón *Reproducir*, discografía completa y
+  *Últimos estrenos*.
+- **Blur uniforme**: se eliminó el desenfoque local del álbum que dejaba una
+  raya/rectángulo distinto. Ahora el fondo ambiental global difumina toda la
+  pantalla de la misma forma en álbumes, playlists y *Me gusta*.
+- **Barra inferior más limpia**: la píldora del apartado activo cubre icono y
+  texto completos, con un degradado translúcido y una sombra suave.
+- **Reproductor ordenado**: el título de la canción ya no se descuadra con el
+  corazón y la salida de audio; ahora van en su propia fila centrada.
+- **Animaciones más fluidas**: las pestañas ocultas pausan sus animaciones
+  (`TickerMode`) y se recortaron reconstrucciones innecesarias.
+
+## Novedades de la 1.3.2
+
+- **Fondo sin cortes**: el ambiente difuminado ocupa toda la pantalla con
+  `TileMode.clamp`. Se acabó la banda de otro color que partía la cabecera de
+  *Me gusta* y las playlists.
+- **Biblioteca de una sola vista**: *Me gusta* anclado arriba, después tus
+  playlists, tus álbumes y las descargas. Sin filtros ni submenús.
+- **Arranque sin internet**: si no hay red, la app abre directamente en
+  Biblioteca y muestra solo lo descargado. Al volver la conexión regresa sola
+  a Inicio.
+- **Radio automática estilo Spotify**: al tocar una sola canción en Buscar se
+  encolan parecidas y la música no se corta al terminar. Se combinan varias
+  semillas (lo último que oíste, tus me gusta y tus descargas).
+- **Carátulas offline y animadas**: al descargar se guarda la portada y, si
+  YouTube la ofrece, su preview animado en WebP. Ninguna canción se queda sin
+  carátula: al arrancar se rellenan las que falten.
+- **Temporizador de sueño abajo**: la luna ya no ocupa la cabecera (ahora
+  centrada de verdad); el temporizador vive en los accesos del reproductor.
+- **Barra inferior flotante de cristal**: blur real, bordes redondeados,
+  sombra y píldora deslizante. El indicador de gestos de Android se oculta.
+
+## Novedades de la 1.3.1
+
+- **Temporizador de sueño**: 15, 30, 45 o 60 minutos, o *fin de la canción*.
+  La música baja poco a poco y se detiene sola. Está en el reproductor completo
+  (icono de luna) y, más rápido, **manteniendo pulsado el mini reproductor**.
+- **Más fluida que nunca**: el fondo ambiental se difumina una sola vez y se
+  reutiliza al hacer scroll, el progreso de las barras se actualiza aparte (sin
+  reconstruir media app) y las tarjetas solo se repintan si cambia *su* canción.
+- **Píldora del menú inferior** colocada justo debajo del icono, con el tamaño
+  exacto de la ranura.
+- **Letras más ligeras**: la letra ya no se reconstruye 60 veces por segundo,
+  solo cuando cambia la línea que suena.
+- Las tres pestañas se crean una sola vez: cambiar de pestaña no reconstruye
+  Inicio, Buscar y Biblioteca.
+
+## Novedades de la 1.3.0
+
+- **Fondo ambiente con la portada**: el color de la app se tiñe y se difumina
+  con la carátula de la canción que suena. También en álbumes y playlists.
+- **Sin avisos por cada descarga**: la canción aparece con el icono de
+  descargado en la biblioteca, sin molestar con un mensaje cada vez.
+- **Una sola palomita por canción** y un icono de descargado más limpio.
+- **Cabecera nueva**: la X del logo + *SOUND*, sin repetir la X.
+- **Más fluida**: se eliminaron animaciones pesadas, las listas solo se
+  repintan cuando cambia su canción y las transiciones entre pantallas son
+  más suaves.
+- **Notificación con controles**: anterior, pausa y siguiente reales, además
+  de la carátula y el título.
+- **Ecualizador** con presets y bandas, **crossfade** y **salida de audio**
+  (altavoz o automática).
+- **Seis iconos** de la X: clásico, neón, aurora, oro, hielo y rubí.
+- **Búsquedas recientes** guardadas y recomendaciones en la biblioteca.
+- **Sin radio** y sin el aviso de "sin conexión": nada descuadra la pantalla.
+
+## Novedades de la 1.2.0
+
+- **Tu biblioteca estilo Spotify**: *Me gusta* queda fijado arriba y debajo
+  aparecen tus playlists y tus álbumes, con filtros *Playlists / Álbumes /
+  Descargas*.
+- **Álbumes de verdad en Buscar**: nueva pestaña *Álbumes* con portada,
+  artista y año. Abre uno para ver sus canciones, **guardarlo en tu
+  biblioteca** y elegir si **descargarlo entero** o no.
+- **Desliza entre pestañas** (Inicio ↔ Buscar ↔ Biblioteca) con el dedo, como
+  en iOS, o usa la barra flotante de cristal.
+- **Minimiza el reproductor**: en la pantalla completa, arrastra hacia abajo y
+  vuelves exactamente a la pestaña donde estabas.
+- **Inicio renovado**: ambiente con halos que respiran, tarjeta *Sigue
+  escuchando* con la portada difuminada, accesos rápidos y estantes.
+- **Logo nuevo**: cuadro negro redondeado, X blanca recortada y textura de
+  puntos. También en el icono, el arranque y la notificación.
+- Blur y animaciones suaves en la barra de navegación y el mini reproductor.
+
+## 1. Instalar en Android (APK)
+
+El APK ya compilado está en la raíz del proyecto:
+
+```
+XSOUND-1.4.0.apk
+```
+
+1. Copia el `.apk` al teléfono (cable, Telegram, Drive…).
+2. Ábrelo y permite "instalar apps desconocidas" cuando lo pida el sistema.
+3. Al abrir XSOUND acepta las notificaciones: se usan para los controles del
+   reproductor en segundo plano y para avisar de versiones nuevas.
+
+Requiere Android 7.0 o superior y conexión a internet para buscar y escuchar.
+
+### Instalar en iPhone (.ipa firmado con ESign)
+
+Desde Linux **no se puede compilar un IPA**: Xcode solo corre en macOS. El
+proyecto trae dos formas de compilarlo gratis en la nube y obtener un `.ipa`
+**sin firmar**:
+
+1. **GitHub Actions**: abre *Actions → Compilar IPA sin firmar (para ESign) →
+   Run workflow*. Al terminar, descarga el artefacto `XSOUND-unsigned-ipa` y
+   extrae `XSOUND-unsigned.ipa`. El workflow está en
+   `.github/workflows/build-unsigned-ipa.yml` y también se dispara al subir un
+   tag `v*`.
+2. **Codemagic**: importa `codemagic.yaml`; compila en un `mac_mini_m2` con
+   Flutter 3.50 y deja el IPA en `app/build/ios/ipa/`.
+
+Si tienes un Mac, también puedes correr `tools/build_unsigned_ipa.sh`.
+
+Luego, en el iPhone:
+
+1. Envía el `.ipa` al teléfono (Telegram, iCloud Drive, Google Drive o cable).
+2. Abre **ESign → Archivos (Files) → ⋯ → Importar** y selecciona el IPA.
+3. Toca el IPA → **Firmar (Signature)** → elige el certificado corporativo
+   → **Firmar** y después **Instalar**.
+
+El IPA se entrega sin firma a propósito: ESign lo firma en el teléfono con el
+certificado que ya tienes configurado. Mantén activo el perfil DNS mientras
+uses ese certificado, tal como indica tu configuración.
+
+### Pasar tus playlists a otro dispositivo
+
+1. En el dispositivo de origen: **Ajustes → Traspaso → Exportar respaldo**.
+   Se crea un archivo tipo `xsound-respaldo-20261123-2030.json` y se abre el
+   menú para guardarlo en Drive, enviarlo por Telegram o compartirlo por
+   AirDrop.
+2. En el otro dispositivo: **Ajustes → Traspaso → Importar respaldo** y elige
+   ese JSON.
+3. XSOUND muestra cuántas listas y canciones nuevas se añadieron.
+
+Incluye *Me gusta*, playlists, álbumes y búsquedas. **No incluye el audio
+descargado**: esos archivos se vuelven a bajar al reproducirlos. Importar el
+mismo respaldo dos veces no duplica nada. Admite también los JSON antiguos con
+formato `xsound-link`.
+
+## 2. Qué hace la app
+
+## 2. Qué hace la app
+
+- **Inicio**: tarjeta *Sigue escuchando* con la portada difuminada, accesos
+  rápidos, tu música guardada y **Hecho para ti** con recomendaciones según tus
+  gustos. Fondo ambiental difuminado que cambia con la canción.
+- **Buscar**: resultados de YouTube con reproducción inmediata, pestañas de
+  **canciones, artistas y álbumes** reales de YouTube Music. Los artistas
+  conocidos salen **verificados** y su perfil muestra discografía y últimos
+  estrenos.
+- **Tu biblioteca**: *Me gusta* anclado arriba; después tus playlists, tus
+  álbumes y tus descargas, todo en una sola vista continua.
+- **Playlists y álbumes propios**: crea una lista desde cero o guarda cualquier
+  canción con *Añadir a playlist* / *Guardar en álbum* (menú ⋯ de cada canción).
+- **Importar de Spotify**: pega un enlace público de playlist o álbum y XSOUND
+  busca cada canción en YouTube. Muestra el progreso canción por canción.
+- **Descarga por álbum**: dentro de un álbum o playlist hay un botón
+  *Descargar todo* que guarda audio y portada de todas sus canciones para
+  escucharlas sin internet.
+- **Letras estilo Apple Music**: fondo con la portada desenfocada, tipografía
+  grande y la línea que suena resaltada. Se obtienen de LRCLIB, se sincronizan
+  con la reproducción y se guardan en disco.
+- **Crossfade**: fundido de salida al terminar un tema y de entrada al empezar
+  el siguiente (1–12 s, se activa en Ajustes).
+- **Radio y recomendaciones**: al acabar la cola sigue con canciones parecidas
+  y del mismo artista (relacionados de YouTube), filtradas por duración.
+- **Me gusta = descarga**: al marcar el corazón se baja el audio (m4a) y la
+  portada al almacenamiento interno; se puede desactivar en Ajustes.
+- **Reproductor**: mini reproductor de cristal; pantalla completa con portada
+  desenfocada, cola de reproducción y controles en la notificación. Desliza
+  hacia abajo en la pantalla completa para minimizarla y volver a tu pestaña.
+- **Sin conexión**: con el modo activado solo se muestra la música descargada.
+- **Ajustes**: se abren con el engranaje de la esquina de *Tu biblioteca*:
+  descarga automática, modo sin conexión, crossfade, radio automática,
+  respuesta de audio, espacio usado, borrar descargas y traspaso por respaldo.
+
+## 3. Compilar desde el código
+
+Requisitos: Flutter 3.50 (stable), SDK de Android para el APK y macOS/Xcode
+(o la nube) para el IPA.
+
+### APK (en Linux)
+
+```bash
+cd app
+flutter pub get
+flutter build apk --release
+# APK: build/app/outputs/flutter-apk/app-release.apk
+```
+
+Instalar con cable:
+
+```bash
+adb install -r build/app/outputs/flutter-apk/app-release.apk
+```
+
+### IPA sin firmar (para ESign)
+
+```bash
+# En macOS, o desde Actions/Codemagic en la nube:
+cd app
+flutter build ipa --release --no-codesign
+# IPA: build/ios/ipa/*.ipa
+```
+
+El runner de iOS está en `app/ios/`, con permiso de micrófono, modo de audio en
+segundo plano y la opción de compartir archivos para el respaldo JSON. El
+workflow completo está en `.github/workflows/build-unsigned-ipa.yml`.
+
+### Pruebas
+
+```bash
+cd app
+flutter test test/backup_transfer_test.dart
+flutter analyze
+```
+
+## 4. Cómo consigue el audio
+
+YouTube limita las URLs de sus clientes clásicos: ANDROID/IOS solo permiten los
+primeros ~1 MB (después responden 403) y WEB/TV exigen resolver un reto en
+JavaScript. XSOUND usa el cliente **VISIONOS** (Apple Vision Pro) con un
+`visitorData` reciente, que entrega URLs completas y sin token PO.
+
+- Búsqueda y datos: `youtubei/v1/search` y `youtubei/v1/player`.
+- Resolución de audio: `lib/services/vision_client.dart`.
+- Si ese camino falla, se intenta el respaldo con `youtube_explode_dart`
+  (`lib/services/youtube_service.dart`).
+
+### Spotify (solo lectura)
+
+XSOUND no pide cuenta ni token de Spotify: abre la página de incrustación
+pública `https://open.spotify.com/embed/{playlist|album|track}/{id}` y lee el
+JSON `__NEXT_DATA__`. Después busca cada canción en YouTube (de 3 en 3) y arma
+la playlist o el álbum dentro de la app. Las listas privadas no se pueden leer.
+
+### Letras
+
+Se consultan en [LRCLIB](https://lrclib.net) (`/api/get` y `/api/search`), que
+devuelve la letra sincronizada en formato LRC. El parser y la caché en disco
+están en `lib/services/lyrics_service.dart`.
+
+### Recomendaciones
+
+La radio usa `youtubei/v1/next` (la misma lista de "relacionados" de YouTube)
+con el cliente VISIONOS. Se descartan videos de menos de 90 s y mixes de más de
+15 min, y se deduplica por id.
+
+## 5. Estructura
+
+```
+app/lib/                    app Flutter (ui, services, models, core)
+app/lib/services/backup_service.dart   exportar/importar respaldo JSON
+app/android/                audio_service, iconos y permisos
+app/ios/                    runner iOS para generar el IPA sin firmar
+.github/workflows/          GitHub Actions que compila el IPA en macOS
+codemagic.yaml             la misma compilación en Codemagic
+tools/build_unsigned_ipa.sh  atajo para compilar el IPA en un Mac
+server/                     servidor Python antiguo (opcional, ya no se usa)
+```
+
+## 6. Problemas conocidos y solución
+
+**La app se cerraba sola al abrir (versión 1.0.0).** La pantalla de arranque
+usaba `@mipmap/ic_launcher` dentro de un `<bitmap>`; en Android 8+ ese recurso
+es un icono adaptativo, no un PNG, y el sistema lanzaba
+`Resources$NotFoundException` antes de dibujar la app. Corregido en 1.0.1 con
+`res/drawable-nodpi/launch_logo.png`.
+
+**No salían los controles en la notificación.** Dos causas, ambas corregidas en
+1.0.1:
+
+- Android 13+ exige pedir `POST_NOTIFICATIONS` en tiempo de ejecución
+  (`MainActivity.kt` expone el canal `xsound/permissions`).
+- El build release renombraba los recursos y `audio_service` los busca por
+  nombre; se desactivó con `android.enableResourceOptimizations=false`.
+
+**MIUI / HyperOS cierra la música al bloquear el teléfono.** Es el ahorro de
+batería de Xiaomi. Solución en el teléfono:
+
+1. Ajustes → Aplicaciones → XSOUND → **Ahorro de batería** → *Sin restricciones*.
+2. En la pantalla de apps recientes, mantén XSOUND y pulsa el candado para
+   fijarla.
+3. Ajustes → Batería → **Inicio automático** → activa XSOUND.
+
+## Notas
+
+- Uso personal: descarga únicamente contenido que tengas derecho a escuchar
+  según las condiciones de YouTube.
+- Si YouTube vuelve a cambiar sus restricciones, actualiza la app: el punto
+  sensible está en `vision_client.dart`.
+- El logo y los iconos se pueden regenerar con `python3 tools/make_logo.py`.

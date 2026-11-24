@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/xsound_bg" />
+    <item>
+        <!-- PNG suelto: un <bitmap> NO puede apuntar a un icono adaptativo
+             (@mipmap/ic_launcher en Android 8+), eso hacia crashear la app. -->
+        <bitmap
+            android:gravity="center"
+            android:src="@drawable/launch_logo" />
+    </item>
+</layer-list>

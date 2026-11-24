@@ -1,0 +1,20 @@
+# Alternativa a GitHub Actions: Codemagic (macOS en la nube).
+# Compila el IPA sin firmar para luego firmarlo en ESign desde el iPhone.
+
+workflows:
+  build-unsigned-ipa:
+    name: XSOUND - IPA sin firmar
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      flutter: 3.50.0
+      xcode: latest
+    scripts:
+      - name: Descargar dependencias
+        script: cd app && flutter pub get
+      - name: Compilar IPA sin firmar
+        script: cd app && flutter build ipa --release --no-codesign
+      - name: Verificar IPA
+        script: find app/build/ios/ipa -name "*.ipa" -exec ls -lh {} \;
+    artifacts:
+      - app/build/ios/ipa/*.ipa

@@ -1,0 +1,291 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:dio/dio.dart';
+
+import '../models/track.dart';
+
+/// Una línea con su instante exacto (letras sincronizadas).
+class LyricLine {
+  const LyricLine(this.time, this.text);
+
+  final Duration time;
+  final String text;
+}
+
+/// Letra de una canción: texto plano y, si existe, versión sincronizada.
+class Lyrics {
+  const Lyrics({required this.plain, required this.synced, this.source = ''});
+
+  final String plain;
+  final List<LyricLine> synced;
+  final String source;
+
+  bool get hasTimed => synced.length > 1;
+  bool get isEmpty => plain.trim().isEmpty && synced.isEmpty;
+
+  /// Índice de la línea que suena en `position` (-1 antes de la primera).
+  int indexAt(Duration position) {
+    if (synced.isEmpty) return -1;
+    var index = -1;
+    for (var i = 0; i < synced.length; i++) {
+      if (synced[i].time <= position) {
+        index = i;
+      } else {
+        break;
+      }
+    }
+    return index;
+  }
+
+  Map<String, dynamic> toJson() => {
+    'plain': plain,
+    'source': source,
+    'synced': [
+      for (final line in synced) [line.time.inMilliseconds, line.text],
+    ],
+  };
+
+  factory Lyrics.fromJson(Map<String, dynamic> json) => Lyrics(
+    plain: '${json['plain'] ?? ''}',
+    source: '${json['source'] ?? ''}',
+    synced: [
+      for (final item in (json['synced'] as List? ?? const []))
+        if (item is List && item.length >= 2)
+          LyricLine(
+            Duration(milliseconds: (item[0] as num).toInt()),
+            '${item[1]}',
+          ),
+    ],
+  );
+}
+
+/// Letras desde LRCLIB (gratis y sin cuenta), con copia en disco para
+/// escucharlas sin internet en las canciones descargadas.
+class LyricsService {
+  LyricsService({Dio? dio}) : _dio = dio ?? Dio();
+
+  final Dio _dio;
+  Directory? _cacheDir;
+  final Map<String, Lyrics?> _memory = {};
+  final Set<String> _inflight = {};
+
+  static const _base = 'https://lrclib.net/api';
+
+  Future<void> init(String rootPath) async {
+    _cacheDir = Directory('$rootPath/lyrics');
+    try {
+      await _cacheDir!.create(recursive: true);
+    } catch (_) {
+      _cacheDir = null;
+    }
+  }
+
+  File? _cacheFile(String id) =>
+      _cacheDir == null ? null : File('${_cacheDir!.path}/$id.json');
+
+  /// Devuelve la letra o null si no se encontró.
+  Future<Lyrics?> forTrack(Track track, {bool refresh = false}) async {
+    if (!refresh) {
+      if (_memory.containsKey(track.id)) return _memory[track.id];
+      final cached = _readCache(track.id);
+      if (cached != null) {
+        _memory[track.id] = cached;
+        return cached;
+      }
+    }
+    if (_inflight.contains(track.id)) return null;
+    _inflight.add(track.id);
+    try {
+      final found = await _fetch(track);
+      _memory[track.id] = found;
+      if (found != null) _writeCache(track.id, found);
+      return found;
+    } catch (_) {
+      _memory[track.id] = null;
+      return null;
+    } finally {
+      _inflight.remove(track.id);
+    }
+  }
+
+  /// Descarga la letra para tenerla offline (se llama al descargar la canción).
+  Future<void> prefetch(Track track) async {
+    try {
+      await forTrack(track);
+    } catch (_) {}
+  }
+
+  Future<Lyrics?> _fetch(Track track) async {
+    final parts = track.lyricParts;
+    final artist = parts.$1;
+    final song = parts.$2;
+    if (song.trim().isEmpty) return null;
+
+    // 1) Coincidencia exacta (con duración ayuda a acertar la versión).
+    for (final withDuration in [true, false]) {
+      final data = await _get('/get', {
+        'artist_name': artist,
+        'track_name': song,
+        if (withDuration && track.duration > 0) 'duration': '${track.duration}',
+      });
+      final lyrics = _fromJson(data);
+      if (lyrics != null) return lyrics;
+    }
+
+    // 2) Búsqueda libre: nos quedamos con la mejor coincidencia con letra.
+    for (final query in ['$artist $song', song]) {
+      final list = await _getList('/search', {'q': query});
+      final lyrics = _best(list, artist, song);
+      if (lyrics != null) return lyrics;
+    }
+    return null;
+  }
+
+  Future<Map<String, dynamic>?> _get(
+    String path,
+    Map<String, String> query,
+  ) async {
+    final res = await _dio.get<String>(
+      '$_base$path',
+      queryParameters: query,
+      options: Options(
+        responseType: ResponseType.plain,
+        validateStatus: (_) => true,
+        headers: {
+          'User-Agent': 'XSOUND/1.1 (https://github.com/xsound)',
+          'Accept': 'application/json',
+        },
+        receiveTimeout: const Duration(seconds: 12),
+      ),
+    );
+    if (res.statusCode != 200 || res.data == null) return null;
+    try {
+      final json = jsonDecode(res.data!);
+      return json is Map<String, dynamic> ? json : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> _getList(
+    String path,
+    Map<String, String> query,
+  ) async {
+    final res = await _dio.get<String>(
+      '$_base$path',
+      queryParameters: query,
+      options: Options(
+        responseType: ResponseType.plain,
+        validateStatus: (_) => true,
+        headers: {'User-Agent': 'XSOUND/1.1 (https://github.com/xsound)'},
+        receiveTimeout: const Duration(seconds: 12),
+      ),
+    );
+    if (res.statusCode != 200 || res.data == null) return const [];
+    try {
+      final json = jsonDecode(res.data!);
+      if (json is! List) return const [];
+      return json.whereType<Map<String, dynamic>>().toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Lyrics? _best(List<Map<String, dynamic>> items, String artist, String song) {
+    Lyrics? best;
+    var bestScore = 0;
+    for (final item in items) {
+      final lyrics = _fromJson(item);
+      if (lyrics == null) continue;
+      final itemArtist = '${item['artistName'] ?? ''}'.toLowerCase();
+      final itemTrack = '${item['trackName'] ?? ''}'.toLowerCase();
+      var score = 1;
+      if (lyrics.hasTimed) score += 3;
+      if (_similar(itemTrack, song.toLowerCase())) score += 3;
+      if (_similar(itemArtist, artist.toLowerCase())) score += 2;
+      if (score > bestScore) {
+        bestScore = score;
+        best = lyrics;
+      }
+    }
+    return best;
+  }
+
+  Lyrics? _fromJson(Map<String, dynamic>? json) {
+    if (json == null) return null;
+    final plain = '${json['plainLyrics'] ?? ''}';
+    final syncedRaw = '${json['syncedLyrics'] ?? ''}';
+    final synced = parseLrc(syncedRaw == 'null' ? '' : syncedRaw);
+    if (plain.trim().isEmpty && synced.isEmpty) return null;
+    return Lyrics(
+      plain: plain,
+      synced: synced,
+      source: '${json['artistName'] ?? ''} · ${json['trackName'] ?? ''}',
+    );
+  }
+
+  bool _similar(String a, String b) {
+    final x = _normalize(a);
+    final y = _normalize(b);
+    if (x.isEmpty || y.isEmpty) return false;
+    return x.contains(y) || y.contains(x);
+  }
+
+  static String _normalize(String value) => value
+      .toLowerCase()
+      .replaceAll(RegExp(r'[\(\[].*?[\)\]]'), '')
+      .replaceAll(RegExp(r'[^a-z0-9áéíóúñü ]'), ' ')
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
+
+  /// Convierte texto LRC (`[01:23.45] hola`) en líneas con tiempo.
+  static List<LyricLine> parseLrc(String text) {
+    if (text.trim().isEmpty) return const [];
+    final lines = <LyricLine>[];
+    final regex = RegExp(r'\[(\d{1,2}):(\d{2})(?:[.:](\d{1,3}))?\]');
+    for (final raw in text.split('\n')) {
+      final matches = regex.allMatches(raw);
+      if (matches.isEmpty) continue;
+      final content = raw.replaceAll(regex, '').trim();
+      if (content.isEmpty) continue;
+      for (final m in matches) {
+        final minutes = int.parse(m.group(1)!);
+        final seconds = int.parse(m.group(2)!);
+        final frac = m.group(3);
+        var ms = 0;
+        if (frac != null) {
+          ms = int.parse(frac.padRight(3, '0').substring(0, 3));
+        }
+        lines.add(
+          LyricLine(
+            Duration(minutes: minutes, seconds: seconds, milliseconds: ms),
+            content,
+          ),
+        );
+      }
+    }
+    lines.sort((a, b) => a.time.compareTo(b.time));
+    return lines;
+  }
+
+  Lyrics? _readCache(String id) {
+    final file = _cacheFile(id);
+    if (file == null || !file.existsSync()) return null;
+    try {
+      final json = jsonDecode(file.readAsStringSync());
+      if (json is! Map) return null;
+      return Lyrics.fromJson(Map<String, dynamic>.from(json));
+    } catch (_) {
+      return null;
+    }
+  }
+
+  void _writeCache(String id, Lyrics lyrics) {
+    final file = _cacheFile(id);
+    if (file == null) return;
+    try {
+      file.writeAsStringSync(jsonEncode(lyrics.toJson()));
+    } catch (_) {}
+  }
+}
