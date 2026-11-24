@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/theme.dart';
 import '../../models/track.dart';
+import '../../services/library_store.dart';
 import '../../services/lyrics_service.dart';
 import '../../services/player_service.dart';
 import '../widgets/common.dart';
@@ -106,6 +107,7 @@ class _LyricsPageState extends State<LyricsPage> {
   Widget build(BuildContext context) {
     // Solo la canción actual: el progreso no debe reconstruir la letra entera.
     final playing = context.select<PlayerService, Track?>((p) => p.current);
+    final library = context.watch<LibraryStore>();
     final player = context.read<PlayerService>();
     // Si la radio o la cola cambian de canción, la letra acompaña.
     if (playing != null && playing.id != _track.id) {
@@ -125,6 +127,8 @@ class _LyricsPageState extends State<LyricsPage> {
     }
     final track = _track;
     final isThis = player.current?.id == track.id;
+    final offsetSeconds = library.lyricOffset(track.id);
+    final offset = Duration(milliseconds: (offsetSeconds * 1000).round());
 
     return Scaffold(
       backgroundColor: XC.bg,
@@ -176,6 +180,44 @@ class _LyricsPageState extends State<LyricsPage> {
                           ],
                         ),
                       ),
+                      if (_lyrics?.hasTimed ?? false)
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              tooltip: 'Adelantar letra 0,5 s',
+                              onPressed: () => library.setLyricOffset(
+                                track.id,
+                                offsetSeconds - 0.5,
+                              ),
+                              icon: Icon(
+                                Icons.remove_circle_outline,
+                                color: Colors.white.withValues(alpha: 0.7),
+                                size: 18,
+                              ),
+                            ),
+                            Text(
+                              '${offsetSeconds.toStringAsFixed(1)} s',
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w800,
+                                color: Colors.white.withValues(alpha: 0.7),
+                              ),
+                            ),
+                            IconButton(
+                              tooltip: 'Retrasar letra 0,5 s',
+                              onPressed: () => library.setLyricOffset(
+                                track.id,
+                                offsetSeconds + 0.5,
+                              ),
+                              icon: Icon(
+                                Icons.add_circle_outline,
+                                color: Colors.white.withValues(alpha: 0.7),
+                                size: 18,
+                              ),
+                            ),
+                          ],
+                        ),
                       if (_lyrics != null)
                         IconButton(
                           tooltip: 'Actualizar letra',
@@ -189,7 +231,9 @@ class _LyricsPageState extends State<LyricsPage> {
                     ],
                   ),
                 ),
-                Expanded(child: _body(track, isThis ? player : null)),
+                Expanded(
+                  child: _body(track, isThis ? player : null, offset: offset),
+                ),
               ],
             ),
           ),
@@ -198,7 +242,7 @@ class _LyricsPageState extends State<LyricsPage> {
     );
   }
 
-  Widget _body(Track track, PlayerService? player) {
+  Widget _body(Track track, PlayerService? player, {required Duration offset}) {
     if (_loading) {
       return const Center(
         child: SizedBox(
@@ -233,9 +277,11 @@ class _LyricsPageState extends State<LyricsPage> {
       );
     }
 
+    int indexAt(Duration position) => lyrics.indexAt(position, offset: offset);
+
     return StreamBuilder<int>(
-      stream: player?.player.positionStream.map(lyrics.indexAt).distinct(),
-      initialData: player == null ? -1 : lyrics.indexAt(player.player.position),
+      stream: player?.player.positionStream.map(indexAt).distinct(),
+      initialData: player == null ? -1 : indexAt(player.player.position),
       builder: (context, snapshot) {
         final index = snapshot.data ?? -1;
         if (index != _active) {
@@ -257,7 +303,7 @@ class _LyricsPageState extends State<LyricsPage> {
                   child: GestureDetector(
                     onTap: player == null
                         ? null
-                        : () => player.seek(lyrics.synced[i].time),
+                        : () => player.seek(lyrics.synced[i].time + offset),
                     child: AnimatedDefaultTextStyle(
                       duration: const Duration(milliseconds: 280),
                       curve: Curves.easeOut,

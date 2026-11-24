@@ -25,11 +25,15 @@ class XSoundAudioHandler extends BaseAudioHandler {
 
   /// Reproductor real (también lo usa la interfaz).
   final AudioPlayer player = AudioPlayer(
-    audioPipeline: AudioPipeline(androidAudioEffects: [equalizer]),
+    audioPipeline: AudioPipeline(
+      androidAudioEffects: [equalizer, loudnessEnhancer],
+    ),
   );
 
-  /// Ecualizador nativo de Android. En otras plataformas no se activa.
+  /// Efectos nativos de Android. En otras plataformas no se activan.
   static final AndroidEqualizer equalizer = AndroidEqualizer();
+  static final AndroidLoudnessEnhancer loudnessEnhancer =
+      AndroidLoudnessEnhancer();
 
   VoidCallback? onNext;
   VoidCallback? onPrevious;

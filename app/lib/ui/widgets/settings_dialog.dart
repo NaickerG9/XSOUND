@@ -145,7 +145,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
                       const SizedBox(height: 8),
                       _SettingSwitch(
                         title: 'Crossfade',
-                        subtitle: 'El volumen baja al terminar una canción y sube al empezar la siguiente.',
+                        subtitle: 'Las canciones se solapan: baja la que termina mientras sube la siguiente.',
                         value: library.crossfade,
                         onChanged: library.setCrossfade,
                       ),
@@ -154,6 +154,13 @@ class _SettingsDialogState extends State<SettingsDialog> {
                           seconds: library.crossfadeSeconds,
                           onChanged: library.setCrossfadeSeconds,
                         ),
+                      const SizedBox(height: 8),
+                      _SettingSwitch(
+                        title: 'Audio espacial',
+                        subtitle: 'Graves y sonoridad reforzados con los efectos de Android. Ya está incluido en la app: no descargas nada.',
+                        value: library.spatialAudio,
+                        onChanged: (v) => player.setSpatialAudio(v),
+                      ),
                       const SizedBox(height: 6),
                       _Equalizer(
                         supported: _eqSupported,

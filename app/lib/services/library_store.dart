@@ -24,12 +24,14 @@ class LibraryStore extends ChangeNotifier {
   final List<MusicCollection> _collections = [];
   final Map<String, DownloadInfo> _downloads = {};
   final Map<String, String> _localPaths = {};
+  final Map<String, double> _lyricOffsets = {};
 
   bool _ready = false;
   bool _autoDownloadOnLike = true;
   bool _offlineMode = false;
   bool _offlineAuto = false;
   bool _crossfade = false;
+  bool _spatialAudio = false;
   bool _eqEnabled = false;
   bool _autoplayRadio = true;
   int _crossfadeSeconds = 4;
@@ -48,6 +50,7 @@ class LibraryStore extends ChangeNotifier {
   /// usuario). Se puede quitar solo cuando vuelve la conexión.
   bool get offlineAuto => _offlineAuto;
   bool get crossfade => _crossfade;
+  bool get spatialAudio => _spatialAudio;
   bool get eqEnabled => _eqEnabled;
   bool get autoplayRadio => _autoplayRadio;
   int get crossfadeSeconds => _crossfadeSeconds;
@@ -147,7 +150,16 @@ class LibraryStore extends ChangeNotifier {
         _offlineMode = data['offlineMode'] as bool? ?? false;
         _offlineAuto = data['offlineAuto'] as bool? ?? false;
         _crossfade = data['crossfade'] as bool? ?? false;
+        _spatialAudio = data['spatialAudio'] as bool? ?? false;
         _crossfadeSeconds = (data['crossfadeSeconds'] as num?)?.toInt() ?? 4;
+        final offsets = data['lyricOffsets'];
+        if (offsets is Map) {
+          for (final entry in offsets.entries) {
+            if (entry.value is num) {
+              _lyricOffsets['${entry.key}'] = (entry.value as num).toDouble();
+            }
+          }
+        }
         _volume = (data['volume'] as num?)?.toDouble() ?? 0.9;
         _eqEnabled = data['eqEnabled'] as bool? ?? false;
         _autoplayRadio = data['autoplayRadio'] as bool? ?? true;
@@ -252,6 +264,24 @@ class LibraryStore extends ChangeNotifier {
 
   void setCrossfade(bool value) {
     _crossfade = value;
+    _scheduleSave();
+    notifyListeners();
+  }
+
+  void setSpatialAudio(bool value) {
+    _spatialAudio = value;
+    _scheduleSave();
+    notifyListeners();
+  }
+
+  /// Desplazamiento de la letra de una canción, en segundos.
+  /// Positivo = la letra se retrasa (va detrás del audio).
+  double lyricOffset(String trackId) => _lyricOffsets[trackId] ?? 0;
+
+  void setLyricOffset(String trackId, double seconds) {
+    final value = seconds.clamp(-5.0, 5.0);
+    if (_lyricOffsets[trackId] == value) return;
+    _lyricOffsets[trackId] = value;
     _scheduleSave();
     notifyListeners();
   }
@@ -690,7 +720,9 @@ class LibraryStore extends ChangeNotifier {
       'offlineMode': _offlineMode,
       'offlineAuto': _offlineAuto,
       'crossfade': _crossfade,
+      'spatialAudio': _spatialAudio,
       'crossfadeSeconds': _crossfadeSeconds,
+      'lyricOffsets': _lyricOffsets,
       'volume': _volume,
       'eqEnabled': _eqEnabled,
       'autoplayRadio': _autoplayRadio,

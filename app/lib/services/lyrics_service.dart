@@ -25,11 +25,16 @@ class Lyrics {
   bool get isEmpty => plain.trim().isEmpty && synced.isEmpty;
 
   /// Índice de la línea que suena en `position` (-1 antes de la primera).
-  int indexAt(Duration position) {
+  ///
+  /// [offset] permite ajustar letras que vienen desplazadas en la versión de
+  /// LRCLIB: un valor positivo retrasa la letra (la línea aparece más tarde),
+  /// útil cuando las letras van más rápido que el audio.
+  int indexAt(Duration position, {Duration offset = Duration.zero}) {
     if (synced.isEmpty) return -1;
+    final at = position - offset;
     var index = -1;
     for (var i = 0; i < synced.length; i++) {
-      if (synced[i].time <= position) {
+      if (synced[i].time <= at) {
         index = i;
       } else {
         break;
@@ -149,7 +154,7 @@ class LyricsService {
     // 2) Búsqueda libre: nos quedamos con la mejor coincidencia con letra.
     for (final query in ['$artist $song', song]) {
       final list = await _getList('/search', {'q': query});
-      final lyrics = _best(list, artist, song);
+      final lyrics = _best(list, artist, song, duration: track.duration);
       if (lyrics != null) return lyrics;
     }
     return null;
@@ -205,7 +210,12 @@ class LyricsService {
     }
   }
 
-  Lyrics? _best(List<Map<String, dynamic>> items, String artist, String song) {
+  Lyrics? _best(
+    List<Map<String, dynamic>> items,
+    String artist,
+    String song, {
+    int duration = 0,
+  }) {
     Lyrics? best;
     var bestScore = 0;
     for (final item in items) {
@@ -222,6 +232,20 @@ class LyricsService {
       if (trackMatch) score += 4;
       if (artistMatch) score += 3;
       if (artist.isNotEmpty && !artistMatch) score -= 1;
+      // Otra versión de la misma canción puede tener la letra desplazada o
+      // acortada. Si LRCLIB dice la duración, la usamos para elegir la que
+      // corresponde al audio que suena.
+      final itemDuration = (item['duration'] as num?)?.toInt() ?? 0;
+      if (duration > 0 && itemDuration > 0) {
+        final diff = (itemDuration - duration).abs();
+        if (diff <= 3) {
+          score += 5;
+        } else if (diff <= 10) {
+          score += 2;
+        } else {
+          score -= 3;
+        }
+      }
       if (score <= bestScore) continue;
       bestScore = score;
       best = lyrics;

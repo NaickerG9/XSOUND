@@ -62,10 +62,12 @@ class _FullPlayerPageState extends State<FullPlayerPage>
   double _drag = 0;
   double _settleFrom = 0;
 
+  // Sin setState en cada frame: el controlador solo anima el transform de
+  // cierre, no reconstruye la página (ni el fondo difuminado) 60 veces/seg.
   late final AnimationController _settle = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 240),
-  )..addListener(() => setState(() {}));
+    duration: const Duration(milliseconds: 220),
+  );
 
   Timer? _sleepTick;
 
@@ -140,7 +142,6 @@ class _FullPlayerPageState extends State<FullPlayerPage>
     }
     final size = MediaQuery.sizeOf(context);
     final wide = size.width >= 1000;
-    final progress = (_visible / 460).clamp(0.0, 1.0);
 
     Widget page = Scaffold(
       backgroundColor: XC.bg,
@@ -262,25 +263,35 @@ class _FullPlayerPageState extends State<FullPlayerPage>
 
     if (wide) return page;
 
-    page = Transform.scale(
-      scale: 1 - progress * 0.045,
-      alignment: Alignment.topCenter,
-      child: Opacity(
-        opacity: 1 - progress * 0.55,
-        child: ClipRRect(
-          borderRadius: BorderRadius.vertical(
-            bottom: Radius.circular(30 * progress),
+    // Solo el hijo animado se reconstruye en cada frame; la página real se
+    // pasa como `child` y Flutter solo vuelve a dibujar su transformación.
+    return AnimatedBuilder(
+      animation: _settle,
+      child: page,
+      builder: (context, child) {
+        final progress = (_visible / 460).clamp(0.0, 1.0);
+        return GestureDetector(
+          onVerticalDragStart: _onDragStart,
+          onVerticalDragUpdate: _onDragUpdate,
+          onVerticalDragEnd: _onDragEnd,
+          child: Transform.translate(
+            offset: Offset(0, _visible),
+            child: Transform.scale(
+              scale: 1 - progress * 0.045,
+              alignment: Alignment.topCenter,
+              child: Opacity(
+                opacity: 1 - progress * 0.55,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.vertical(
+                    bottom: Radius.circular(30 * progress),
+                  ),
+                  child: child,
+                ),
+              ),
+            ),
           ),
-          child: page,
-        ),
-      ),
-    );
-
-    return GestureDetector(
-      onVerticalDragStart: _onDragStart,
-      onVerticalDragUpdate: _onDragUpdate,
-      onVerticalDragEnd: _onDragEnd,
-      child: Transform.translate(offset: Offset(0, _visible), child: page),
+        );
+      },
     );
   }
 }

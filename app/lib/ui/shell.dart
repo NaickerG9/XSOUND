@@ -373,133 +373,137 @@ class GlassBottomNav extends StatelessWidget {
     ];
     final bottomInset = MediaQuery.paddingOf(context).bottom;
 
-    return Padding(
-      padding: EdgeInsets.fromLTRB(14, 0, 14, 8 + bottomInset),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(28),
-        child: BackdropFilter(
-          filter: ui.ImageFilter.blur(sigmaX: 28, sigmaY: 28),
-          child: Container(
-            height: 62,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(28),
-              gradient: const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [Color(0xC8161620), Color(0xD908080C)],
-              ),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.13),
-                width: 0.9,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.5),
-                  blurRadius: 30,
-                  offset: const Offset(0, 14),
+    return RepaintBoundary(
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(14, 0, 14, 8 + bottomInset),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(28),
+          child: BackdropFilter(
+            filter: ui.ImageFilter.blur(sigmaX: 28, sigmaY: 28),
+            child: Container(
+              height: 62,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(28),
+                gradient: const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Color(0xC8161620), Color(0xD908080C)],
                 ),
-                BoxShadow(
-                  color: Colors.white.withValues(alpha: 0.035),
-                  blurRadius: 1,
-                  offset: const Offset(0, -1),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.13),
+                  width: 0.9,
                 ),
-              ],
-            ),
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final slot = constraints.maxWidth / items.length;
-                const pillWidth = 70.0;
-                const pillHeight = 50.0;
-                const pillTop = 6.0;
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.5),
+                    blurRadius: 30,
+                    offset: const Offset(0, 14),
+                  ),
+                  BoxShadow(
+                    color: Colors.white.withValues(alpha: 0.035),
+                    blurRadius: 1,
+                    offset: const Offset(0, -1),
+                  ),
+                ],
+              ),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final slot = constraints.maxWidth / items.length;
+                  const pillWidth = 70.0;
+                  const pillHeight = 50.0;
+                  const pillTop = 6.0;
 
-                return Stack(
-                  children: [
-                    // Píldora que se desliza entre pestañas, centrada sobre el
-                    // icono activo. Más grande y opaca para que se vea bien
-                    // sobre el fondo difuminado.
-                    AnimatedPositioned(
-                      duration: const Duration(milliseconds: 280),
-                      curve: Curves.easeOutCubic,
-                      left: slot * index + (slot - pillWidth) / 2,
-                      top: pillTop,
-                      width: pillWidth,
-                      height: pillHeight,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.16),
-                          borderRadius: BorderRadius.circular(25),
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.14),
+                  return Stack(
+                    children: [
+                      // Píldora que se desliza entre pestañas, centrada sobre el
+                      // icono activo. Más grande y opaca para que se vea bien
+                      // sobre el fondo difuminado.
+                      AnimatedPositioned(
+                        duration: const Duration(milliseconds: 280),
+                        curve: Curves.easeOutCubic,
+                        left: slot * index + (slot - pillWidth) / 2,
+                        top: pillTop,
+                        width: pillWidth,
+                        height: pillHeight,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.16),
+                            borderRadius: BorderRadius.circular(25),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.14),
+                            ),
+                            boxShadow: [
+                              // Resplandor neutro: el blur debe tomar el color
+                              // de la base, no el acento verde de la app.
+                              BoxShadow(
+                                color: Colors.white.withValues(alpha: 0.10),
+                                blurRadius: 20,
+                                offset: const Offset(0, 6),
+                              ),
+                              BoxShadow(
+                                color: Colors.white.withValues(alpha: 0.06),
+                                blurRadius: 10,
+                              ),
+                            ],
                           ),
-                          boxShadow: [
-                            // Resplandor neutro: el blur debe tomar el color
-                            // de la base, no el acento verde de la app.
-                            BoxShadow(
-                              color: Colors.white.withValues(alpha: 0.10),
-                              blurRadius: 20,
-                              offset: const Offset(0, 6),
-                            ),
-                            BoxShadow(
-                              color: Colors.white.withValues(alpha: 0.06),
-                              blurRadius: 10,
-                            ),
-                          ],
                         ),
                       ),
-                    ),
-                    Row(
-                      children: [
-                        for (var i = 0; i < items.length; i++)
-                          Expanded(
-                            child: GestureDetector(
-                              behavior: HitTestBehavior.opaque,
-                              onTap: () => onTap(i),
-                              child: SizedBox(
-                                height: 62,
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    AnimatedScale(
-                                      scale: index == i ? 1.06 : 1,
-                                      duration: const Duration(
-                                        milliseconds: 200,
+                      Row(
+                        children: [
+                          for (var i = 0; i < items.length; i++)
+                            Expanded(
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: () => onTap(i),
+                                child: SizedBox(
+                                  height: 62,
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      AnimatedScale(
+                                        scale: index == i ? 1.06 : 1,
+                                        duration: const Duration(
+                                          milliseconds: 200,
+                                        ),
+                                        curve: Curves.easeOut,
+                                        child: Icon(
+                                          index == i
+                                              ? items[i].$1
+                                              : items[i].$2,
+                                          size: 21,
+                                          color: index == i
+                                              ? Colors.white
+                                              : XC.textDim,
+                                        ),
                                       ),
-                                      curve: Curves.easeOut,
-                                      child: Icon(
-                                        index == i ? items[i].$1 : items[i].$2,
-                                        size: 21,
-                                        color: index == i
-                                            ? Colors.white
-                                            : XC.textDim,
+                                      const SizedBox(height: 4),
+                                      AnimatedDefaultTextStyle(
+                                        duration: const Duration(
+                                          milliseconds: 200,
+                                        ),
+                                        style: TextStyle(
+                                          fontFamily: 'Manrope',
+                                          fontSize: 9.5,
+                                          fontWeight: index == i
+                                              ? FontWeight.w800
+                                              : FontWeight.w600,
+                                          color: index == i
+                                              ? Colors.white
+                                              : XC.textDim,
+                                        ),
+                                        child: Text(items[i].$3),
                                       ),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    AnimatedDefaultTextStyle(
-                                      duration: const Duration(
-                                        milliseconds: 200,
-                                      ),
-                                      style: TextStyle(
-                                        fontFamily: 'Manrope',
-                                        fontSize: 9.5,
-                                        fontWeight: index == i
-                                            ? FontWeight.w800
-                                            : FontWeight.w600,
-                                        color: index == i
-                                            ? Colors.white
-                                            : XC.textDim,
-                                      ),
-                                      child: Text(items[i].$3),
-                                    ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                      ],
-                    ),
-                  ],
-                );
-              },
+                        ],
+                      ),
+                    ],
+                  );
+                },
+              ),
             ),
           ),
         ),

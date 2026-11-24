@@ -1,6 +1,6 @@
 {
-  "version": "1.4.1",
-  "build": 15,
-  "notes": "Corregida la sincronización y el formato de las letras en varias canciones. El traspaso por respaldo JSON sigue pasando tus listas sin cuentas ni nube.",
+  "version": "1.4.2",
+  "build": 16,
+  "notes": "Letras ajustables por canción, crossfade real entre canciones, audio espacial con efectos de Android y animaciones más fluidas.",
   "url": "https://prismatic-madeleine-bcb25b.netlify.app/#descargar"
 }

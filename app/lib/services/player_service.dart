@@ -23,7 +23,10 @@ class PlayerService extends ChangeNotifier {
           handler?.player ??
           AudioPlayer(
             audioPipeline: AudioPipeline(
-              androidAudioEffects: [XSoundAudioHandler.equalizer],
+              androidAudioEffects: [
+                XSoundAudioHandler.equalizer,
+                XSoundAudioHandler.loudnessEnhancer,
+              ],
             ),
           ) {
     _userVolume = library.volume;
@@ -53,11 +56,10 @@ class PlayerService extends ChangeNotifier {
       player.positionStream.listen((p) {
         if (p > Duration.zero) _watchdog?.cancel();
         _updateCrossfade(p);
-        // El progreso se publica como mucho 4 veces por segundo: suficiente
-        // para que la barra se vea fluida y mucho más barato que reconstruir
-        // en cada evento del reproductor.
+        // El progreso se publica hasta 8 veces por segundo: la barra se mueve
+        // sin tirones en pantallas de 60 Hz sin reconstruir toda la interfaz.
         final now = DateTime.now().millisecondsSinceEpoch;
-        if (now - _lastProgressAt < 240) return;
+        if (now - _lastProgressAt < 120) return;
         _lastProgressAt = now;
         if (progress.value != p) progress.value = p;
       }),
@@ -226,7 +228,9 @@ class PlayerService extends ChangeNotifier {
     // Una sola canción (por ejemplo desde Buscar): encolamos parecidas para
     // que la música no se corte al terminar.
     if (_queue.length == 1) unawaited(_fillRadio());
-    if (library.eqEnabled) unawaited(applyEqualizer());
+    if (library.eqEnabled || library.spatialAudio) {
+      unawaited(applySpatialAudio());
+    }
     return true;
   }
 
@@ -275,6 +279,7 @@ class PlayerService extends ChangeNotifier {
     if (current == null) return;
     if (player.playing) {
       await player.pause();
+      await _outgoing?.pause();
     } else {
       if (player.processingState == ProcessingState.completed) {
         await player.seek(Duration.zero);
@@ -313,6 +318,8 @@ class PlayerService extends ChangeNotifier {
 
   Future<void> stop() async {
     await player.stop();
+    await _outgoing?.pause();
+    await _outgoing?.clearAudioSources();
     notifyListeners();
   }
 
@@ -387,18 +394,12 @@ class PlayerService extends ChangeNotifier {
           break;
         }
         tried.add(candidate);
-        if (await _loadIndex(candidate)) {
-          if (from >= 0) {
-            _history.add(from);
-            if (_history.length > 80) _history.removeAt(0);
-          }
-          return;
-        }
+        if (await _playIndex(candidate)) return;
       }
 
       if (tried.isEmpty) {
         if (_loop == LoopMode.all && _queue.isNotEmpty) {
-          if (await _loadIndex(0)) return;
+          if (await _playIndex(0)) return;
         }
         await player.pause();
         return;
@@ -478,9 +479,13 @@ class PlayerService extends ChangeNotifier {
       }
       for (final candidate in candidates.toSet()) {
         if (candidate == _index) continue;
-        if (await _loadIndex(candidate)) {
-          if (_history.isNotEmpty && _history.last == candidate) {
-            _history.removeLast();
+        final cameFromHistory =
+            _history.isNotEmpty && _history.last == candidate;
+        if (await _playIndex(candidate)) {
+          // _playIndex acaba de añadir la canción de la que venimos: quitamos
+          // esa entrada nueva y conservamos el historial anterior.
+          if (cameFromHistory && _history.length >= 2) {
+            _history.removeAt(_history.length - 2);
           }
           return;
         }
@@ -496,8 +501,16 @@ class PlayerService extends ChangeNotifier {
   double _fade = 1.0;
   Timer? _fadeTimer;
   Timer? _fadeSafety;
-  bool _fadingOut = false;
+
+  // Crossfade real: el reproductor principal entra con la canción nueva
+  // mientras este segundo reproductor termina la anterior.
+  AudioPlayer? _outgoing;
+  Timer? _crossfadeTimer;
+  int _crossfadeToken = 0;
+  bool _crossfading = false;
+  bool _crossfadeArmed = false;
   bool _prefetchedNext = false;
+  final Map<String, AudioSource> _prefetchedSources = {};
 
   Future<void> setVolume(double value) async {
     _userVolume = value.clamp(0.0, 1.0);
@@ -568,61 +581,241 @@ class PlayerService extends ChangeNotifier {
     } catch (_) {}
   }
 
-  /// Crossfade: baja el volumen al final y lo sube al empezar la siguiente.
-  /// (just_audio usa un solo reproductor para que la notificación siga
-  /// controlando la música, así que es un fundido encadenado, no dos pistas
-  /// sonando a la vez.)
+  /// Crossfade real: la canción nueva entra antes de que termine la anterior.
+  /// Dos reproductores suenan a la vez con rampas de volumen opuestas.
   void _updateCrossfade(Duration position) {
-    if (!library.crossfade) {
+    if (!library.crossfade || !player.playing) {
       if (_fade != 1) {
         _fade = 1;
         unawaited(_applyVolume());
       }
+      _crossfadeArmed = false;
       return;
     }
-    // Mientras dura el fundido de entrada no tocamos el volumen.
-    if (_fadeTimer != null && !_fadingOut) return;
+    if (_crossfading) return;
     final duration = player.duration;
     if (duration == null || duration.inMilliseconds <= 0) return;
     final fadeMs = library.crossfadeSeconds * 1000;
     if (fadeMs <= 0) return;
     final remaining = (duration - position).inMilliseconds;
 
-    if (!_prefetchedNext && remaining <= fadeMs + 4000) {
+    if (!_prefetchedNext && remaining <= fadeMs + 6000) {
       _prefetchedNext = true;
       unawaited(_prefetchNext());
     }
 
-    if (remaining > 0 && remaining <= fadeMs) {
-      _fadingOut = true;
-      _fade = (remaining / fadeMs).clamp(0.0, 1.0);
-      unawaited(_applyVolume());
-    } else if (remaining > fadeMs && _fadingOut) {
-      _fadingOut = false;
-      _fade = 1;
-      unawaited(_applyVolume());
+    if (remaining > fadeMs + 1500) {
+      _crossfadeArmed = false;
+    } else if (remaining > 0 && remaining <= fadeMs && !_crossfadeArmed) {
+      _crossfadeArmed = true;
+      unawaited(_startAutoCrossfade());
     }
   }
 
-  /// Deja preparada la URL de la siguiente canción para que el cambio sea
+  /// Resuelve la fuente de audio de una canción y la recuerda unos segundos.
+  /// La resolución de YouTube es lo que más tarda en un cambio de canción.
+  Future<AudioSource> _sourceFor(Track track) async {
+    final local = library.localFileOf(track.id);
+    if (local != null) {
+      return AudioSource.file(local.path, tag: _mediaItemFor(track));
+    }
+    final cached = _prefetchedSources[track.id];
+    if (cached != null) return cached;
+    final uri = await youtube.streamUri(track.id);
+    final source = AudioSource.uri(uri, tag: _mediaItemFor(track));
+    _prefetchedSources[track.id] = source;
+    if (_prefetchedSources.length > 8) {
+      _prefetchedSources.remove(_prefetchedSources.keys.first);
+    }
+    return source;
+  }
+
+  /// Deja preparada la fuente de la siguiente canción para que el cambio sea
   /// inmediato (lo lento de YouTube es resolver el audio).
   Future<void> _prefetchNext() async {
-    if (_shuffle) return;
     final index = _index + 1;
     if (index < 0 || index >= _queue.length) return;
-    final track = _queue[index];
-    if (library.localFileOf(track.id) != null) return;
     try {
-      await youtube.streamUri(track.id);
+      await _sourceFor(_queue[index]);
     } catch (_) {}
   }
 
+  /// Cuando quedan tan solo unos segundos, adelantamos la canción siguiente.
+  Future<void> _startAutoCrossfade() async {
+    if (_crossfading) return;
+    // Se arma antes de resolver la URL: si la canción termina mientras tanto,
+    // _onCompleted no debe adelantar también.
+    _crossfading = true;
+    final token = _crossfadeToken;
+    var index = _pickNext();
+    if (index == null && await _fillRadio(force: true)) {
+      index = _pickNext();
+    }
+    if (index == null || index >= _queue.length) {
+      _crossfading = false;
+      return;
+    }
+    final playingId = current?.id;
+    try {
+      final source = await _sourceFor(_queue[index]);
+      // Si el usuario pulsó "siguiente" mientras se resolvía la URL, su
+      // fundido manda: no abrimos otro encima.
+      if (token != _crossfadeToken) return;
+      if (current?.id != playingId || !library.crossfade) {
+        _crossfading = false;
+        return;
+      }
+      await _crossfadeTo(index, source);
+    } catch (e) {
+      _crossfading = false;
+      errorMessage = _friendlyError(e);
+      notifyListeners();
+    }
+  }
+
+  /// Navegación manual con fundido: misma rampa que la automática.
+  Future<bool> _playIndex(int index) async {
+    if (index < 0 || index >= _queue.length) return false;
+    final from = _index;
+    late final bool ok;
+    if (library.crossfade && player.playing && player.audioSource != null) {
+      try {
+        final source = await _sourceFor(_queue[index]);
+        ok = await _crossfadeTo(index, source);
+      } catch (e) {
+        errorMessage = _friendlyError(e);
+        notifyListeners();
+        ok = false;
+      }
+    } else {
+      ok = await _loadIndex(index);
+    }
+    if (ok && from >= 0 && from != index) {
+      _history.add(from);
+      if (_history.length > 80) _history.removeAt(0);
+    }
+    return ok;
+  }
+
+  /// Fundido solapado: [source] empieza desde silencio en el reproductor
+  /// principal mientras el reproductor de salida baja al mismo ritmo.
+  Future<bool> _crossfadeTo(int index, AudioSource source) async {
+    if (index < 0 || index >= _queue.length) return false;
+    if (!library.crossfade || !player.playing || player.audioSource == null) {
+      return _loadIndex(index);
+    }
+
+    final token = ++_crossfadeToken;
+    _crossfadeTimer?.cancel();
+    _crossfadeTimer = null;
+    _fadeTimer?.cancel();
+    _fadeTimer = null;
+    _fadeSafety?.cancel();
+    _crossfading = true;
+    _crossfadeArmed = true;
+
+    final fromIndex = _index;
+    final fromSource = player.audioSource!;
+    final fromPosition = player.position;
+    final track = _queue[index];
+    final item = _mediaItemFor(track);
+    final outgoing = _outgoing ??= AudioPlayer();
+
+    try {
+      await outgoing.setAudioSource(fromSource);
+      await outgoing.seek(fromPosition);
+      await outgoing.setVolume(_userVolume.clamp(0.0, 1.0));
+    } catch (_) {
+      await _cancelCrossfade(token);
+      return _loadIndex(index);
+    }
+    if (token != _crossfadeToken) return false;
+
+    _index = index;
+    notifyListeners();
+    _fade = 0;
+    try {
+      await player.setVolume(0);
+      await player.setAudioSource(source);
+    } catch (e) {
+      errorMessage = _friendlyError(e);
+      await _cancelCrossfade(token);
+      if (fromIndex >= 0) _index = fromIndex;
+      notifyListeners();
+      return false;
+    }
+    if (token != _crossfadeToken) return false;
+
+    handler?.setItem(item);
+    library.addRecent(track);
+    _loading = false;
+    unawaited(outgoing.play().catchError((Object _) {}));
+    unawaited(
+      player.play().catchError((Object e) {
+        errorMessage = _friendlyError(e);
+        notifyListeners();
+      }),
+    );
+
+    final ms = library.crossfadeSeconds * 1000.0;
+    final watch = Stopwatch()..start();
+    _crossfadeTimer = Timer.periodic(const Duration(milliseconds: 50), (timer) {
+      if (token != _crossfadeToken) {
+        timer.cancel();
+        return;
+      }
+      final t = (watch.elapsedMilliseconds / ms).clamp(0.0, 1.0);
+      _fade = Curves.easeInOutCubic.transform(t);
+      unawaited(_applyVolume());
+      unawaited(
+        outgoing.setVolume((_userVolume * (1 - _fade)).clamp(0.0, 1.0)),
+      );
+      if (t >= 1) {
+        timer.cancel();
+        _crossfadeTimer = null;
+        unawaited(_finishCrossfade(token));
+      }
+    });
+    if (_queue.length == 1) unawaited(_fillRadio());
+    if (library.eqEnabled || library.spatialAudio) {
+      unawaited(applySpatialAudio());
+    }
+    return true;
+  }
+
+  Future<void> _finishCrossfade(int token) async {
+    if (token != _crossfadeToken) return;
+    _crossfading = false;
+    _crossfadeArmed = false;
+    _fade = 1;
+    await _applyVolume();
+    try {
+      await _outgoing?.pause();
+      await _outgoing?.clearAudioSources();
+    } catch (_) {}
+    notifyListeners();
+  }
+
+  Future<void> _cancelCrossfade(int token) async {
+    if (token != _crossfadeToken) return;
+    _crossfadeToken++;
+    _crossfadeTimer?.cancel();
+    _crossfadeTimer = null;
+    _crossfading = false;
+    _crossfadeArmed = false;
+    _fade = 1;
+    await _applyVolume();
+    try {
+      await _outgoing?.pause();
+      await _outgoing?.clearAudioSources();
+    } catch (_) {}
+  }
+
+  /// Fundido de entrada cuando no hay solapamiento (crossfade apagado).
   /// Nunca dejamos el volumen a cero esperando un evento que puede no llegar.
-  /// El fundido arranca de inmediato y tiene una red de seguridad.
   void _startFadeIn() {
     _fadeTimer?.cancel();
     _fadeSafety?.cancel();
-    _fadingOut = false;
     _prefetchedNext = false;
     if (!library.crossfade || library.crossfadeSeconds <= 0) {
       _fade = 1;
@@ -664,13 +857,18 @@ class PlayerService extends ChangeNotifier {
     }
   }
 
+  /// Curva suave de "espacial": realza graves y presencia sin distorsionar.
+  /// Se usa cuando el ecualizador del usuario está apagado.
+  static const List<double> _spatialGains = [3.0, 1.5, 0.0, -0.5, 2.0];
+
   Future<void> applyEqualizer() async {
     try {
-      await equalizer.setEnabled(library.eqEnabled);
-      if (!library.eqEnabled) return;
+      final useEq = library.eqEnabled || library.spatialAudio;
+      await equalizer.setEnabled(useEq);
+      if (!useEq) return;
       final params = await equalizerParameters();
       if (params == null) return;
-      final gains = library.eqGains;
+      final gains = library.eqEnabled ? library.eqGains : _spatialGains;
       for (var i = 0; i < params.bands.length && i < gains.length; i++) {
         try {
           await params.bands[i].setGain(gains[i]);
@@ -679,12 +877,29 @@ class PlayerService extends ChangeNotifier {
     } catch (_) {}
   }
 
+  /// Audio espacial/potente usando los efectos nativos de Android:
+  /// realce de sonoridad + curva de graves y presencia. Viene dentro de la
+  /// APK, no hay que descargar ni instalar nada.
+  Future<void> applySpatialAudio() async {
+    try {
+      final enhancer = XSoundAudioHandler.loudnessEnhancer;
+      await enhancer.setEnabled(library.spatialAudio);
+      if (library.spatialAudio) {
+        await enhancer.setTargetGain(2.2);
+      }
+      await applyEqualizer();
+    } catch (_) {}
+  }
+
+  Future<void> setSpatialAudio(bool value) async {
+    library.setSpatialAudio(value);
+    await applySpatialAudio();
+    notifyListeners();
+  }
+
   Future<void> setEqEnabled(bool value) async {
     library.setEqEnabled(value);
-    try {
-      await equalizer.setEnabled(value);
-      if (value) await applyEqualizer();
-    } catch (_) {}
+    await applyEqualizer();
   }
 
   Future<void> setEqGain(int index, double gain) async {
@@ -735,11 +950,9 @@ class PlayerService extends ChangeNotifier {
     if (queueIndex < 0 || queueIndex >= _queue.length) return;
     if (_switching) return;
     _switching = true;
-    final from = _index;
     unawaited(
-      _loadIndex(queueIndex).then((ok) {
+      _playIndex(queueIndex).whenComplete(() {
         _switching = false;
-        if (ok && from >= 0) _history.add(from);
       }),
     );
   }
@@ -768,7 +981,7 @@ class PlayerService extends ChangeNotifier {
   }
 
   void _onCompleted() {
-    if (_queue.isEmpty || _advancing || _switching) return;
+    if (_queue.isEmpty || _advancing || _switching || _crossfading) return;
     // Temporizador "al terminar la canción": paramos aquí y no avanzamos.
     if (_sleepAtTrackEnd) {
       _sleepAtTrackEnd = false;
@@ -811,7 +1024,9 @@ class PlayerService extends ChangeNotifier {
     _watchdog?.cancel();
     _fadeTimer?.cancel();
     _fadeSafety?.cancel();
+    _crossfadeTimer?.cancel();
     _sleepTimer?.cancel();
+    unawaited(_outgoing?.dispose());
     progress.dispose();
     for (final s in _subs) {
       s.cancel();

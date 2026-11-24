@@ -17,6 +17,22 @@ Teléfono (Flutter + just_audio + youtube_explode)  -->  YouTube
 Dispositivo A  -- archivo .json -->  Dispositivo B   (sin red, sin cuenta)
 ```
 
+## Novedades de la 1.4.2
+
+- **Letras ajustables**: en la pantalla de letras hay botones `−` / `+` para
+  retrasar o adelantar la sincronización de cada canción 0,5 s. El ajuste se
+  guarda en el teléfono. La búsqueda usa también la duración de LRCLIB para
+  elegir la versión correcta.
+- **Audio espacial**: interruptor en *Ajustes → Audio* que activa el realce de
+  sonoridad y una curva de graves/presencia con los efectos nativos de Android.
+  No hay que descargar nada: ya viene en la APK.
+- **Crossfade real**: dos reproductores solapan las canciones; la que termina
+  baja de volumen mientras la que entra sube, también al pulsar "siguiente".
+- **Fluidez**: la transición del reproductor completo anima solo su
+  transformación (sin reconstruir toda la página 60 veces por segundo), el
+  progreso se actualiza a 8 Hz y los fondos con blur quedan aislados con
+  `RepaintBoundary`.
+
 ## Novedades de la 1.4.1
 
 - **Letras corregidas**: se limpian las marcas de palabra (`<00:12.34>`) que
@@ -172,7 +188,7 @@ Dispositivo A  -- archivo .json -->  Dispositivo B   (sin red, sin cuenta)
 El APK ya compilado está en la raíz del proyecto:
 
 ```
-XSOUND-1.4.1.apk
+XSOUND-1.4.2.apk
 ```
 
 1. Copia el `.apk` al teléfono (cable, Telegram, Drive…).

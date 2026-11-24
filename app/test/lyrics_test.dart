@@ -46,4 +46,29 @@ void main() {
     expect(lyrics.indexAt(const Duration(seconds: 2)), 0);
     expect(lyrics.indexAt(const Duration(seconds: 4)), 1);
   });
+
+  test('indexAt aplica el desplazamiento de cada canción', () {
+    const lyrics = Lyrics(
+      plain: '',
+      synced: [
+        LyricLine(Duration(seconds: 10), 'uno'),
+        LyricLine(Duration(seconds: 20), 'dos'),
+      ],
+    );
+    // La letra va 2 s por delante del audio: retrasamos las marcas 2 s.
+    expect(
+      lyrics.indexAt(
+        const Duration(seconds: 20),
+        offset: const Duration(seconds: 2),
+      ),
+      0,
+    );
+    expect(
+      lyrics.indexAt(
+        const Duration(seconds: 22),
+        offset: const Duration(seconds: 2),
+      ),
+      1,
+    );
+  });
 }
