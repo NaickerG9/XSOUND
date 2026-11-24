@@ -26,7 +26,7 @@ Contacto: naickerpr23@gmail.com
 
 Versión publicada: 1.4.2 beta (versionCode 16) · 60,4 MB
 SHA-256 de app.apk:
-  9eccc60454e430d6b559cb246b4b1082410fac0c74b7b4b3f828034acde95de9
+  281ca271d89afa91cfe07db985fb9e8e872227daea5d02eba86532f2ee9c1458
 
 El paquete XSOUND-web-1.4.2.zip en la raíz del proyecto contiene esta carpeta
 completa, lista para arrastrar a Netlify.

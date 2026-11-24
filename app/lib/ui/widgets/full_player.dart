@@ -472,71 +472,75 @@ class _SeekBarState extends State<_SeekBar> {
   @override
   Widget build(BuildContext context) {
     final player = context.read<PlayerService>();
-    return ValueListenableBuilder<Duration>(
-      valueListenable: player.progress,
-      builder: (context, rawPosition, _) {
-        final duration =
-            player.player.duration ??
-            (widget.track.duration > 0
-                ? Duration(seconds: widget.track.duration)
-                : Duration.zero);
-        final position = _drag != null
-            ? Duration(milliseconds: (duration.inMilliseconds * _drag!).round())
-            : rawPosition;
-        final value =
-            _drag ??
-            (duration.inMilliseconds <= 0
-                ? 0.0
-                : (position.inMilliseconds / duration.inMilliseconds).clamp(
-                    0.0,
-                    1.0,
-                  ));
+    return RepaintBoundary(
+      child: ValueListenableBuilder<Duration>(
+        valueListenable: player.progress,
+        builder: (context, rawPosition, _) {
+          final duration =
+              player.player.duration ??
+              (widget.track.duration > 0
+                  ? Duration(seconds: widget.track.duration)
+                  : Duration.zero);
+          final position = _drag != null
+              ? Duration(
+                  milliseconds: (duration.inMilliseconds * _drag!).round(),
+                )
+              : rawPosition;
+          final value =
+              _drag ??
+              (duration.inMilliseconds <= 0
+                  ? 0.0
+                  : (position.inMilliseconds / duration.inMilliseconds).clamp(
+                      0.0,
+                      1.0,
+                    ));
 
-        return Column(
-          children: [
-            SliderTheme(
-              data: SliderTheme.of(context).copyWith(trackHeight: 4),
-              child: Slider(
-                value: value,
-                onChanged: (v) => setState(() => _drag = v),
-                onChangeEnd: (v) {
-                  final target = Duration(
-                    milliseconds: (duration.inMilliseconds * v).round(),
-                  );
-                  setState(() => _drag = null);
-                  player.seek(target);
-                },
+          return Column(
+            children: [
+              SliderTheme(
+                data: SliderTheme.of(context).copyWith(trackHeight: 4),
+                child: Slider(
+                  value: value,
+                  onChanged: (v) => setState(() => _drag = v),
+                  onChangeEnd: (v) {
+                    final target = Duration(
+                      milliseconds: (duration.inMilliseconds * v).round(),
+                    );
+                    setState(() => _drag = null);
+                    player.seek(target);
+                  },
+                ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    formatDuration(position),
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.white.withValues(alpha: 0.55),
-                      fontFeatures: const [FontFeature.tabularFigures()],
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      formatDuration(position),
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white.withValues(alpha: 0.55),
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
                     ),
-                  ),
-                  Text(
-                    formatDuration(duration),
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.white.withValues(alpha: 0.55),
-                      fontFeatures: const [FontFeature.tabularFigures()],
+                    Text(
+                      formatDuration(duration),
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white.withValues(alpha: 0.55),
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ],
-        );
-      },
+            ],
+          );
+        },
+      ),
     );
   }
 }

@@ -724,7 +724,8 @@ class PlayerService extends ChangeNotifier {
     try {
       await outgoing.setAudioSource(fromSource);
       await outgoing.seek(fromPosition);
-      await outgoing.setVolume(_userVolume.clamp(0.0, 1.0));
+      // Salimos del volumen que ya tenía la pista, no de un salto al 100%.
+      await outgoing.setVolume((_userVolume * _fade).clamp(0.0, 1.0));
     } catch (_) {
       await _cancelCrossfade(token);
       return _loadIndex(index);

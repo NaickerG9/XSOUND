@@ -73,7 +73,8 @@ class MiniPlayer extends StatelessWidget {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const _MiniProgress(),
+                      // Aísla el repintado de la barrita del blur del mini reproductor.
+                      const RepaintBoundary(child: _MiniProgress()),
                       Padding(
                         padding: const EdgeInsets.fromLTRB(10, 8, 6, 8),
                         child: Row(
