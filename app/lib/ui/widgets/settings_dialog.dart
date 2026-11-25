@@ -1001,7 +1001,9 @@ class _UpdateRowState extends State<_UpdateRow> {
                 service.checking || !_checked
                     ? 'Comprobando en la web…'
                     : update != null
-                    ? 'Toca para abrir la descarga'
+                    ? (service.updateReady
+                          ? 'Descargada · lista para instalar'
+                          : 'Nueva versión disponible')
                     : 'Tienes la última versión',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -1017,7 +1019,7 @@ class _UpdateRowState extends State<_UpdateRow> {
           TextButton(
             onPressed: () => showUpdateSheet(context, update, service),
             style: TextButton.styleFrom(foregroundColor: XC.accent),
-            child: const Text('Actualizar'),
+            child: Text(service.updateReady ? 'Instalar' : 'Actualizar'),
           )
         else
           TextButton(

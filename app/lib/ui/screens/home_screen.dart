@@ -331,6 +331,9 @@ class _HeroCardState extends State<_HeroCard> {
         );
     final isCurrent = state.current;
     final liked = widget.library.isLiked(track.id);
+    // Con textos muy grandes los controles se acercan demasiado: en ese caso
+    // el botón de la cola queda solo con el icono para que nada se desborde.
+    final compact = MediaQuery.textScalerOf(context).scale(1) > 1.15;
 
     void openPlayer() => FullPlayerPage.open(context);
 
@@ -508,6 +511,7 @@ class _HeroCardState extends State<_HeroCard> {
                       playing: isCurrent && state.playing,
                       loading: state.loading,
                       current: isCurrent,
+                      compact: compact,
                       onTap: () {
                         if (!isCurrent) {
                           player.playTrack(
@@ -530,7 +534,7 @@ class _HeroCardState extends State<_HeroCard> {
                     const Spacer(),
                     _GlassPill(
                       icon: Icons.queue_music_rounded,
-                      label: 'Cola',
+                      label: compact ? '' : 'Cola',
                       onTap: () {
                         if (player.current == null) {
                           player.playTrack(track, context: [track]);
@@ -975,12 +979,14 @@ class _HeroPlay extends StatelessWidget {
     required this.playing,
     required this.loading,
     required this.current,
+    required this.compact,
     required this.onTap,
   });
 
   final bool playing;
   final bool loading;
   final bool current;
+  final bool compact;
   final VoidCallback onTap;
 
   @override
@@ -989,7 +995,7 @@ class _HeroPlay extends StatelessWidget {
       onTap: onTap,
       child: Container(
         height: 46,
-        padding: const EdgeInsets.symmetric(horizontal: 20),
+        padding: EdgeInsets.symmetric(horizontal: compact ? 14 : 20),
         decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topLeft,
@@ -1027,8 +1033,8 @@ class _HeroPlay extends StatelessWidget {
             const SizedBox(width: 7),
             Text(
               playing ? 'Pausar' : (current ? 'Seguir' : 'Reproducir'),
-              style: const TextStyle(
-                fontSize: 12.5,
+              style: TextStyle(
+                fontSize: compact ? 11.5 : 12.5,
                 fontWeight: FontWeight.w800,
                 color: Colors.black,
                 letterSpacing: -0.1,
@@ -1103,14 +1109,16 @@ class _GlassPill extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(icon, size: 16, color: Colors.white),
-            const SizedBox(width: 7),
-            Text(
-              label,
-              style: const TextStyle(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w700,
+            if (label.isNotEmpty) ...[
+              const SizedBox(width: 7),
+              Text(
+                label,
+                style: const TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
-            ),
+            ],
           ],
         ),
       ),
