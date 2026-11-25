@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:isolate';
 import 'dart:math';
@@ -35,6 +36,12 @@ class SongRecognizerException implements Exception {
   String toString() => message;
 }
 
+/// El usuario pulsó «Cancelar» mientras se grababa o se consultaba a Shazam.
+/// No es un error: la interfaz solo debe cerrar el diálogo sin avisos.
+class SongRecognizerCancelled implements Exception {
+  const SongRecognizerCancelled();
+}
+
 /// Graba unos segundos con el micrófono, genera la firma SigX en un isolate y
 /// la envía al endpoint de descubrimiento de Shazam.
 class SongRecognizer {
@@ -44,6 +51,16 @@ class SongRecognizer {
   static const _windowSeconds = 12;
   final Dio _dio;
   final AudioRecorder _recorder = AudioRecorder();
+  CancelToken? _cancelToken;
+  bool _cancelled = false;
+
+  /// Corta la grabación y la petición en curso. La interfaz llama a esto desde
+  /// el botón «Cancelar» del diálogo de escucha.
+  void cancel() {
+    _cancelled = true;
+    _cancelToken?.cancel('Cancelado por el usuario');
+    unawaited(_recorder.stop());
+  }
 
   static const _tagHeaders = <String, String>{
     'X-Shazam-Platform': 'IPHONE',
@@ -58,7 +75,10 @@ class SongRecognizer {
   Future<RecognizedSong> recognizeMicrophone({
     void Function(double progress)? onProgress,
   }) async {
+    _cancelled = false;
+    _cancelToken = CancelToken();
     final hasPermission = await _recorder.hasPermission(request: true);
+    if (_cancelled) throw const SongRecognizerCancelled();
     if (!hasPermission) {
       throw const SongRecognizerException(
         'Necesitas permitir el uso del micrófono para reconocer canciones.',
@@ -92,9 +112,11 @@ class SongRecognizer {
       }
     }
 
+    if (_cancelled) throw const SongRecognizerCancelled();
+
     if (bytes < _sampleRate * 2 * 3) {
       throw const SongRecognizerException(
-        'Escuchamos muy poco audio. Inténtalo de nuevo con la canción sonando.',
+        'Ups, escuchamos muy poco audio. Deja sonar la canción cerca del teléfono.',
       );
     }
 
@@ -104,17 +126,22 @@ class SongRecognizer {
       pcm.setRange(offset, offset + chunk.length, chunk);
       offset += chunk.length;
     }
-    return recognizePcm(pcm);
+    return recognizePcm(pcm, cancelToken: _cancelToken);
   }
 
   /// Reconoce PCM crudo: int16, 16 kHz, mono, little-endian.
-  Future<RecognizedSong> recognizePcm(Uint8List pcm) async {
+  Future<RecognizedSong> recognizePcm(
+    Uint8List pcm, {
+    CancelToken? cancelToken,
+  }) async {
+    if (_cancelled) throw const SongRecognizerCancelled();
     // El fingerprint tiene miles de FFT: va en un isolate para que la app no
     // pierda fluidez mientras se calcula.
     final signature = await Isolate.run(() => _buildSignature(pcm));
+    if (_cancelled) throw const SongRecognizerCancelled();
     if (signature == null) {
       throw const SongRecognizerException(
-        'No se pudo leer la música. Acércate un poco más al altavoz.',
+        'Ups, no te entendí bien. Acércate un poco más al altavoz.',
       );
     }
 
@@ -153,13 +180,18 @@ class SongRecognizer {
           receiveTimeout: const Duration(seconds: 25),
           sendTimeout: const Duration(seconds: 20),
         ),
+        cancelToken: cancelToken,
       );
+      if (_cancelled) throw const SongRecognizerCancelled();
       return _parse(response.data);
     } on DioException catch (e) {
+      if (_cancelled || cancelToken?.isCancelled == true) {
+        throw const SongRecognizerCancelled();
+      }
       final code = e.response?.statusCode;
       if (code == 404 || code == 412) {
         throw const SongRecognizerException(
-          'No encontramos esa canción. Prueba con otro pedazo.',
+          'Ups, no te entendí muy bien. Prueba con otro pedazo.',
         );
       }
       throw SongRecognizerException(
@@ -178,14 +210,14 @@ class SongRecognizer {
     }
     if (data is! Map) {
       throw const SongRecognizerException(
-        'No encontramos esa canción. Prueba con otro pedazo.',
+        'Ups, no te entendí muy bien. Prueba con otro pedazo.',
       );
     }
     final matches = data['matches'];
     final track = data['track'];
     if (matches is! List || matches.isEmpty || track is! Map) {
       throw const SongRecognizerException(
-        'No encontramos esa canción. Prueba con otro pedazo.',
+        'Ups, no te entendí muy bien. Prueba con otro pedazo.',
       );
     }
     final images = track['images'];

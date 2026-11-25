@@ -1,9 +1,9 @@
 {
-  "version": "1.4.5",
-  "build": 19,
-  "notes": "Botón bonito para reconocer canciones, animaciones más rápidas e iOS con audio y controles arreglados.",
+  "version": "1.4.6",
+  "build": 20,
+  "notes": "Shazam arreglado: muestra la canción, dice «ups» si no entiende y permite cancelar sin pantalla negra.",
   "url": "https://prismatic-madeleine-bcb25b.netlify.app/#descargar",
   "apk": "app.apk",
-  "sha256": "3171a219efd38da1ae1842acfd5264924e7ecf87726c96e2f0a6e0fdf900db96",
+  "sha256": "8cacf45fcd1d4a2ad9f0f6a24a91dfae39d083aa4596926c64d84481c5ad357a",
   "size": 60491171
 }

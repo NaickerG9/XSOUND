@@ -212,7 +212,29 @@ class _SearchScreenState extends State<SearchScreen>
       _recordProgress = 0;
     });
     _recordNotifier.value = 0;
-    showDialog<void>(
+
+    final navigator = Navigator.of(context);
+    final recognizer = SongRecognizer();
+    var dialogOpen = true;
+    Future<void>? dialogFuture;
+
+    void closeDialog() {
+      if (!dialogOpen) return;
+      dialogOpen = false;
+      if (navigator.canPop()) navigator.pop();
+    }
+
+    Future<void> finishWith(void Function() action) async {
+      closeDialog();
+      // Si empujamos la hoja antes de que el diálogo termine de salir, queda
+      // el velo negro de su barrier. Esperamos a la ruta y un frame más.
+      await dialogFuture;
+      await Future<void>.delayed(const Duration(milliseconds: 120));
+      if (!mounted) return;
+      action();
+    }
+
+    dialogFuture = showDialog<void>(
       context: context,
       barrierDismissible: false,
       builder: (_) => ValueListenableBuilder<double>(
@@ -250,31 +272,37 @@ class _SearchScreenState extends State<SearchScreen>
               ),
             ],
           ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                recognizer.cancel();
+                closeDialog();
+              },
+              child: const Text('Cancelar'),
+            ),
+          ],
         ),
       ),
     );
 
     try {
-      final song = await SongRecognizer().recognizeMicrophone(
+      final song = await recognizer.recognizeMicrophone(
         onProgress: (p) {
           _recordNotifier.value = p;
           if (mounted) setState(() => _recordProgress = p);
         },
       );
-      if (!mounted) return;
-      Navigator.of(context).pop();
-      _showRecognizedSheet(song);
+      await finishWith(() => _showRecognizedSheet(song));
+    } on SongRecognizerCancelled catch (_) {
+      // El propio botón Cancelar ya cerró el diálogo: no mostramos avisos.
+      closeDialog();
     } on SongRecognizerException catch (e) {
-      if (!mounted) return;
-      Navigator.of(context).pop();
-      showToast(context, e.message, error: true);
-    } on Object {
-      if (!mounted) return;
-      Navigator.of(context).pop();
-      showToast(
-        context,
-        'No se pudo reconocer la canción. Inténtalo otra vez.',
-        error: true,
+      await finishWith(() => _showRecognizeErrorSheet(e.message));
+    } on Object catch (_) {
+      await finishWith(
+        () => _showRecognizeErrorSheet(
+          'Ups, no te entendí muy bien. Inténtalo otra vez.',
+        ),
       );
     } finally {
       if (mounted) setState(() => _recognizing = false);
@@ -422,6 +450,80 @@ class _SearchScreenState extends State<SearchScreen>
                     padding: const EdgeInsets.symmetric(vertical: 13),
                   ),
                 ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Cuando Shazam no entiende el audio (o hay un problema), mostramos una
+  /// hoja clara en vez de un aviso rápido que se pierde entre transiciones.
+  void _showRecognizeErrorSheet(String message) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: XC.surface,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(22, 12, 22, 22),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.white24,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
+              const SizedBox(height: 18),
+              Icon(Icons.graphic_eq_rounded, color: XC.textDim, size: 28),
+              const SizedBox(height: 10),
+              const Text(
+                'Ups, no te entendí muy bien',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                message,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 13,
+                  color: XC.textSoft,
+                  height: 1.4,
+                ),
+              ),
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: () {
+                    Navigator.of(ctx).pop();
+                    _recognizeSong();
+                  },
+                  icon: const Icon(Icons.refresh_rounded, size: 18),
+                  label: const Text('Intentar de nuevo'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: XC.accent,
+                    foregroundColor: Colors.black,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    padding: const EdgeInsets.symmetric(vertical: 13),
+                  ),
+                ),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(),
+                child: const Text('Cerrar'),
               ),
             ],
           ),

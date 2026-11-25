@@ -17,6 +17,19 @@ Teléfono (Flutter + just_audio + youtube_explode)  -->  YouTube
 Dispositivo A  -- archivo .json -->  Dispositivo B   (sin red, sin cuenta)
 ```
 
+## Novedades de la 1.4.6
+
+- **Reconocimiento de canciones arreglado**: al terminar de escuchar ya no queda
+  una pantalla negra. Si Shazam encuentra la canción, se muestra su portada,
+  título y artista con opciones de buscarla o reproducirla; si no la entiende,
+  aparece un mensaje claro: «Ups, no te entendí muy bien», con *Intentar de
+  nuevo* y *Cerrar*.
+- **Cancelar el reconocimiento**: el diálogo de escucha tiene un botón
+  *Cancelar* que corta la grabación y la consulta en curso sin avisos ni hojas
+  de error.
+- El resultado se abre solo después de que se cierre el diálogo de escucha,
+  para que no quede el velo oscuro de la transición anterior.
+
 ## Novedades de la 1.4.5
 
 - **Buscar canción con un botón bonito**: el texto «¿Qué canción es?» se cambia
@@ -233,7 +246,7 @@ Dispositivo A  -- archivo .json -->  Dispositivo B   (sin red, sin cuenta)
 El APK ya compilado está en la raíz del proyecto:
 
 ```
-XSOUND-1.4.5.apk
+XSOUND-1.4.6.apk
 ```
 
 1. Copia el `.apk` al teléfono (cable, Telegram, Drive…).
