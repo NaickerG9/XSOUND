@@ -40,4 +40,39 @@ class UpdateNotifier {
       return false;
     }
   }
+
+  /// Android exige que el usuario permita instalar APKs desde XSOUND.
+  static Future<bool> canInstallPackages() async {
+    if (kIsWeb || !Platform.isAndroid) return false;
+    try {
+      return await _channel.invokeMethod<bool>('canInstall') ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Abre Ajustes → Instalar apps desconocidas → XSOUND.
+  static Future<bool> openInstallSettings() async {
+    if (kIsWeb || !Platform.isAndroid) return false;
+    try {
+      return await _channel.invokeMethod<bool>('installSettings') ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Lanza el instalador del sistema con el APK descargado.
+  /// Devuelve `started`, `permission`, `missing` o `error`.
+  static Future<String> installApk(String path) async {
+    if (kIsWeb || !Platform.isAndroid) return 'error';
+    try {
+      return await _channel.invokeMethod<String>('installApk', {
+            'path': path,
+          }) ??
+          'error';
+    } catch (e) {
+      debugPrint('No se pudo abrir el instalador: $e');
+      return 'error';
+    }
+  }
 }

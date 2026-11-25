@@ -9,10 +9,13 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import java.io.File
 import androidx.core.app.NotificationCompat
+import androidx.core.content.FileProvider
 import com.ryanheise.audioservice.AudioServiceActivity
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -82,6 +85,12 @@ class MainActivity : AudioServiceActivity() {
                         val body = call.argument<String>("body") ?: ""
                         result.success(showUpdateNotification(title, body))
                     }
+                    "canInstall" -> result.success(canInstallPackages())
+                    "installSettings" -> result.success(openInstallSettings())
+                    "installApk" -> {
+                        val path = call.argument<String>("path") ?: ""
+                        result.success(installApk(path))
+                    }
                     else -> result.notImplemented()
                 }
             }
@@ -92,6 +101,67 @@ class MainActivity : AudioServiceActivity() {
         File(applicationInfo.sourceDir).length()
     } catch (_: Exception) {
         0L
+    }
+
+    /** Android 8+ pide permiso por app para instalar APKs descargados. */
+    private fun canInstallPackages(): Boolean = try {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            packageManager.canRequestPackageInstalls()
+        } else {
+            true
+        }
+    } catch (_: Exception) {
+        false
+    }
+
+    /** Abre la pantalla del sistema para permitir instalar apps desde XSOUND. */
+    private fun openInstallSettings(): Boolean = try {
+        if (canInstallPackages()) {
+            true
+        } else {
+            val intent = Intent(
+                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                Uri.parse("package:$packageName"),
+            ).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            startActivity(intent)
+            true
+        }
+    } catch (_: Exception) {
+        false
+    }
+
+    /**
+     * Abre el instalador de Android con el APK descargado.
+     *
+     * Android no permite instalar en silencio a una app normal: el sistema
+     * muestra su pantalla de confirmación. Tras instalar, UpdateReceiver
+     * vuelve a abrir XSOUND sola (o deja un aviso si Android lo bloquea).
+     */
+    private fun installApk(path: String): String {
+        return try {
+            val file = File(path)
+            if (!file.exists() || file.length() <= 0) return "missing"
+            if (!canInstallPackages()) {
+                openInstallSettings()
+                return "permission"
+            }
+            val uri = FileProvider.getUriForFile(
+                this,
+                "$packageName.fileprovider",
+                file,
+            )
+            val intent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, "application/vnd.android.package-archive")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            startActivity(intent)
+            "started"
+        } catch (_: Exception) {
+            "error"
+        }
     }
 
     /**

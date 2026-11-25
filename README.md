@@ -17,6 +17,23 @@ Teléfono (Flutter + just_audio + youtube_explode)  -->  YouTube
 Dispositivo A  -- archivo .json -->  Dispositivo B   (sin red, sin cuenta)
 ```
 
+## Novedades de la 1.4.3
+
+- **Microactualizaciones dentro de la app**: cuando hay una versión nueva,
+  XSOUND avisa con una notificación y un panel propio. La descarga ocurre
+  dentro de la app, se comprueba el tamaño y el SHA-256 del APK y se abre el
+  instalador de Android. Al terminar, XSOUND intenta reabrirse sola; si el
+  sistema bloquea el arranque en segundo plano, deja una notificación para
+  abrirla con un toque. Ya no hay que buscar y descargar APK sobre APK.
+- **Letras más precisas**: la búsqueda exige que coincida el título (no vale
+  una canción cualquiera del mismo artista), entiende acentos y alfabetos no
+  latinos, descarta versiones con una duración muy distinta y usa una caché
+  nueva para no reutilizar letras equivocadas de antes.
+- **Reproductor de Inicio renovado**: tarjeta con marco degradado y brillo,
+  portada con entrada animada y ecualizador, barra de progreso que se puede
+  tocar o arrastrar para saltar, botón de *Me gusta* y controles de cristal.
+  Mantiene la fluidez: las animaciones se aíslan y no reconstruyen la página.
+
 ## Novedades de la 1.4.2
 
 - **Letras ajustables**: en la pantalla de letras hay botones `−` / `+` para
@@ -188,7 +205,7 @@ Dispositivo A  -- archivo .json -->  Dispositivo B   (sin red, sin cuenta)
 El APK ya compilado está en la raíz del proyecto:
 
 ```
-XSOUND-1.4.2.apk
+XSOUND-1.4.3.apk
 ```
 
 1. Copia el `.apk` al teléfono (cable, Telegram, Drive…).

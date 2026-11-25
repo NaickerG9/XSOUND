@@ -86,8 +86,13 @@ class LyricsService {
     }
   }
 
-  File? _cacheFile(String id) =>
-      _cacheDir == null ? null : File('${_cacheDir!.path}/$id.json');
+  // Sube esta versión cuando cambie el parser. Así las letras guardadas con
+  // un formato viejo (o elegidas mal en una búsqueda anterior) no se reutilizan.
+  static const _cacheVersion = 3;
+
+  File? _cacheFile(String id) => _cacheDir == null
+      ? null
+      : File('${_cacheDir!.path}/$id.v$_cacheVersion.json');
 
   /// Devuelve la letra o null si no se encontró.
   ///
@@ -148,7 +153,10 @@ class LyricsService {
         if (withDuration && track.duration > 0) 'duration': '${track.duration}',
       });
       final lyrics = _fromJson(data);
-      if (lyrics != null) return lyrics;
+      // Si LRCLIB devuelve una versión con otra duración, probablemente sea
+      // un directo, un remix o el vídeo equivocado. La descartamos y seguimos
+      // buscando en vez de mostrar una letra que irá desfasada.
+      if (lyrics != null && _durationFits(data, track.duration)) return lyrics;
     }
 
     // 2) Búsqueda libre: nos quedamos con la mejor coincidencia con letra.
@@ -210,6 +218,17 @@ class LyricsService {
     }
   }
 
+  /// LRCLIB también devuelve `duration`; si la diferencia es enorme, la letra
+  /// pertenece a otra versión (directo, extended, vídeo con intro larga...).
+  bool _durationFits(Map<String, dynamic>? item, int duration) {
+    if (item == null || duration <= 0) return true;
+    final remote = (item['duration'] as num?)?.toInt() ?? 0;
+    if (remote <= 0) return true;
+    // Mismo margen que en la búsqueda libre: un intro o un outro largo del
+    // vídeo de YouTube no debe hacernos perder una letra válida.
+    return (remote - duration).abs() <= 45;
+  }
+
   Lyrics? _best(
     List<Map<String, dynamic>> items,
     String artist,
@@ -223,13 +242,13 @@ class LyricsService {
       if (lyrics == null) continue;
       final itemArtist = '${item['artistName'] ?? ''}'.toLowerCase();
       final itemTrack = '${item['trackName'] ?? ''}'.toLowerCase();
-      final trackMatch = _similar(itemTrack, song);
+      // El título es obligatorio. Antes bastaba con que coincidiera el artista,
+      // así que una canción distinta del mismo grupo podía ganar y mostrar una
+      // letra que no era. _titleScore también entiende acentos y otros idiomas.
+      final titleScore = _titleScore(itemTrack, song);
+      if (titleScore == 0) continue;
       final artistMatch = _similar(itemArtist, artist);
-      // Un resultado que no se parece ni al título ni al artista es otra
-      // canción: antes podía ganar por tener letra sincronizada.
-      if (!trackMatch && !artistMatch) continue;
-      var score = lyrics.hasTimed ? 3 : 0;
-      if (trackMatch) score += 4;
+      var score = titleScore + (lyrics.hasTimed ? 3 : 0);
       if (artistMatch) score += 3;
       if (artist.isNotEmpty && !artistMatch) score -= 1;
       // Otra versión de la misma canción puede tener la letra desplazada o
@@ -238,12 +257,14 @@ class LyricsService {
       final itemDuration = (item['duration'] as num?)?.toInt() ?? 0;
       if (duration > 0 && itemDuration > 0) {
         final diff = (itemDuration - duration).abs();
+        // Más de 45 s de diferencia ya no es la misma versión.
+        if (diff > 45) continue;
         if (diff <= 3) {
           score += 5;
         } else if (diff <= 10) {
           score += 2;
         } else {
-          score -= 3;
+          score -= 1;
         }
       }
       if (score <= bestScore) continue;
@@ -266,19 +287,89 @@ class LyricsService {
     );
   }
 
-  bool _similar(String a, String b) {
+  bool _similar(String a, String b) => _titleScore(a, b) > 0;
+
+  /// Puntúa cuánto se parece el título que devuelve LRCLIB al de la canción.
+  ///
+  /// 6 = idéntico, 4 = uno contiene al otro, 3/2 = comparten casi todas las
+  /// palabras, 0 = no es la misma canción. Normalizar acentos y conservar
+  /// letras de cualquier idioma evita falsos "no hay letra" en temas en
+  /// español, japonés, coreano, ruso...
+  static int _titleScore(String a, String b) {
     final x = _normalize(a);
     final y = _normalize(b);
-    if (x.isEmpty || y.isEmpty) return false;
-    return x.contains(y) || y.contains(x);
+    if (x.isEmpty || y.isEmpty) return 0;
+    if (x == y) return 6;
+    // Evitamos que un título de una o dos letras ("I", "Up", "OS") coincida
+    // con cualquier canción solo por estar contenido en el texto.
+    if (x.length >= 3 && y.length >= 3 && (x.contains(y) || y.contains(x))) {
+      return 4;
+    }
+    final xWords = x.split(' ').where((w) => w.length > 1).toSet();
+    final yWords = y.split(' ').where((w) => w.length > 1).toSet();
+    if (xWords.isEmpty || yWords.isEmpty) return 0;
+    final common = xWords.intersection(yWords).length;
+    final shortest = xWords.length < yWords.length
+        ? xWords.length
+        : yWords.length;
+    final ratio = common / shortest;
+    if (ratio >= 0.75) return 3;
+    if (ratio >= 0.5) return 2;
+    return 0;
   }
 
-  static String _normalize(String value) => value
-      .toLowerCase()
-      .replaceAll(RegExp(r'[\(\[].*?[\)\]]'), '')
-      .replaceAll(RegExp(r'[^a-z0-9áéíóúñü ]'), ' ')
-      .replaceAll(RegExp(r'\s+'), ' ')
-      .trim();
+  /// Minúsculas, sin acentos, sin puntuación y con los espacios normalizados.
+  /// `\p{L}` conserva letras de cualquier alfabeto (no solo a-z).
+  static String _normalize(String value) {
+    final lower = value.toLowerCase().replaceAll(
+      RegExp(r'[\(\[].*?[\)\]]'),
+      ' ',
+    );
+    final buffer = StringBuffer();
+    for (final rune in lower.runes) {
+      final char = String.fromCharCode(rune);
+      buffer.write(_fold[char] ?? char);
+    }
+    return buffer
+        .toString()
+        .replaceAll(RegExp(r'[^\p{L}\p{N} ]', unicode: true), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+  }
+
+  static const _fold = <String, String>{
+    'á': 'a',
+    'à': 'a',
+    'ä': 'a',
+    'â': 'a',
+    'ã': 'a',
+    'å': 'a',
+    'é': 'e',
+    'è': 'e',
+    'ë': 'e',
+    'ê': 'e',
+    'í': 'i',
+    'ì': 'i',
+    'ï': 'i',
+    'î': 'i',
+    'ó': 'o',
+    'ò': 'o',
+    'ö': 'o',
+    'ô': 'o',
+    'õ': 'o',
+    'ú': 'u',
+    'ù': 'u',
+    'ü': 'u',
+    'û': 'u',
+    'ñ': 'n',
+    'ç': 'c',
+    'ý': 'y',
+    'ÿ': 'y',
+    'ø': 'o',
+    'æ': 'ae',
+    'œ': 'oe',
+    'ß': 'ss',
+  };
 
   static final RegExp _lrcTime = RegExp(
     r'\[(\d{1,3}):(\d{2})(?:[.:](\d{1,3}))?\]',
@@ -294,7 +385,7 @@ class LyricsService {
   static List<LyricLine> parseLrc(String text) {
     if (text.trim().isEmpty) return const [];
     final lines = <LyricLine>[];
-    final seen = <String>{};
+    final seenTimes = <int>{};
     for (final raw in text.replaceAll('\r', '').split('\n')) {
       final matches = _lrcTime.allMatches(raw).toList();
       if (matches.isEmpty) continue;
@@ -317,10 +408,11 @@ class LyricsService {
           Duration(minutes: minutes, seconds: seconds, milliseconds: ms),
           content,
         );
-        // Algunas letras repiten el mismo instante dos veces: no queremos la
-        // misma frase duplicada resaltándose a la vez.
-        final key = '${line.time.inMilliseconds}|$content';
-        if (seen.add(key)) lines.add(line);
+        // Algunas letras traen la traducción en el mismo instante que la
+        // frase original. Si guardábamos las dos, el resaltado saltaba a la
+        // traducción y parecía que la letra iba desfasada. Nos quedamos con
+        // la primera línea de cada instante.
+        if (seenTimes.add(line.time.inMilliseconds)) lines.add(line);
       }
     }
     lines.sort((a, b) => a.time.compareTo(b.time));

@@ -24,18 +24,19 @@ archivo no se muestra en la página: para el usuario es simplemente XSOUND.
 
 Contacto: naickerpr23@gmail.com
 
-Versión publicada: 1.4.2 beta (versionCode 16) · 60,4 MB
+Versión publicada: 1.4.3 beta (versionCode 17) · 60 MB aprox.
 SHA-256 de app.apk:
-  281ca271d89afa91cfe07db985fb9e8e872227daea5d02eba86532f2ee9c1458
+  f55d9b0c0c7a910b7f0fc2fa39d15f6ed5c419e46df0afcd61744070ee107b92
 
-El paquete XSOUND-web-1.4.2.zip en la raíz del proyecto contiene esta carpeta
+El paquete XSOUND-web-1.4.3.zip en la raíz del proyecto contiene esta carpeta
 completa, lista para arrastrar a Netlify.
 
 Actualizaciones: sube también `version.json` y `_headers` a la raíz del sitio.
 Cuando publiques un APK nuevo, cambia en `version.json` el `version`, el
-`build` (debe ser mayor que el del teléfono) y las `notes`. La app instalada
-leyó ese archivo al abrirse y avisará sola; las versiones anteriores a la 1.3.3
-no pueden avisar porque no incluyen el comprobador.
+`build` (debe ser mayor que el del teléfono), las `notes`, el `apk`, el
+`sha256` y el `size`. Desde la 1.4.3 la app descarga e instala el APK dentro de
+ella misma y se reabre al terminar. Las versiones anteriores a la 1.3.3 no
+pueden avisar porque no incluyen el comprobador.
 
 IMPORTANTE: el sitio en vivo puede seguir mostrando una versión anterior.
 Hay que subir esta carpeta `web/` completa a Netlify (raíz del sitio) para que
