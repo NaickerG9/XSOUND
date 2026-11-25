@@ -20,12 +20,26 @@ El workflow hace exactamente esto:
 
 ```bash
 cd app && flutter pub get
-cd app && flutter build ipa --release --no-codesign
+source ios/version.env
+cd app && flutter build ipa --release --no-codesign \
+  --build-name "$IOS_VERSION" --build-number "$IOS_BUILD"
 bash tools/package_unsigned_ipa.sh
 ```
 
 `package_unsigned_ipa.sh` convierte el `.app` del `.xcarchive` en un IPA sin
 firmar. La firma se hace después en el iPhone con ESign.
+
+## Versiones separadas
+
+Android e iOS llevan **números de versión independientes**:
+
+- Android: `app/pubspec.yaml` (`1.4.6+20`) y `web/version.json`. Solo se
+  publica un APK nuevo cuando toca una versión de Android.
+- iOS: `ios/version.env` (`IOS_VERSION=1.4.7`, `IOS_BUILD=21`). Codemagic lo
+  lee y lo pasa a `flutter build ipa` con `--build-name`/`--build-number`.
+
+Así, un arreglo exclusivo de iOS no obliga a generar ni subir un APK nuevo.
+Para cambiar la versión del iPhone, edita solo `ios/version.env`.
 
 ## Instalar en el iPhone
 

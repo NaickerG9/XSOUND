@@ -1,9 +1,9 @@
 {
-  "version": "1.4.7",
-  "build": 21,
-  "notes": "iOS: sesión de audio bien configurada, reintento con URL nueva y avisos que no tapan el mini reproductor.",
+  "version": "1.4.6",
+  "build": 20,
+  "notes": "Shazam arreglado: muestra la canción, dice «ups» si no entiende y permite cancelar sin pantalla negra.",
   "url": "https://prismatic-madeleine-bcb25b.netlify.app/#descargar",
   "apk": "app.apk",
-  "sha256": "4ce9e16b243cb58b44f94c2c61d8a966ab1b61a442c920b60e3b7dd63997a1f9",
-  "size": 60507555
+  "sha256": "8cacf45fcd1d4a2ad9f0f6a24a91dfae39d083aa4596926c64d84481c5ad357a",
+  "size": 60491171
 }

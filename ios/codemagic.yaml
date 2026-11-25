@@ -19,9 +19,14 @@ workflows:
       - name: Descargar dependencias
         script: cd app && flutter pub get
       - name: Compilar iOS sin firmar
+        # Versión propia de iOS (ios/version.env), independiente del APK.
         # --no-codesign deja el .app en el .xcarchive; el siguiente paso lo
         # convierte en IPA sin firma, listo para ESign.
-        script: cd app && flutter build ipa --release --no-codesign
+        script: |
+          source ios/version.env
+          cd app
+          flutter build ipa --release --no-codesign \
+            --build-name "$IOS_VERSION" --build-number "$IOS_BUILD"
       - name: Empaquetar IPA sin firmar
         script: bash tools/package_unsigned_ipa.sh
     artifacts:
