@@ -17,6 +17,19 @@ Teléfono (Flutter + just_audio + youtube_explode)  -->  YouTube
 Dispositivo A  -- archivo .json -->  Dispositivo B   (sin red, sin cuenta)
 ```
 
+## Novedades de la 1.4.5
+
+- **Buscar canción con un botón bonito**: el texto «¿Qué canción es?» se cambia
+  por un botón circular de cristal con el icono de ecualizador y un anillo de
+  progreso mientras Shazam escucha.
+- **Animaciones más rápidas y pulidas**: entrar en un álbum, artista, lista o
+  letras tarda ~210 ms con fundido y desplazamiento mínimo; el cambio de
+  pestañas y la subida/bajada del reproductor también se acortan.
+- **iOS puesto a punto**: la sesión de audio se activa al arrancar, se inicia
+  el servicio de reproducción para la pantalla de bloqueo y las URLs de audio
+  llevan las cabeceras que AVFoundation necesita. La barra de estado y los
+  márgenes quedan cuadrados. Todo para compilar el IPA en `ios/` con Codemagic.
+
 ## Novedades de la 1.4.4
 
 - **Transiciones entre pestañas**: leve fundido y escala al pasar de Inicio a
@@ -72,9 +85,11 @@ Dispositivo A  -- archivo .json -->  Dispositivo B   (sin red, sin cuenta)
   *Me gusta*, playlists, álbumes y búsquedas a un archivo `.json` y abrirlo en
   otro teléfono para importarlos. Las listas se unen sin duplicar canciones.
   No sale nada a internet ni hace falta que los dispositivos estén juntos.
-- **IPA para iPhone**: el proyecto incluye el runner de iOS y un workflow para
-  generar un `.ipa` sin firmar desde Linux (compilado en la nube), listo para
-  importar en ESign y firmar con tu certificado corporativo.
+- **IPA para iPhone**: el proyecto incluye el runner de iOS y la carpeta `ios/`
+  con `codemagic.yaml` e instrucciones para generar un `.ipa` sin firmar en la
+  nube, listo para importar en ESign y firmar con tu certificado corporativo.
+  La versión de iOS usa el mismo código que Android, con `AVAudioSession`
+  activado para que la música suene también con la pantalla bloqueada.
 - **Sin versión de escritorio ni QR**: se eliminaron el AppImage, el panel de
   escritorio, el escáner de QR y el servidor local. La app móvil sigue siendo
   autónoma y no pide permiso de cámara.
@@ -218,7 +233,7 @@ Dispositivo A  -- archivo .json -->  Dispositivo B   (sin red, sin cuenta)
 El APK ya compilado está en la raíz del proyecto:
 
 ```
-XSOUND-1.4.4.apk
+XSOUND-1.4.5.apk
 ```
 
 1. Copia el `.apk` al teléfono (cable, Telegram, Drive…).
@@ -385,7 +400,8 @@ con el cliente VISIONOS. Se descartan videos de menos de 90 s y mixes de más de
 app/lib/                    app Flutter (ui, services, models, core)
 app/lib/services/backup_service.dart   exportar/importar respaldo JSON
 app/android/                audio_service, iconos y permisos
-app/ios/                    runner iOS para generar el IPA sin firmar
+app/ios/                    runner iOS (AVAudioSession, background audio, permisos)
+ios/                        guía y codemagic.yaml listos para Codemagic
 .github/workflows/          GitHub Actions que compila el IPA en macOS
 codemagic.yaml             la misma compilación en Codemagic
 tools/build_unsigned_ipa.sh  atajo para compilar el IPA en un Mac

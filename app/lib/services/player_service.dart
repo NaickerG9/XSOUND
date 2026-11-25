@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:math';
 
 import 'package:audio_service/audio_service.dart';
@@ -18,6 +19,16 @@ import 'youtube_service.dart';
 /// descargada. La cola, el historial y los fundidos viven aquí; la
 /// notificación habla con este servicio a través de [XSoundAudioHandler].
 class PlayerService extends ChangeNotifier {
+  /// AVFoundation (iOS) es más estricto que OkHttp con las URLs de audio de
+  /// YouTube: necesita el referer y un User-Agent de navegador móvil.
+  static Map<String, String> get _streamHeaders => Platform.isIOS
+      ? const {
+          'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1',
+          'Referer': 'https://www.youtube.com/',
+          'Origin': 'https://www.youtube.com',
+        }
+      : const {'Referer': 'https://www.youtube.com/'};
+
   PlayerService({required this.youtube, required this.library, this.handler})
     : player =
           handler?.player ??
@@ -200,7 +211,11 @@ class PlayerService extends ChangeNotifier {
       final item = _mediaItemFor(track);
       final source = local != null
           ? AudioSource.file(local.path, tag: item)
-          : AudioSource.uri(await youtube.streamUri(track.id), tag: item);
+          : AudioSource.uri(
+              await youtube.streamUri(track.id),
+              headers: _streamHeaders,
+              tag: item,
+            );
       if (token != _loadToken) return false;
       await player.setAudioSource(source);
       if (token != _loadToken) return false;
@@ -622,7 +637,11 @@ class PlayerService extends ChangeNotifier {
     final cached = _prefetchedSources[track.id];
     if (cached != null) return cached;
     final uri = await youtube.streamUri(track.id);
-    final source = AudioSource.uri(uri, tag: _mediaItemFor(track));
+    final source = AudioSource.uri(
+      uri,
+      headers: _streamHeaders,
+      tag: _mediaItemFor(track),
+    );
     _prefetchedSources[track.id] = source;
     if (_prefetchedSources.length > 8) {
       _prefetchedSources.remove(_prefetchedSources.keys.first);

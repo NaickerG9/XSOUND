@@ -27,9 +27,10 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   XSoundAudioHandler? audioHandler;
-  if (!kIsWeb && Platform.isAndroid) {
-    // Si el servicio de audio falla (permisos, MIUI, etc.) la app debe abrir
-    // igual: se pierde el control en la notificación, no la app entera.
+  if (!kIsWeb && (Platform.isAndroid || Platform.isIOS)) {
+    // En Android da la notificación y en iOS activa la sesión de audio y los
+    // controles de la pantalla de bloqueo. Si falla, la app abre igual: solo
+    // se pierde el control externo, no la reproducción dentro de la app.
     try {
       audioHandler = await AudioService.init<XSoundAudioHandler>(
         builder: () => XSoundAudioHandler(),

@@ -11,6 +11,7 @@ import '../widgets/ambient.dart';
 import '../widgets/common.dart';
 import '../widgets/mini_player.dart';
 import '../widgets/track_tile.dart';
+import '../transitions.dart';
 import 'album_page.dart';
 
 /// Perfil de artista al estilo Spotify: cabecera grande, éxitos y
@@ -30,9 +31,8 @@ class ArtistPage extends StatefulWidget {
     bool verified = false,
   }) {
     return Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) =>
-            ArtistPage(name: name, channelId: channelId, verified: verified),
+      XPage.route(
+        page: ArtistPage(name: name, channelId: channelId, verified: verified),
       ),
     );
   }

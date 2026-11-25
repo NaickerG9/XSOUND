@@ -35,9 +35,9 @@ class FullPlayerPage extends StatefulWidget {
       PageRouteBuilder<void>(
         opaque: false,
         barrierColor: Colors.transparent,
-        transitionDuration: const Duration(milliseconds: 320),
+        transitionDuration: const Duration(milliseconds: 260),
         // El cierre ya lo anima [_FullPlayerTransition]; la ruta solo espera.
-        reverseTransitionDuration: const Duration(milliseconds: 90),
+        reverseTransitionDuration: const Duration(milliseconds: 70),
         pageBuilder: (_, _, _) => FullPlayerPage(drag: drag),
         transitionsBuilder: (context, animation, secondary, child) {
           return _FullPlayerTransition(
@@ -76,7 +76,7 @@ class _FullPlayerTransitionState extends State<_FullPlayerTransition>
     with SingleTickerProviderStateMixin {
   late final AnimationController _motion = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 220),
+    duration: const Duration(milliseconds: 180),
   );
   double _from = 0;
   double _target = 0;

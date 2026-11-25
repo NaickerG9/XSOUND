@@ -13,6 +13,7 @@ import '../widgets/ambient.dart';
 import '../widgets/common.dart';
 import '../widgets/mini_player.dart';
 import '../widgets/track_tile.dart';
+import '../transitions.dart';
 import 'collection_screen.dart';
 
 /// Álbum de YouTube Music: se puede escuchar, guardar y descargar entero.
@@ -23,7 +24,7 @@ class AlbumPage extends StatefulWidget {
 
   static Future<void> open(BuildContext context, MusicAlbum album) {
     return Navigator.of(context)
-        .push(MaterialPageRoute(builder: (_) => AlbumPage(album: album)));
+        .push(XPage.route(page: AlbumPage(album: album)));
   }
 
   @override

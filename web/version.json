@@ -1,9 +1,9 @@
 {
-  "version": "1.4.4",
-  "build": 18,
-  "notes": "Transiciones suaves entre pestañas y reproductor que sube y baja sin saltos.",
+  "version": "1.4.5",
+  "build": 19,
+  "notes": "Botón bonito para reconocer canciones, animaciones más rápidas e iOS con audio y controles arreglados.",
   "url": "https://prismatic-madeleine-bcb25b.netlify.app/#descargar",
   "apk": "app.apk",
-  "sha256": "1c3bece4735a9d73926666e80c7116263c6a7aadfb6ea606df317fa411c3ae3a",
+  "sha256": "3171a219efd38da1ae1842acfd5264924e7ecf87726c96e2f0a6e0fdf900db96",
   "size": 60491171
 }

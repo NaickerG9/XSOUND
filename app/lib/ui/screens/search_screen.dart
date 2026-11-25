@@ -543,30 +543,64 @@ class _SearchScreenState extends State<SearchScreen>
                   ),
                 ),
               ),
-              const SizedBox(height: 10),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 620),
-                child: OutlinedButton.icon(
-                  onPressed: library.offlineMode || _recognizing
-                      ? null
-                      : _recognizeSong,
-                  icon: const Icon(Icons.graphic_eq_rounded, size: 18),
-                  label: Text(
-                    _recognizing
-                        ? 'Escuchando ${(_recordProgress * 100).round()}%…'
-                        : '¿Qué canción es?',
+              const SizedBox(height: 12),
+              Center(
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  curve: Curves.easeOutCubic,
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.white.withValues(
+                      alpha: _recognizing ? 0.11 : 0.06,
+                    ),
+                    border: Border.all(
+                      color: XC.accent.withValues(
+                        alpha: _recognizing ? 0.8 : 0.45,
+                      ),
+                      width: 1.2,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: XC.accent.withValues(alpha: 0.18),
+                        blurRadius: 18,
+                        spreadRadius: 1,
+                      ),
+                    ],
                   ),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: XC.text,
-                    side: BorderSide(color: XC.accent.withValues(alpha: 0.45)),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    textStyle: const TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w800,
-                    ),
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      if (_recognizing)
+                        SizedBox(
+                          width: 46,
+                          height: 46,
+                          child: CircularProgressIndicator(
+                            value: _recordProgress,
+                            strokeWidth: 2.5,
+                            color: XC.accent,
+                            backgroundColor: Colors.white.withValues(
+                              alpha: 0.08,
+                            ),
+                          ),
+                        ),
+                      Positioned.fill(
+                        child: IconButton(
+                          tooltip: '¿Qué canción es?',
+                          onPressed: library.offlineMode || _recognizing
+                              ? null
+                              : _recognizeSong,
+                          icon: Icon(
+                            Icons.graphic_eq_rounded,
+                            size: 23,
+                            color: library.offlineMode ? XC.textDim : XC.accent,
+                          ),
+                          disabledColor: XC.textDim,
+                          splashRadius: 26,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),

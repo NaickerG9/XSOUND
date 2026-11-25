@@ -11,6 +11,7 @@ import '../widgets/common.dart';
 import '../widgets/mini_player.dart';
 import '../widgets/track_menu.dart';
 import '../widgets/track_tile.dart';
+import '../transitions.dart';
 
 /// Detalle de una playlist o álbum guardado.
 class CollectionScreen extends StatelessWidget {
@@ -19,9 +20,8 @@ class CollectionScreen extends StatelessWidget {
   final String collectionId;
 
   static Future<void> open(BuildContext context, String id) {
-    return Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => CollectionScreen(collectionId: id)),
-    );
+    return Navigator.of(context)
+        .push(XPage.route(page: CollectionScreen(collectionId: id)));
   }
 
   @override

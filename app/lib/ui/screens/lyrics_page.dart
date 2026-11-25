@@ -10,6 +10,7 @@ import '../../services/library_store.dart';
 import '../../services/lyrics_service.dart';
 import '../../services/player_service.dart';
 import '../widgets/common.dart';
+import '../transitions.dart';
 
 /// Letras a pantalla completa, estilo Apple Music: portada desenfocada,
 /// tipografía grande y la línea que suena resaltada.
@@ -19,30 +20,8 @@ class LyricsPage extends StatefulWidget {
   final Track track;
 
   static Future<void> open(BuildContext context, Track track) {
-    return Navigator.of(context).push(
-      PageRouteBuilder(
-        opaque: true,
-        transitionDuration: const Duration(milliseconds: 340),
-        reverseTransitionDuration: const Duration(milliseconds: 240),
-        pageBuilder: (_, __, ___) => LyricsPage(track: track),
-        transitionsBuilder: (context, animation, secondary, child) {
-          final curved = CurvedAnimation(
-            parent: animation,
-            curve: Curves.easeOutCubic,
-          );
-          return FadeTransition(
-            opacity: curved,
-            child: SlideTransition(
-              position: Tween(
-                begin: const Offset(0, 0.05),
-                end: Offset.zero,
-              ).animate(curved),
-              child: child,
-            ),
-          );
-        },
-      ),
-    );
+    return Navigator.of(context)
+        .push(XPage.route(page: LyricsPage(track: track), fromBottom: true));
   }
 
   @override

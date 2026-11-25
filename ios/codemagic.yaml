@@ -1,0 +1,28 @@
+# XSOUND - compilación de iOS en Codemagic.
+# Cópialo a la raíz del repositorio como codemagic.yaml, o indícalo en
+# Codemagic → Configuración → Workflow → Ruta del archivo: ios/codemagic.yaml.
+# Genera un IPA sin firmar para importarlo en ESign desde el iPhone.
+
+workflows:
+  build-unsigned-ipa:
+    name: XSOUND - IPA sin firmar (iOS)
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      flutter: 3.50.0
+      xcode: latest
+    scripts:
+      - name: Verificar entorno
+        script: |
+          flutter --version
+          xcodebuild -version
+      - name: Descargar dependencias
+        script: cd app && flutter pub get
+      - name: Compilar iOS sin firmar
+        # --no-codesign deja el .app en el .xcarchive; el siguiente paso lo
+        # convierte en IPA sin firma, listo para ESign.
+        script: cd app && flutter build ipa --release --no-codesign
+      - name: Empaquetar IPA sin firmar
+        script: bash tools/package_unsigned_ipa.sh
+    artifacts:
+      - XSOUND-unsigned.ipa

@@ -282,7 +282,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     }
     _pages.animateToPage(
       index,
-      duration: const Duration(milliseconds: 280),
+      duration: const Duration(milliseconds: 220),
       curve: Curves.easeOutCubic,
     );
     setState(() => _tab = index);
@@ -473,7 +473,7 @@ class GlassBottomNav extends StatelessWidget {
                       // icono activo. Más grande y opaca para que se vea bien
                       // sobre el fondo difuminado.
                       AnimatedPositioned(
-                        duration: const Duration(milliseconds: 280),
+                        duration: const Duration(milliseconds: 220),
                         curve: Curves.easeOutCubic,
                         left: slot * index + (slot - pillWidth) / 2,
                         top: pillTop,
