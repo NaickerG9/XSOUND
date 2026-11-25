@@ -268,6 +268,9 @@ class UpdateService extends ChangeNotifier {
       await _dio.download(
         update.apkUrl,
         file.path,
+        // El build en la URL evita que una caché intermedia entregue el APK
+        // anterior cuando se publica una versión nueva con el mismo nombre.
+        queryParameters: {'v': '${update.build}'},
         deleteOnError: true,
         options: Options(
           followRedirects: true,
