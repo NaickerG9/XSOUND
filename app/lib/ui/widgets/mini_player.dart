@@ -79,14 +79,11 @@ class MiniPlayer extends StatelessWidget {
                         padding: const EdgeInsets.fromLTRB(10, 8, 6, 8),
                         child: Row(
                           children: [
-                            Hero(
-                              tag: 'playing-art',
-                              child: Artwork(
-                                track: track,
-                                size: 42,
-                                radius: 7,
-                                animated: true,
-                              ),
+                            Artwork(
+                              track: track,
+                              size: 42,
+                              radius: 7,
+                              animated: true,
                             ),
                             const SizedBox(width: 12),
                             Expanded(

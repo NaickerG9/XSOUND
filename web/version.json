@@ -1,9 +1,9 @@
 {
-  "version": "1.4.3",
-  "build": 17,
-  "notes": "Actualizaciones internas: la app avisa, descarga e instala la nueva versión sola. Letras más precisas y reproductor de Inicio renovado.",
+  "version": "1.4.4",
+  "build": 18,
+  "notes": "Transiciones suaves entre pestañas y reproductor que sube y baja sin saltos.",
   "url": "https://prismatic-madeleine-bcb25b.netlify.app/#descargar",
   "apk": "app.apk",
-  "sha256": "63ccfc1c423370bf9a7113e07fdadcdc8c3d0f71ed94f954ad77ba9674ea8c69",
-  "size": 60474787
+  "sha256": "1c3bece4735a9d73926666e80c7116263c6a7aadfb6ea606df317fa411c3ae3a",
+  "size": 60491171
 }

@@ -23,30 +23,27 @@ import 'track_menu.dart';
 /// Arrastrar hacia abajo la minimiza y deja ver la pestaña que estabas usando,
 /// igual que en Spotify. El gesto tiene resistencia al subir.
 class FullPlayerPage extends StatefulWidget {
-  const FullPlayerPage({super.key});
+  const FullPlayerPage({super.key, required this.drag});
+
+  /// El arrastre vive en la ruta, no en la página: así mover el reproductor no
+  /// reconstruye el contenido (ni el fondo difuminado) en cada frame.
+  final ValueNotifier<double> drag;
 
   static Future<void> open(BuildContext context) {
+    final drag = ValueNotifier<double>(0);
     return Navigator.of(context).push(
-      PageRouteBuilder(
+      PageRouteBuilder<void>(
         opaque: false,
         barrierColor: Colors.transparent,
-        transitionDuration: const Duration(milliseconds: 300),
-        reverseTransitionDuration: const Duration(milliseconds: 240),
-        pageBuilder: (_, __, ___) => const FullPlayerPage(),
+        transitionDuration: const Duration(milliseconds: 320),
+        // El cierre ya lo anima [_FullPlayerTransition]; la ruta solo espera.
+        reverseTransitionDuration: const Duration(milliseconds: 90),
+        pageBuilder: (_, _, _) => FullPlayerPage(drag: drag),
         transitionsBuilder: (context, animation, secondary, child) {
-          final curved = CurvedAnimation(
-            parent: animation,
-            curve: Curves.easeOutCubic,
-          );
-          return FadeTransition(
-            opacity: curved,
-            child: SlideTransition(
-              position: Tween(
-                begin: const Offset(0, 1),
-                end: Offset.zero,
-              ).animate(curved),
-              child: child,
-            ),
+          return _FullPlayerTransition(
+            animation: animation,
+            drag: drag,
+            child: child,
           );
         },
       ),
@@ -57,18 +54,126 @@ class FullPlayerPage extends StatefulWidget {
   State<FullPlayerPage> createState() => _FullPlayerPageState();
 }
 
-class _FullPlayerPageState extends State<FullPlayerPage>
-    with SingleTickerProviderStateMixin {
-  double _drag = 0;
-  double _settleFrom = 0;
+/// Sheet del reproductor: abre con la animación de la ruta y se arrastra con
+/// un [ValueNotifier]. Solo se repintan transform/opacidad; el `child` es la
+/// página real y Flutter no la vuelve a construir mientras deslizas.
+class _FullPlayerTransition extends StatefulWidget {
+  const _FullPlayerTransition({
+    required this.animation,
+    required this.drag,
+    required this.child,
+  });
 
-  // Sin setState en cada frame: el controlador solo anima el transform de
-  // cierre, no reconstruye la página (ni el fondo difuminado) 60 veces/seg.
-  late final AnimationController _settle = AnimationController(
+  final Animation<double> animation;
+  final ValueNotifier<double> drag;
+  final Widget child;
+
+  @override
+  State<_FullPlayerTransition> createState() => _FullPlayerTransitionState();
+}
+
+class _FullPlayerTransitionState extends State<_FullPlayerTransition>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _motion = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 220),
   );
+  double _from = 0;
+  double _target = 0;
+  bool _closing = false;
 
+  @override
+  void initState() {
+    super.initState();
+    _motion.addStatusListener((status) {
+      if (status != AnimationStatus.completed || !_closing) return;
+      if (!mounted) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) Navigator.of(context).maybePop();
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    _motion.dispose();
+    super.dispose();
+  }
+
+  void _onDragStart(DragStartDetails details) {
+    // Descarta cualquier asentamiento anterior para que el dedo mande ya.
+    _motion.reset();
+    _closing = false;
+  }
+
+  void _onDragUpdate(DragUpdateDetails details) {
+    final dy = details.delta.dy;
+    final travel = MediaQuery.sizeOf(context).height;
+    final delta = dy / travel;
+    // Al subir apenas se mueve: la resistencia evita cerrar sin querer.
+    final next = dy < 0
+        ? max(0.0, widget.drag.value + delta * 0.28)
+        : widget.drag.value + delta;
+    widget.drag.value = next.clamp(0.0, 1.0);
+  }
+
+  void _onDragEnd(DragEndDetails details) {
+    final velocity = details.primaryVelocity ?? 0;
+    _from = widget.drag.value;
+    if (_from > 0.16 || velocity > 700) {
+      _target = 1;
+      _closing = true;
+    } else {
+      _target = 0;
+      _closing = false;
+    }
+    _motion.forward(from: 0);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final travel = MediaQuery.sizeOf(context).height;
+    return AnimatedBuilder(
+      // Escuchamos la ruta (apertura), el gesto y el asentamiento/cierre sin
+      // reconstruir la página: el builder solo ajusta transform y opacidad.
+      animation: Listenable.merge([widget.animation, widget.drag, _motion]),
+      child: widget.child,
+      builder: (context, child) {
+        final opening = 1 - widget.animation.value;
+        var t = opening > widget.drag.value ? opening : widget.drag.value;
+        if (_motion.isAnimating || _motion.isCompleted) {
+          final curve = _target == 0 ? Curves.easeOut : Curves.easeIn;
+          t = _from + (_target - _from) * curve.transform(_motion.value);
+        }
+        t = t.clamp(0.0, 1.0);
+        return GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onVerticalDragStart: _onDragStart,
+          onVerticalDragUpdate: _onDragUpdate,
+          onVerticalDragEnd: _onDragEnd,
+          child: Transform.translate(
+            offset: Offset(0, t * travel),
+            child: Transform.scale(
+              scale: 1 - t * 0.045,
+              alignment: Alignment.topCenter,
+              child: Opacity(
+                opacity: 1 - t,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.vertical(
+                    bottom: Radius.circular(30 * t),
+                  ),
+                  child: child,
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _FullPlayerPageState extends State<FullPlayerPage> {
   Timer? _sleepTick;
 
   @override
@@ -85,33 +190,8 @@ class _FullPlayerPageState extends State<FullPlayerPage>
   @override
   void dispose() {
     _sleepTick?.cancel();
-    _settle.dispose();
     super.dispose();
   }
-
-  void _onDragStart(DragStartDetails details) {
-    _settle.stop();
-    _settleFrom = 0;
-  }
-
-  void _onDragUpdate(DragUpdateDetails details) {
-    final dy = details.delta.dy;
-    // Al subir apenas se mueve: la resistencia evita cerrar sin querer.
-    final next = dy < 0 ? max(0.0, _drag + dy * 0.28) : _drag + dy;
-    setState(() => _drag = min(next, 700.0));
-  }
-
-  void _onDragEnd(DragEndDetails details) {
-    final velocity = details.primaryVelocity ?? 0;
-    if (_drag > 118 || velocity > 700) {
-      Navigator.of(context).maybePop();
-      return;
-    }
-    _settleFrom = _drag;
-    _settle.forward(from: 0);
-  }
-
-  double get _visible => max(0.0, _drag - _settle.value * _settleFrom);
 
   @override
   Widget build(BuildContext context) {
@@ -261,38 +341,7 @@ class _FullPlayerPageState extends State<FullPlayerPage>
       ),
     );
 
-    if (wide) return page;
-
-    // Solo el hijo animado se reconstruye en cada frame; la página real se
-    // pasa como `child` y Flutter solo vuelve a dibujar su transformación.
-    return AnimatedBuilder(
-      animation: _settle,
-      child: page,
-      builder: (context, child) {
-        final progress = (_visible / 460).clamp(0.0, 1.0);
-        return GestureDetector(
-          onVerticalDragStart: _onDragStart,
-          onVerticalDragUpdate: _onDragUpdate,
-          onVerticalDragEnd: _onDragEnd,
-          child: Transform.translate(
-            offset: Offset(0, _visible),
-            child: Transform.scale(
-              scale: 1 - progress * 0.045,
-              alignment: Alignment.topCenter,
-              child: Opacity(
-                opacity: 1 - progress * 0.55,
-                child: ClipRRect(
-                  borderRadius: BorderRadius.vertical(
-                    bottom: Radius.circular(30 * progress),
-                  ),
-                  child: child,
-                ),
-              ),
-            ),
-          ),
-        );
-      },
-    );
+    return page;
   }
 }
 
@@ -310,15 +359,7 @@ class _NarrowLayout extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Hero(
-            tag: 'playing-art',
-            child: Artwork(
-              track: track,
-              size: artSize,
-              radius: 10,
-              animated: true,
-            ),
-          ),
+          Artwork(track: track, size: artSize, radius: 10, animated: true),
           const SizedBox(height: 28),
           _TrackInfo(track: track, centered: true),
           const SizedBox(height: 14),
@@ -351,15 +392,7 @@ class _WideLayout extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Hero(
-                tag: 'playing-art',
-                child: Artwork(
-                  track: track,
-                  size: artSize,
-                  radius: 12,
-                  animated: true,
-                ),
-              ),
+              Artwork(track: track, size: artSize, radius: 12, animated: true),
               const SizedBox(width: 56),
               Expanded(
                 child: Column(

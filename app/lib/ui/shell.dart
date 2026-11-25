@@ -98,26 +98,38 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   /// animaciones de las pestañas que no se ven (shimmers, spinners), así la
   /// que estás usando va más fluida y no gastamos batería.
   List<Widget> _buildScreens() => [
-    TickerMode(
-      enabled: _tab == 0,
-      child: RepaintBoundary(
-        child: HomeScreen(
-          onGoSearch: _goSearch,
-          onOpenLibrary: _openLibrary,
-          onOpenDownloads: _openDownloads,
+    _TabFade(
+      controller: _pages,
+      index: 0,
+      child: TickerMode(
+        enabled: _tab == 0,
+        child: RepaintBoundary(
+          child: HomeScreen(
+            onGoSearch: _goSearch,
+            onOpenLibrary: _openLibrary,
+            onOpenDownloads: _openDownloads,
+          ),
         ),
       ),
     ),
-    TickerMode(
-      enabled: _tab == 1,
-      child: RepaintBoundary(child: SearchScreen(request: _searchRequest)),
+    _TabFade(
+      controller: _pages,
+      index: 1,
+      child: TickerMode(
+        enabled: _tab == 1,
+        child: RepaintBoundary(child: SearchScreen(request: _searchRequest)),
+      ),
     ),
-    TickerMode(
-      enabled: _tab == 2,
-      child: RepaintBoundary(
-        child: LibraryScreen(
-          filter: _libraryFilter,
-          onGoSearch: () => _goSearch(''),
+    _TabFade(
+      controller: _pages,
+      index: 2,
+      child: TickerMode(
+        enabled: _tab == 2,
+        child: RepaintBoundary(
+          child: LibraryScreen(
+            filter: _libraryFilter,
+            onGoSearch: () => _goSearch(''),
+          ),
         ),
       ),
     ),
@@ -270,8 +282,8 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     }
     _pages.animateToPage(
       index,
-      duration: const Duration(milliseconds: 240),
-      curve: Curves.easeOutQuart,
+      duration: const Duration(milliseconds: 280),
+      curve: Curves.easeOutCubic,
     );
     setState(() => _tab = index);
   }
@@ -354,6 +366,48 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Fundido leve entre pestañas. Se apoya en el [PageController], así que
+/// funciona tanto al tocar la barra inferior como al deslizar con el dedo.
+///
+/// Solo se reconstruye la opacidad/transformación; el contenido de la página
+/// se pasa como `child` y no se vuelve a construir en cada frame.
+class _TabFade extends StatelessWidget {
+  const _TabFade({
+    required this.controller,
+    required this.index,
+    required this.child,
+  });
+
+  final PageController controller;
+  final int index;
+  final Widget child;
+
+  double get _distance {
+    if (!controller.hasClients || controller.positions.length != 1) return 0;
+    final page = controller.page;
+    if (page == null) return 0;
+    return (page - index).abs().clamp(0.0, 1.0);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: controller,
+      child: child,
+      builder: (context, child) {
+        final distance = _distance;
+        // La página que sale se atenúa un poco y la que entra se aclara. La
+        // escala del 2 % quita la sensación de bloque rígido sin descolocar
+        // nada; al terminar queda exactamente en 1.
+        return Opacity(
+          opacity: 1 - distance * 0.32,
+          child: Transform.scale(scale: 1 - distance * 0.018, child: child),
+        );
+      },
     );
   }
 }

@@ -17,6 +17,19 @@ Teléfono (Flutter + just_audio + youtube_explode)  -->  YouTube
 Dispositivo A  -- archivo .json -->  Dispositivo B   (sin red, sin cuenta)
 ```
 
+## Novedades de la 1.4.4
+
+- **Transiciones entre pestañas**: leve fundido y escala al pasar de Inicio a
+  Buscar, de Buscar a Biblioteca y entre todas las pestañas, tanto al tocar la
+  barra inferior como al deslizar. El contenido de cada pantalla no se
+  reconstruye: solo se animan opacidad y transformación.
+- **Reproductor más fluido**: al subirlo o bajarlo se mueve solo la capa
+  visual (transform/opacidad), sin repintar la página completa ni el fondo
+  difuminado. El gesto continúa la animación de apertura y el cierre acompaña
+  al dedo hasta desaparecer, sin saltos.
+- Llega como **microactualización interna**: desde la 1.4.3 la app descarga e
+  instala la 1.4.4 sin volver a buscar un APK por internet.
+
 ## Novedades de la 1.4.3
 
 - **Microactualizaciones dentro de la app**: cuando hay una versión nueva,
@@ -205,7 +218,7 @@ Dispositivo A  -- archivo .json -->  Dispositivo B   (sin red, sin cuenta)
 El APK ya compilado está en la raíz del proyecto:
 
 ```
-XSOUND-1.4.3.apk
+XSOUND-1.4.4.apk
 ```
 
 1. Copia el `.apk` al teléfono (cable, Telegram, Drive…).
