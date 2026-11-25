@@ -602,10 +602,17 @@ void showToast(
 }) {
   final messenger = ScaffoldMessenger.maybeOf(context);
   if (messenger == null) return;
+  // El mini reproductor y la barra inferior viven en la parte de abajo: el
+  // aviso se coloca por encima para no taparlos (antes quedaba encima de la
+  // lista y del propio reproductor).
+  final bottomInset = MediaQuery.maybePaddingOf(context)?.bottom ?? 0;
   messenger
     ..hideCurrentSnackBar()
     ..showSnackBar(
       SnackBar(
+        behavior: SnackBarBehavior.floating,
+        margin: EdgeInsets.fromLTRB(12, 0, 12, 78 + bottomInset),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         duration: const Duration(seconds: 3),
         content: Row(
           children: [

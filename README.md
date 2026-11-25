@@ -17,6 +17,18 @@ Teléfono (Flutter + just_audio + youtube_explode)  -->  YouTube
 Dispositivo A  -- archivo .json -->  Dispositivo B   (sin red, sin cuenta)
 ```
 
+## Novedades de la 1.4.7
+
+- **Reproducción en iPhone corregida**: `audio_session` configura la sesión
+  como `Playback` al arrancar (antes quedaba en `SoloAmbient`, que puede
+  silenciar o hacer que AVPlayer rechace el audio). Se activa justo antes de
+  reproducir y admite Bluetooth/AirPlay.
+- **Reintento automático**: si AVFoundation rechaza una URL de YouTube que
+  caducó, se descarta y se resuelve una nueva una vez antes de mostrar el
+  error. El mensaje ahora indica qué pasó y que se puede volver a pulsar.
+- **Avisos que no tapan el reproductor**: los avisos flotantes se colocan por
+  encima del mini reproductor y la barra inferior.
+
 ## Novedades de la 1.4.6
 
 - **Reconocimiento de canciones arreglado**: al terminar de escuchar ya no queda
@@ -246,7 +258,7 @@ Dispositivo A  -- archivo .json -->  Dispositivo B   (sin red, sin cuenta)
 El APK ya compilado está en la raíz del proyecto:
 
 ```
-XSOUND-1.4.6.apk
+XSOUND-1.4.7.apk
 ```
 
 1. Copia el `.apk` al teléfono (cable, Telegram, Drive…).

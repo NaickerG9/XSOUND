@@ -36,8 +36,11 @@ firmar. La firma se hace después en el iPhone con ESign.
 
 ## Ajustes específicos de iOS ya incluidos
 
-- `app/ios/Runner/AppDelegate.swift` activa `AVAudioSession` con categoría
-  `.playback` al arrancar: sin eso AVFoundation silencia la música.
+- `app/ios/Runner/AppDelegate.swift` pone la categoría `.playback` desde el
+  primer frame, y `audio_session` (en `lib/main.dart`) la configura y activa
+  antes de reproducir: sin eso AVFoundation silencia la música o rechaza el
+  audio. Si la URL de YouTube caduca, el reproductor la renueva y reintenta
+  automáticamente una vez.
 - `app/ios/Runner/Info.plist` incluye `UIBackgroundModes = audio`, permiso de
   micrófono para «¿Qué canción es?», barra de estado clara y compartición de
   archivos para el respaldo JSON.

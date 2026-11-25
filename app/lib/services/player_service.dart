@@ -79,9 +79,10 @@ class PlayerService extends ChangeNotifier {
       player.playbackEventStream.listen(
         (_) {},
         onError: (Object e, StackTrace st) {
-          // No pisamos un aviso de "sin conexión" ya mostrado por una carga.
-          errorMessage ??= _friendlyError(e);
-          notifyListeners();
+          // En iOS un fallo de AVPlayer suele significar que la URL de
+          // YouTube caducó. Se reintenta una vez con una URL nueva antes de
+          // enseñar el error.
+          _handlePlaybackError(e);
         },
       ),
     );
@@ -103,6 +104,7 @@ class PlayerService extends ChangeNotifier {
   String? errorMessage;
   bool _loading = false;
   Timer? _watchdog;
+  String? _retriedTrackId;
 
   List<Track> get queue => List.unmodifiable(_queue);
   int get index => _index;
@@ -187,6 +189,7 @@ class PlayerService extends ChangeNotifier {
     final track = current;
     if (track == null) return false;
     final token = ++_loadToken;
+    _retriedTrackId = null;
 
     // Sin conexión solo se pueden reproducir las descargas. Si el vigilante
     // cree que no hay red, comprobamos una vez antes de rendirnos: así un
@@ -223,12 +226,7 @@ class PlayerService extends ChangeNotifier {
       _startFadeIn();
       library.addRecent(track);
       if (autoplay) {
-        unawaited(
-          player.play().catchError((Object e) {
-            errorMessage = _friendlyError(e);
-            notifyListeners();
-          }),
-        );
+        unawaited(player.play().catchError(_handlePlaybackError));
       }
     } catch (e) {
       if (token != _loadToken) return false;
@@ -307,12 +305,7 @@ class PlayerService extends ChangeNotifier {
         _fade = 1;
         await _applyVolume();
       }
-      unawaited(
-        player.play().catchError((Object e) {
-          errorMessage = _friendlyError(e);
-          notifyListeners();
-        }),
-      );
+      unawaited(player.play().catchError(_handlePlaybackError));
     }
     notifyListeners();
   }
@@ -770,12 +763,7 @@ class PlayerService extends ChangeNotifier {
     library.addRecent(track);
     _loading = false;
     unawaited(outgoing.play().catchError((Object _) {}));
-    unawaited(
-      player.play().catchError((Object e) {
-        errorMessage = _friendlyError(e);
-        notifyListeners();
-      }),
-    );
+    unawaited(player.play().catchError(_handlePlaybackError));
 
     final ms = library.crossfadeSeconds * 1000.0;
     final watch = Stopwatch()..start();
@@ -1023,6 +1011,51 @@ class PlayerService extends ChangeNotifier {
     );
   }
 
+  /// AVFoundation en iOS suele fallar porque la URL de YouTube ya caducó.
+  /// Probamos una vez con una URL nueva antes de mostrar el aviso de error.
+  void _handlePlaybackError(Object e) {
+    final track = current;
+    if (!kIsWeb &&
+        Platform.isIOS &&
+        track != null &&
+        _retriedTrackId != track.id &&
+        player.audioSource != null) {
+      _retriedTrackId = track.id;
+      unawaited(_retryCurrent(track));
+      return;
+    }
+    if (kDebugMode) debugPrint('Error de reproducción: $e');
+    // No pisamos un aviso de "sin conexión" ya mostrado por una carga.
+    errorMessage ??= _friendlyError(e);
+    notifyListeners();
+  }
+
+  Future<void> _retryCurrent(Track track) async {
+    final token = _loadToken;
+    try {
+      youtube.invalidateStream(track.id);
+      final item = _mediaItemFor(track);
+      final local = library.localFileOf(track.id);
+      final source = local != null
+          ? AudioSource.file(local.path, tag: item)
+          : AudioSource.uri(
+              await youtube.streamUri(track.id),
+              headers: _streamHeaders,
+              tag: item,
+            );
+      if (token != _loadToken || current?.id != track.id) return;
+      await player.setAudioSource(source);
+      await player.seek(Duration.zero);
+      errorMessage = null;
+      notifyListeners();
+      await player.play();
+    } on Object catch (e) {
+      if (token != _loadToken) return;
+      errorMessage = _friendlyError(e);
+      notifyListeners();
+    }
+  }
+
   void clearError() {
     errorMessage = null;
   }
@@ -1032,11 +1065,24 @@ class PlayerService extends ChangeNotifier {
     if (text.contains('SocketException') || text.contains('Connection')) {
       return 'Sin conexión a internet';
     }
-    if (text.contains('403'))
+    if (text.contains('403')) {
       return 'YouTube rechazó la reproducción, intenta otra canción';
+    }
     if (text.contains('404')) return 'Audio no disponible';
+    // En iPhone el error de AVFoundation no trae texto útil en la build
+    // release; al menos dejamos una pista y la opción de volver a pulsar.
+    if (text.contains('AVFoundation') ||
+        text.contains('OSStatus') ||
+        text.contains('AVPlayerItem')) {
+      return 'El iPhone no pudo abrir el audio. Vuelve a pulsar para reintentar.';
+    }
+    if (text.contains('YouTubeException') ||
+        text.contains('YouTubeAudioException')) {
+      final message = text.split(':').skip(1).join(':').trim();
+      if (message.isNotEmpty && message.length < 120) return message;
+    }
     if (kDebugMode) return text;
-    return 'No se pudo reproducir esta canción';
+    return 'No se pudo reproducir esta canción. Vuelve a pulsar para reintentar.';
   }
 
   @override

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:audio_service/audio_service.dart';
+import 'package:audio_session/audio_session.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -25,6 +26,27 @@ final GlobalKey<ScaffoldMessengerState> rootMessenger =
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  if (!kIsWeb && Platform.isIOS) {
+    // En iPhone el categoría por defecto es SoloAmbient: el audio se silencia
+    // con el interruptor de timbre y AVPlayer puede rechazar la reproducción.
+    // audio_session es la forma soportada de poner la sesión en Playback y
+    // activarla justo antes de dar play (lo hace just_audio por nosotros).
+    try {
+      final session = await AudioSession.instance;
+      await session.configure(
+        AudioSessionConfiguration.music().copyWith(
+          avAudioSessionCategoryOptions:
+              AVAudioSessionCategoryOptions.mixWithOthers |
+              AVAudioSessionCategoryOptions.allowBluetooth |
+              AVAudioSessionCategoryOptions.allowBluetoothA2dp |
+              AVAudioSessionCategoryOptions.allowAirPlay,
+        ),
+      );
+    } catch (e, st) {
+      debugPrint('No se pudo configurar AVAudioSession: $e\n$st');
+    }
+  }
 
   XSoundAudioHandler? audioHandler;
   if (!kIsWeb && (Platform.isAndroid || Platform.isIOS)) {

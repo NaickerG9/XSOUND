@@ -8,14 +8,18 @@ import UIKit
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
-    // XSOUND es una app de música: sin esta sesión AVFoundation silencia el
-    // audio en iOS y tampoco suena con la pantalla bloqueada.
+    // Categoría de música desde el primer frame. La activación la hace
+    // just_audio (audio_session) justo antes de reproducir; activarla aquí
+    // también puede dejar la sesión caída tras una interrupción.
     do {
       let session = AVAudioSession.sharedInstance()
-      try session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
-      try session.setActive(true, options: .notifyOthersOnDeactivation)
+      try session.setCategory(
+        .playback,
+        mode: .default,
+        options: [.mixWithOthers, .allowBluetooth, .allowBluetoothA2DP]
+      )
     } catch {
-      NSLog("XSOUND: no se pudo activar AVAudioSession: \(error.localizedDescription)")
+      NSLog("XSOUND: no se pudo configurar AVAudioSession: \(error.localizedDescription)")
     }
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }

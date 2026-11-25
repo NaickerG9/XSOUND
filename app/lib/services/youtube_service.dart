@@ -43,6 +43,13 @@ class YouTubeService {
   bool get online => _online;
   int get latencyMs => _latencyMs;
 
+  /// Las URLs de YouTube caducan. Si AVFoundation las rechaza, descartamos la
+  /// guardada y resolvemos una nueva antes de mostrar un error al usuario.
+  void invalidateStream(String videoId) {
+    _streamCache.remove(videoId);
+    _streamTime.remove(videoId);
+  }
+
   /// Comprueba que haya internet (y que YouTube responda).
   ///
   /// Reintenta un par de veces: al abrir la app la red del telefono puede
