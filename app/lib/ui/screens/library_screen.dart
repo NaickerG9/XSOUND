@@ -11,6 +11,7 @@ import '../../services/player_service.dart';
 import '../widgets/ambient.dart';
 import '../widgets/common.dart';
 import '../widgets/import_sheet.dart';
+import '../widgets/playlist_share_sheet.dart';
 
 import '../widgets/settings_dialog.dart';
 import '../widgets/track_menu.dart';
@@ -273,6 +274,12 @@ class _LibraryScreenState extends State<LibraryScreen>
               onTap: () => Navigator.of(ctx).pop('album'),
             ),
             ListTile(
+              leading: const Icon(Icons.qr_code_scanner_rounded),
+              title: const Text('Escanear QR'),
+              subtitle: const Text('Añade una playlist de otro XSOUND'),
+              onTap: () => Navigator.of(ctx).pop('scan'),
+            ),
+            ListTile(
               leading: const Icon(Icons.cloud_download_outlined),
               title: const Text('Importar de Spotify'),
               subtitle: const Text(
@@ -293,7 +300,21 @@ class _LibraryScreenState extends State<LibraryScreen>
         await _create(context, isAlbum: true);
       case 'import':
         await _import(context);
+      case 'scan':
+        await _scan(context);
     }
+  }
+
+  Future<void> _scan(BuildContext context) async {
+    final shared = await scanPlaylistQr(context);
+    if (shared == null || !context.mounted) return;
+    final saved = await importSharedCollection(context, shared);
+    if (saved == null || !context.mounted) return;
+    showToast(
+      context,
+      'Añadida "${saved.name}" · ${plural(saved.count, 'canción', 'canciones')}',
+    );
+    await CollectionScreen.open(context, saved.id);
   }
 
   Future<void> _create(BuildContext context, {required bool isAlbum}) async {

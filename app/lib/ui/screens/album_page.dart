@@ -15,6 +15,7 @@ import '../../services/youtube_service.dart';
 import '../widgets/ambient.dart';
 import '../widgets/common.dart';
 import '../widgets/mini_player.dart';
+import '../widgets/playlist_share_sheet.dart';
 import '../widgets/track_tile.dart';
 import '../transitions.dart';
 
@@ -170,6 +171,26 @@ class _AlbumPageState extends State<AlbumPage> {
     showToast(context, 'Guardado en tus álbumes');
   }
 
+  Future<void> _share() async {
+    final tracks = _baseTracks;
+    if (tracks.isEmpty) {
+      showToast(context, 'Este álbum aún no tiene canciones', error: true);
+      return;
+    }
+    final collection =
+        _saved ??
+        MusicCollection(
+          id: _album.collectionId,
+          name: _album.name,
+          isAlbum: true,
+          artist: _album.artist,
+          coverUrl: _album.coverUrl,
+          source: 'youtube',
+          tracks: tracks,
+        );
+    await showPlaylistShareSheet(context, collection);
+  }
+
   Future<void> _downloadAll() async {
     if (_baseTracks.isEmpty) return;
     final downloads = context.read<DownloadManager>();
@@ -302,6 +323,14 @@ class _AlbumPageState extends State<AlbumPage> {
                                 ? null
                                 : _downloadAll,
                           ),
+                          const SizedBox(width: 9),
+                          _Chip(
+                            icon: Icons.share_rounded,
+                            label: 'Compartir',
+                            onPressed: _loading || total.isEmpty
+                                ? null
+                                : _share,
+                          ),
                         ],
                       ),
                     ),
@@ -421,6 +450,7 @@ class _AlbumPageState extends State<AlbumPage> {
                             queueContext: total,
                             contextLabel: 'Álbum · ${_album.name}',
                             coverUrl: coverUrl,
+                            animatedCovers: true,
                             showIndex: true,
                             index: i,
                             dense: !wide,
@@ -456,12 +486,25 @@ class _AlbumHero extends StatelessWidget {
         // blur y el degradado termina transparente, sin una raya de corte con
         // el fondo ambiental de la app.
         if (coverUrl.isNotEmpty) ...[
-          Image.network(
-            coverUrl,
-            fit: BoxFit.cover,
-            gaplessPlayback: true,
-            errorBuilder: (_, __, ___) =>
-                const ColoredBox(color: Color(0xFF16161C)),
+          // La imagen nítida se apaga hacia abajo; el blur la releva sin que
+          // quede una raya donde termina la portada.
+          RepaintBoundary(
+            child: ShaderMask(
+              blendMode: BlendMode.dstIn,
+              shaderCallback: (bounds) => const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Colors.black, Colors.transparent],
+                stops: [0.35, 1.0],
+              ).createShader(bounds),
+              child: Image.network(
+                coverUrl,
+                fit: BoxFit.cover,
+                gaplessPlayback: true,
+                errorBuilder: (_, __, ___) =>
+                    const ColoredBox(color: Color(0xFF16161C)),
+              ),
+            ),
           ),
           RepaintBoundary(
             child: ShaderMask(
@@ -469,8 +512,8 @@ class _AlbumHero extends StatelessWidget {
               shaderCallback: (bounds) => const LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [Colors.transparent, Colors.black],
-                stops: [0.34, 1.0],
+                colors: [Colors.transparent, Colors.black, Colors.black],
+                stops: [0.28, 0.72, 1.0],
               ).createShader(bounds),
               child: ImageFiltered(
                 imageFilter: ui.ImageFilter.blur(
@@ -537,6 +580,15 @@ class _AlbumHero extends StatelessWidget {
                       fontSize: 10,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 1.1,
+                    ),
+                  ),
+                  const Spacer(),
+                  Text(
+                    album.durationLabel,
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      color: Colors.white,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ],

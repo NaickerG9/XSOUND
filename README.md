@@ -17,6 +17,22 @@ Teléfono (Flutter + just_audio + youtube_explode)  -->  YouTube
 Dispositivo A  -- archivo .json -->  Dispositivo B   (sin red, sin cuenta)
 ```
 
+## Novedades de la 1.5.7
+
+- **Álbum sin raya y con duración**: la portada nítida se apaga poco a poco y el
+  blur corre hacia abajo hasta fundirse con la interfaz. Se conserva la duración
+  junto a «TU BIBLIOTECA»; el contador de canciones sigue abajo.
+- **Compartir álbumes y playlists**: botón «Compartir» en el álbum y opción en
+  el menú de la playlist. Genera un QR y un enlace que contiene la lista; también
+  se puede copiar o enviar por otras apps.
+- **Escanear QR**: en Biblioteca → + aparece «Escanear QR». Al leerlo se añade
+  la playlist o el álbum a la biblioteca; también se puede pegar el enlace.
+- **Carátulas animadas**: las listas y álbumes muestran el preview animado de
+  YouTube cuando la canción lo tiene (o la copia descargada, sin conexión).
+- **Texto de actualización**: «corrección de bugs y mejoras, más fluidez.
+  Actualización pequeña al bolsillo, grande a tus oídos».
+- **iOS sigue en su propia versión** (1.4.7 / 21). Solo cambia la APK de Android.
+
 ## Novedades de la 1.5.6
 
 - **Álbum más limpio**: se quitó el «23 canciones · duración» que aparecía a la

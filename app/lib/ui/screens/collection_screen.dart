@@ -9,6 +9,7 @@ import '../../services/player_service.dart';
 import '../widgets/ambient.dart';
 import '../widgets/common.dart';
 import '../widgets/mini_player.dart';
+import '../widgets/playlist_share_sheet.dart';
 import '../widgets/track_menu.dart';
 import '../widgets/track_tile.dart';
 import '../transitions.dart';
@@ -87,6 +88,8 @@ class CollectionScreen extends StatelessWidget {
                       color: XC.surfaceHi,
                       onSelected: (value) async {
                         switch (value) {
+                          case 'share':
+                            await showPlaylistShareSheet(context, collection);
                           case 'rename':
                             final controller = TextEditingController(
                               text: collection.name,
@@ -174,6 +177,16 @@ class CollectionScreen extends StatelessWidget {
                       },
                       itemBuilder: (_) => [
                         const PopupMenuItem(
+                          value: 'share',
+                          child: Row(
+                            children: [
+                              Icon(Icons.share_rounded, size: 18),
+                              SizedBox(width: 10),
+                              Text('Compartir con QR'),
+                            ],
+                          ),
+                        ),
+                        const PopupMenuItem(
                           value: 'rename',
                           child: Text('Renombrar'),
                         ),
@@ -250,6 +263,7 @@ class CollectionScreen extends StatelessWidget {
                           ),
                           child: TrackTile(
                             track: track,
+                            animatedCovers: true,
                             showIndex: true,
                             index: i,
                             queueContext: tracks,

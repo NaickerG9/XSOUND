@@ -32,6 +32,8 @@
 	<true/>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>XSOUND usa el micrófono solo cuando pulsas «¿Qué canción es?» para reconocer una canción.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>XSOUND usa la cámara solo cuando eliges «Escanear QR» para añadir una playlist compartida.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>audio</string>

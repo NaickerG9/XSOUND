@@ -1,9 +1,9 @@
 {
-  "version": "1.5.6",
-  "build": 27,
-  "notes": "Álbum sin el contador junto a TU BIBLIOTECA. Inicio con blur real en la tarjeta del artista, texto/línea/botones en blanco y color del blur según la canción que está sonando.",
+  "version": "1.5.7",
+  "build": 28,
+  "notes": "Actualización: corrección de bugs y mejoras, más fluidez. Actualización pequeña al bolsillo, grande a tus oídos.",
   "url": "https://prismatic-madeleine-bcb25b.netlify.app/#descargar",
   "apk": "app.apk",
-  "sha256": "78d34c5b7e39d884aa4d3031d62190ed15e86fa134338bf8f19705dda6d6d3ff",
-  "size": 60688903
+  "sha256": "a92e92dae88828965da9ea38c5c718f95efa586ec875ce4c9c749336e5c76cd8",
+  "size": 77581383
 }

@@ -29,6 +29,9 @@ class TrackTile extends StatefulWidget {
 
     /// Carátula del álbum al que pertenece la canción, si aplica.
     this.coverUrl,
+
+    /// En álbumes con preview animado de YouTube, muestra la carátula animada.
+    this.animatedCovers = false,
   });
 
   final Track track;
@@ -43,6 +46,7 @@ class TrackTile extends StatefulWidget {
   final VoidCallback? onMore;
   final VoidCallback? onArtistTap;
   final String? coverUrl;
+  final bool animatedCovers;
 
   @override
   State<TrackTile> createState() => _TrackTileState();
@@ -161,6 +165,7 @@ class _TrackTileState extends State<TrackTile> {
               child: _Cover(
                 track: widget.track,
                 coverUrl: widget.coverUrl,
+                animated: widget.animatedCovers,
                 size: widget.dense ? 40 : 48,
                 isCurrent: isCurrent,
                 showPlay: _hover,
@@ -269,6 +274,7 @@ class _Cover extends StatelessWidget {
     required this.showPlay,
     required this.isPlaying,
     this.coverUrl,
+    this.animated = false,
   });
 
   final Track track;
@@ -277,6 +283,7 @@ class _Cover extends StatelessWidget {
   final bool showPlay;
   final bool isPlaying;
   final String? coverUrl;
+  final bool animated;
 
   @override
   Widget build(BuildContext context) {
@@ -290,6 +297,7 @@ class _Cover extends StatelessWidget {
             track: track,
             size: size,
             radius: 5,
+            animated: animated,
             forcedUrl: coverUrl,
             preferForced: coverUrl != null && coverUrl!.isNotEmpty,
           ),

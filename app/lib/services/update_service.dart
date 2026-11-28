@@ -203,7 +203,9 @@ class UpdateService extends ChangeNotifier {
         _available = AppUpdate(
           version: 'nueva',
           build: remoteSize,
-          notes: 'Hay una versión nueva de XSOUND en la web. Pulsa para descargarla.',
+          notes:
+              'Actualización: corrección de bugs y mejoras, más fluidez. '
+              'Actualización pequeña al bolsillo, grande a tus oídos.',
           url: kDownloadPageUrl,
         );
         _error = null;
