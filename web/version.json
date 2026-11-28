@@ -1,9 +1,9 @@
 {
-  "version": "1.5.4",
-  "build": 25,
-  "notes": "El álbum vuelve a su estilo original: portada nítida a sangre, bloques de controles y degradado clásicos. Se mantiene la X blanca sobre negro en Biblioteca/Inicio/Ajustes, los colores del Inicio según la carátula y las recomendaciones mejoradas.",
+  "version": "1.5.5",
+  "build": 26,
+  "notes": "Álbum con portada nítida arriba y blur progresivo hacia abajo, sin raya de corte. Verde eliminado: play, chips y barra de reproducción en blanco; logo solo con la X; Inicio y avisos sin conexión cambian de color según la carátula.",
   "url": "https://prismatic-madeleine-bcb25b.netlify.app/#descargar",
   "apk": "app.apk",
-  "sha256": "a6010446e76230a3fb755708bab227bf5791dd443298b308041dac185c6d5a68",
+  "sha256": "ba103b295b6b44b570b17e5002ea086d34754c58daaf843f44f0d1b739cf413b",
   "size": 60688903
 }

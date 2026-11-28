@@ -260,32 +260,18 @@ class BrandMark extends StatelessWidget {
   }
 }
 
-/// La X blanca de XSOUND sobre un tile negro. Se usa donde el logo va solo
-/// (biblioteca, cabeceras y badges) para que no dependa del color de acento.
+/// Solo la X blanca de XSOUND: ni círculo ni fondo negro. El archivo ya trae
+/// el recorte transparente, así que se ve igual sobre cualquier pantalla.
 class BrandBadge extends StatelessWidget {
-  const BrandBadge({super.key, this.size = 34, this.radius = 10});
+  const BrandBadge({super.key, this.size = 34});
 
   final double size;
-  final double radius;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return SizedBox(
       width: size,
       height: size,
-      decoration: BoxDecoration(
-        color: Colors.black,
-        borderRadius: BorderRadius.circular(radius),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.35),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      padding: EdgeInsets.all(size * 0.19),
       child: Image.asset(
         'assets/images/logo.png',
         fit: BoxFit.contain,

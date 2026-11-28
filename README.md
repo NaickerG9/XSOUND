@@ -17,6 +17,21 @@ Teléfono (Flutter + just_audio + youtube_explode)  -->  YouTube
 Dispositivo A  -- archivo .json -->  Dispositivo B   (sin red, sin cuenta)
 ```
 
+## Novedades de la 1.5.5
+
+- **Álbum sin raya de corte**: la portada se ve nítida arriba y se va difuminando
+  hacia abajo hasta fundirse con el degradado y el fondo ambiental. Se quitó la
+  línea que separaba la imagen de los controles.
+- **Adiós al verde fijo**: play, repetir, búsqueda, chips y acentos son blancos;
+  la jerarquía se marca con peso y opacidad, no con color. La línea de
+  reproducción del reproductor también es blanca.
+- **Logo solo con la X**: desaparecieron el círculo y el fondo negro; queda la X
+  blanca recortada sobre la pantalla.
+- **Color según la carátula**: en Inicio el halo, el botón, la línea y el aviso
+  «sin conexión» toman el color de la portada (verde, rojo, amarillo…). El rayo
+  del chip «Sin conexión» de Biblioteca hace lo mismo con la canción que suena.
+- **iOS sigue en su propia versión** (1.4.7 / 21). Solo cambia la APK de Android.
+
 ## Novedades de la 1.5.4
 
 - **Álbum como antes**: vuelve el estilo original de la 1.5.2: portada nítida a

@@ -10,14 +10,15 @@ class XC {
   static const surfaceHover = Color(0xFF2A2A31);
   static const border = Color(0xFF2E2E36);
 
-  /// Se actualiza según el icono elegido (y al activar el modo negro mate).
-  static Color accent = const Color(0xFF1ED760);
-  static Color accentDark = const Color(0xFF149C45);
+  /// La interfaz ya no impone verde: el acento por defecto es blanco y el
+  /// color de cada pantalla se consigue con el tinte de la carátula.
+  static Color accent = Colors.white;
+  static Color accentDark = const Color(0xFFB9B9C2);
   static bool matte = false;
   static String _iconVariant = '';
 
-  /// Aplica la paleta del icono activo. En modo mate el fondo es negro sólido
-  /// y el color de acento es el del icono (blanco para el clásico).
+  /// El icono elegido y el modo mate siguen guardándose, pero ninguno pinta
+  /// la app de verde. Las diferencias se marcan con blanco y opacidades.
   static void applyPalette({
     required String iconVariant,
     required bool matteMode,
@@ -25,31 +26,8 @@ class XC {
     if (_iconVariant == iconVariant && matte == matteMode) return;
     _iconVariant = iconVariant;
     matte = matteMode;
-    // Con blur ambiental se mantiene el verde de siempre: el color del icono
-    // solo tiñe la interfaz cuando el usuario activa el negro mate.
-    if (!matteMode) {
-      accent = const Color(0xFF1ED760);
-      accentDark = const Color(0xFF149C45);
-      return;
-    }
-    accent = switch (iconVariant) {
-      'classic' => Colors.white,
-      'neon' => const Color(0xFF1ED760),
-      'aurora' => const Color(0xFF9C7BFF),
-      'gold' => const Color(0xFFE9C46A),
-      'ice' => const Color(0xFF7FE3FF),
-      'ruby' => const Color(0xFFFF7A9A),
-      _ => const Color(0xFF1ED760),
-    };
-    accentDark = switch (iconVariant) {
-      'classic' => const Color(0xFFB9B9C2),
-      'neon' => const Color(0xFF149C45),
-      'aurora' => const Color(0xFF6E4FD1),
-      'gold' => const Color(0xFF9A7B2B),
-      'ice' => const Color(0xFF3E9BB5),
-      'ruby' => const Color(0xFFB84D6D),
-      _ => const Color(0xFF149C45),
-    };
+    accent = Colors.white;
+    accentDark = const Color(0xFFB9B9C2);
   }
 
   static const text = Color(0xFFFFFFFF);

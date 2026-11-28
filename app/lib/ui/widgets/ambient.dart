@@ -30,6 +30,16 @@ class CoverColor {
 
   static Color? cached(String key) => _cache[key];
 
+  /// Tinte suave y legible sobre fondo oscuro. Se comparte entre Inicio y
+  /// Biblioteca para que el mismo color gobierne las distintas pantallas.
+  static Color soft(Color color) {
+    final hsl = HSLColor.fromColor(color);
+    return hsl
+        .withSaturation(hsl.saturation.clamp(0.20, 0.52))
+        .withLightness(0.49)
+        .toColor();
+  }
+
   static Future<Color?> resolve(String key, {String? url, String? filePath}) {
     final hit = _cache[key];
     if (hit != null) return Future.value(hit);

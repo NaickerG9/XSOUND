@@ -67,7 +67,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
                 padding: const EdgeInsets.fromLTRB(22, 18, 12, 8),
                 child: Row(
                   children: [
-                    const BrandBadge(size: 34, radius: 10),
+                    const BrandBadge(size: 34),
                     const Spacer(),
                     Container(
                       padding: const EdgeInsets.symmetric(

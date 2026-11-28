@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:provider/provider.dart';
@@ -402,7 +404,7 @@ class _AlbumPageState extends State<AlbumPage> {
                         icon: const Icon(Icons.refresh_rounded, size: 18),
                         label: const Text('Reintentar'),
                         style: FilledButton.styleFrom(
-                          backgroundColor: XC.accent,
+                          backgroundColor: Colors.white.withValues(alpha: 0.85),
                           foregroundColor: Colors.black,
                         ),
                       ),
@@ -460,22 +462,51 @@ class _AlbumHero extends StatelessWidget {
     return Stack(
       fit: StackFit.expand,
       children: [
-        if (coverUrl.isNotEmpty)
+        // La carátula se ve nítida arriba. Abajo se va fundiendo en su propio
+        // blur y el degradado termina transparente, sin una raya de corte con
+        // el fondo ambiental de la app.
+        if (coverUrl.isNotEmpty) ...[
           Image.network(
             coverUrl,
             fit: BoxFit.cover,
+            gaplessPlayback: true,
             errorBuilder: (_, __, ___) =>
                 const ColoredBox(color: Color(0xFF16161C)),
-          )
-        else
+          ),
+          RepaintBoundary(
+            child: ShaderMask(
+              blendMode: BlendMode.dstIn,
+              shaderCallback: (bounds) => const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Colors.transparent, Colors.black],
+                stops: [0.34, 1.0],
+              ).createShader(bounds),
+              child: ImageFiltered(
+                imageFilter: ui.ImageFilter.blur(
+                  sigmaX: 26,
+                  sigmaY: 26,
+                  tileMode: TileMode.clamp,
+                ),
+                child: Image.network(
+                  coverUrl,
+                  fit: BoxFit.cover,
+                  gaplessPlayback: true,
+                  filterQuality: FilterQuality.low,
+                  errorBuilder: (_, __, ___) => const SizedBox.expand(),
+                ),
+              ),
+            ),
+          ),
+        ] else
           const ColoredBox(color: Color(0xFF16161C)),
         const DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [Color(0x33000000), Color(0x99050505), XC.bg],
-              stops: [0.0, 0.62, 1.0],
+              colors: [Color(0x2E08080A), Color(0x7A08080A), Color(0x0008080A)],
+              stops: [0.0, 0.58, 1.0],
             ),
           ),
         ),
@@ -508,19 +539,7 @@ class _AlbumHero extends StatelessWidget {
               const SizedBox(height: 12),
               Row(
                 children: [
-                  Container(
-                    width: 22,
-                    height: 22,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: XC.accent,
-                    ),
-                    padding: const EdgeInsets.all(3),
-                    child: Image.asset(
-                      'assets/images/logo.png',
-                      fit: BoxFit.contain,
-                    ),
-                  ),
+                  const BrandBadge(size: 22),
                   const SizedBox(width: 8),
                   const Text(
                     'TU BIBLIOTECA',
@@ -589,7 +608,7 @@ class _Controls extends StatelessWidget {
         IconButton(
           icon: Icon(
             repeatIcon(),
-            color: player.loopMode == LoopMode.off ? XC.textSoft : XC.accent,
+            color: player.loopMode == LoopMode.off ? XC.textSoft : Colors.white,
             size: 21,
           ),
           tooltip: 'Repetir',
@@ -598,7 +617,7 @@ class _Controls extends StatelessWidget {
         const SizedBox(width: 4),
         CirclePlayButton(
           size: 54,
-          background: XC.accent,
+          background: Colors.white,
           playing: playingHere,
           onPressed: loading || tracks.isEmpty
               ? null
@@ -625,7 +644,7 @@ class _Controls extends StatelessWidget {
           icon: Icon(
             searching ? Icons.search_off_rounded : Icons.search_rounded,
             size: 21,
-            color: searching ? XC.accent : XC.textSoft,
+            color: searching ? Colors.white : XC.textSoft,
           ),
           tooltip: 'Buscar en el álbum',
           onPressed: onToggleSearch,

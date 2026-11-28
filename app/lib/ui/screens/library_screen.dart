@@ -8,6 +8,7 @@ import '../../services/download_manager.dart';
 import '../../services/library_store.dart';
 import '../../services/player_service.dart';
 
+import '../widgets/ambient.dart';
 import '../widgets/common.dart';
 import '../widgets/import_sheet.dart';
 
@@ -146,7 +147,7 @@ class _LibraryScreenState extends State<LibraryScreen>
             ),
             child: Row(
               children: [
-                const BrandBadge(size: 38, radius: 11),
+                const BrandBadge(size: 38),
                 const SizedBox(width: 12),
                 Text(
                   'Tu biblioteca',
@@ -158,38 +159,7 @@ class _LibraryScreenState extends State<LibraryScreen>
                 ),
                 if (offline) ...[
                   const SizedBox(width: 10),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: XC.accent.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(
-                        color: XC.accent.withValues(alpha: 0.28),
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.offline_bolt_rounded,
-                          size: 11,
-                          color: XC.accent,
-                        ),
-                        SizedBox(width: 4),
-                        Text(
-                          'Sin conexión',
-                          style: TextStyle(
-                            fontSize: 9.5,
-                            fontWeight: FontWeight.w800,
-                            color: XC.accent,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                  _OfflineChip(track: context.read<PlayerService>().current),
                 ],
                 const Spacer(),
                 IconAction(
@@ -417,7 +387,7 @@ class _DownloadsRow extends StatelessWidget {
           gradient: const LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFF0E6B3B), Color(0xFF1ED760)],
+            colors: [Color(0xFF1A1A1F), Color(0xFF3A3A42)],
           ),
         ),
         child: const Icon(
@@ -828,6 +798,82 @@ class _SongListView extends StatelessWidget {
           ),
         const SliverToBoxAdapter(child: SizedBox(height: 168)),
       ],
+    );
+  }
+}
+
+/// El rayo de «Sin conexión» toma el color de la carátula que suena, para que
+/// cambie con el fondo en vez de quedarse siempre verde.
+class _OfflineChip extends StatefulWidget {
+  const _OfflineChip({required this.track});
+
+  final Track? track;
+
+  @override
+  State<_OfflineChip> createState() => _OfflineChipState();
+}
+
+class _OfflineChipState extends State<_OfflineChip> {
+  Color _tint = CoverColor.soft(Artwork.colorFor('xsound-offline'));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _resolve();
+  }
+
+  @override
+  void didUpdateWidget(covariant _OfflineChip oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.track?.id != widget.track?.id) _resolve();
+  }
+
+  Future<void> _resolve() async {
+    final track = widget.track;
+    if (track == null) {
+      if (!mounted) return;
+      setState(
+        () => _tint = CoverColor.soft(Artwork.colorFor('xsound-offline')),
+      );
+      return;
+    }
+    final cached = CoverColor.cached(track.id);
+    if (cached != null) {
+      if (!mounted) return;
+      setState(() => _tint = CoverColor.soft(cached));
+      return;
+    }
+    final resolved = await CoverColor.resolve(track.id, url: track.thumbnail);
+    if (!mounted) return;
+    setState(() {
+      _tint = CoverColor.soft(resolved ?? Artwork.colorFor(track.id));
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: _tint.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: _tint.withValues(alpha: 0.28)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.offline_bolt_rounded, size: 11, color: _tint),
+          const SizedBox(width: 4),
+          Text(
+            'Sin conexión',
+            style: TextStyle(
+              fontSize: 9.5,
+              fontWeight: FontWeight.w800,
+              color: _tint,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
