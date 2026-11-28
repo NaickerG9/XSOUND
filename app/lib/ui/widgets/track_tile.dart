@@ -7,6 +7,7 @@ import '../../services/download_manager.dart';
 import '../../services/library_store.dart';
 import '../../services/player_service.dart';
 import 'common.dart';
+import 'cover_picker.dart';
 
 /// Fila de canción al estilo Spotify (lista de resultados / biblioteca).
 class TrackTile extends StatefulWidget {
@@ -87,6 +88,17 @@ class _TrackTileState extends State<TrackTile> {
     downloads.enqueue(widget.track, force: true);
   }
 
+  Future<void> _pickCover() async {
+    final result = await CoverPickerSheet.show(context, widget.track);
+    if (!mounted || result == null) return;
+    final message = switch (result) {
+      CoverPickResult.assigned => 'Portada actualizada',
+      CoverPickResult.restored => 'Carátula original restaurada',
+      CoverPickResult.failed => 'No se pudo cambiar la portada',
+    };
+    showToast(context, message, error: result == CoverPickResult.failed);
+  }
+
   @override
   Widget build(BuildContext context) {
     // Selectores: esta fila solo se repinta cuando cambia algo suyo. Antes
@@ -138,12 +150,17 @@ class _TrackTileState extends State<TrackTile> {
             const SizedBox(width: 6),
           ],
           if (widget.showCover)
-            _Cover(
-              track: widget.track,
-              size: widget.dense ? 40 : 48,
-              isCurrent: isCurrent,
-              showPlay: _hover,
-              isPlaying: isPlaying,
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              // Mantener pulsada la portada abre el selector de carátulas.
+              onLongPress: _pickCover,
+              child: _Cover(
+                track: widget.track,
+                size: widget.dense ? 40 : 48,
+                isCurrent: isCurrent,
+                showPlay: _hover,
+                isPlaying: isPlaying,
+              ),
             ),
           if (widget.showCover) const SizedBox(width: 12),
           Expanded(

@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -8,7 +6,9 @@ import '../../models/collection.dart';
 import '../../models/track.dart';
 import '../../services/library_store.dart';
 import '../../services/player_service.dart';
+import '../widgets/ambient.dart';
 import '../widgets/common.dart';
+import '../widgets/cover_picker.dart';
 import '../widgets/full_player.dart';
 import '../widgets/media_card.dart';
 import '../widgets/recommendation_shelf.dart';
@@ -65,155 +65,212 @@ class _HomeScreenState extends State<HomeScreen>
     final wide = MediaQuery.sizeOf(context).width > 780;
     final hero = _heroTrack(current, library);
 
-    return RefreshIndicator(
-      onRefresh: () async {},
-      color: Colors.black,
-      backgroundColor: XC.accent,
-      child: CustomScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        slivers: [
-          SliverToBoxAdapter(
-            child: _Header(
-              greeting: _greeting,
-              wide: wide,
-              onOpenDownloads: widget.onOpenDownloads,
-            ),
+    return Stack(
+      children: [
+        // Mancha de color de la portada: Inicio se siente más cálido y menos
+        // "noche". Es un degradado estático, no un blur, así no cuesta frames.
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          height: 440,
+          child: RepaintBoundary(
+            child: _HomeGlow(trackId: hero?.id ?? 'xsound-home'),
           ),
-          if (library.offlineMode)
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(
-                  wide ? 32 : 18,
-                  4,
-                  wide ? 32 : 18,
-                  8,
+        ),
+        RefreshIndicator(
+          onRefresh: () async {},
+          color: Colors.black,
+          backgroundColor: XC.accent,
+          child: CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              SliverToBoxAdapter(
+                child: _Header(
+                  greeting: _greeting,
+                  wide: wide,
+                  onSearch: () => widget.onGoSearch(''),
+                  onOpenDownloads: widget.onOpenDownloads,
                 ),
-                child: Container(
-                  padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.05),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.07),
+              ),
+              if (library.offlineMode)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      wide ? 32 : 18,
+                      4,
+                      wide ? 32 : 18,
+                      8,
                     ),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(Icons.cloud_off_rounded, size: 18, color: XC.accent),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          'Modo sin conexión · ${plural(library.downloadsCount, 'canción disponible', 'canciones disponibles')}',
-                          style: const TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w600,
-                          ),
+                    child: Container(
+                      padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.05),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.07),
                         ),
                       ),
-                      TextButton(
-                        onPressed: () => library.setOfflineMode(false),
-                        style: TextButton.styleFrom(foregroundColor: XC.accent),
-                        child: const Text('Conectar'),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.cloud_off_rounded,
+                            size: 18,
+                            color: XC.accent,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              'Modo sin conexión · ${plural(library.downloadsCount, 'canción disponible', 'canciones disponibles')}',
+                              style: const TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: () => library.setOfflineMode(false),
+                            style: TextButton.styleFrom(
+                              foregroundColor: XC.accent,
+                            ),
+                            child: const Text('Conectar'),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          if (hero != null)
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(
-                  wide ? 32 : 18,
-                  8,
-                  wide ? 32 : 18,
-                  4,
-                ),
-                child: _HeroCard(
-                  track: hero,
-                  wide: wide,
-                  library: library,
-                  onSearch: () => widget.onGoSearch(''),
-                ),
-              ),
-            )
-          else
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(
-                  wide ? 32 : 18,
-                  8,
-                  wide ? 32 : 18,
-                  4,
-                ),
-                child: _EmptyHero(onSearch: () => widget.onGoSearch('')),
-              ),
-            ),
-          // "Hecho para ti": recomendaciones calculadas en el teléfono con tus
-          // gustos (recientes, me gusta y descargas), como Spotify.
-          SliverToBoxAdapter(child: RecommendationShelf(wide: wide)),
-          if (library.offlineMode && library.downloadedTracks.isNotEmpty)
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(0, 26, 0, 0),
-                child: _Shelf(
-                  title: 'Disponible sin conexión',
-                  onSeeAll: widget.onOpenDownloads,
-                  horizontalPadding: wide ? 32 : 18,
-                  child: _TrackShelf(
-                    tracks: library.downloadedTracks,
-                    label: 'Descargas',
-                    width: wide ? 172 : 152,
-                    padding: wide ? 32 : 18,
-                  ),
-                ),
-              ),
-            ),
-          if (!library.offlineMode && library.collections.isNotEmpty)
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.only(top: 26),
-                child: _Shelf(
-                  title: 'Tu música guardada',
-                  onSeeAll: () => widget.onOpenLibrary(0),
-                  horizontalPadding: wide ? 32 : 18,
-                  child: SizedBox(
-                    height: 206,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      padding: EdgeInsets.symmetric(horizontal: wide ? 32 : 18),
-                      itemCount: library.collections.take(12).length,
-                      separatorBuilder: (_, __) => const SizedBox(width: 12),
-                      itemBuilder: (context, i) {
-                        final collection = library.collections[i];
-                        return _CollectionCard(
-                          collection: collection,
-                          onTap: () =>
-                              CollectionScreen.open(context, collection.id),
-                        );
-                      },
                     ),
                   ),
                 ),
-              ),
-            ),
-          const SliverToBoxAdapter(child: SizedBox(height: 168)),
-        ],
-      ),
+              if (hero != null)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      wide ? 32 : 18,
+                      8,
+                      wide ? 32 : 18,
+                      4,
+                    ),
+                    child: _HeroCard(
+                      track: hero,
+                      wide: wide,
+                      library: library,
+                      onSearch: () => widget.onGoSearch(''),
+                    ),
+                  ),
+                )
+              else
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      wide ? 32 : 18,
+                      8,
+                      wide ? 32 : 18,
+                      4,
+                    ),
+                    child: _EmptyHero(onSearch: () => widget.onGoSearch('')),
+                  ),
+                ),
+              // "Hecho para ti": recomendaciones calculadas en el teléfono con tus
+              // gustos (recientes, me gusta y descargas), como Spotify.
+              SliverToBoxAdapter(child: RecommendationShelf(wide: wide)),
+              if (library.offlineMode && library.downloadedTracks.isNotEmpty)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(0, 26, 0, 0),
+                    child: _Shelf(
+                      title: 'Disponible sin conexión',
+                      onSeeAll: widget.onOpenDownloads,
+                      horizontalPadding: wide ? 32 : 18,
+                      child: _TrackShelf(
+                        tracks: library.downloadedTracks,
+                        label: 'Descargas',
+                        width: wide ? 172 : 152,
+                        padding: wide ? 32 : 18,
+                      ),
+                    ),
+                  ),
+                ),
+              if (!library.offlineMode && library.collections.isNotEmpty)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 26),
+                    child: _Shelf(
+                      title: 'Tu música guardada',
+                      onSeeAll: () => widget.onOpenLibrary(0),
+                      horizontalPadding: wide ? 32 : 18,
+                      child: SizedBox(
+                        height: 206,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          padding: EdgeInsets.symmetric(
+                            horizontal: wide ? 32 : 18,
+                          ),
+                          itemCount: library.collections.take(12).length,
+                          separatorBuilder: (_, __) =>
+                              const SizedBox(width: 12),
+                          itemBuilder: (context, i) {
+                            final collection = library.collections[i];
+                            return _CollectionCard(
+                              collection: collection,
+                              onTap: () =>
+                                  CollectionScreen.open(context, collection.id),
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              const SliverToBoxAdapter(child: SizedBox(height: 168)),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
 
 // ----------------------------------------------------------------- cabecera
+/// Halo de color de la portada que ilumina la parte alta de Inicio.
+class _HomeGlow extends StatelessWidget {
+  const _HomeGlow({required this.trackId});
+
+  final String trackId;
+
+  @override
+  Widget build(BuildContext context) {
+    final base = CoverColor.cached(trackId) ?? Artwork.colorFor(trackId);
+    final hsl = HSLColor.fromColor(base);
+    final wash = hsl.withSaturation(0.58).withLightness(0.50).toColor();
+    return IgnorePointer(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              wash.withValues(alpha: 0.42),
+              wash.withValues(alpha: 0.13),
+              Colors.transparent,
+            ],
+            stops: const [0, 0.44, 1],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _Header extends StatelessWidget {
   const _Header({
     required this.greeting,
     required this.wide,
+    required this.onSearch,
     required this.onOpenDownloads,
   });
 
   final String greeting;
   final bool wide;
+  final VoidCallback onSearch;
   final VoidCallback onOpenDownloads;
 
   @override
@@ -222,8 +279,8 @@ class _Header extends StatelessWidget {
     return Padding(
       padding: EdgeInsets.fromLTRB(
         wide ? 32 : 20,
-        (wide ? 34 : 20) + topInset,
-        wide ? 32 : 14,
+        (wide ? 30 : 18) + topInset,
+        wide ? 32 : 20,
         0,
       ),
       child: Column(
@@ -232,63 +289,111 @@ class _Header extends StatelessWidget {
           Row(
             children: [
               const BrandMark(size: 24),
-              const Spacer(),
-              GestureDetector(
-                onTap: onOpenDownloads,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 6,
+              const SizedBox(width: 9),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.10),
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.12),
                   ),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.06),
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.07),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 5,
+                      height: 5,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: XC.accent,
+                      ),
                     ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 6,
-                        height: 6,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: XC.accent,
-                        ),
+                    const SizedBox(width: 5),
+                    const Text(
+                      'BETA',
+                      style: TextStyle(
+                        fontSize: 9,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.6,
                       ),
-                      const SizedBox(width: 6),
-                      const Text(
-                        'Beta',
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
+                ),
+              ),
+              const Spacer(),
+              IconAction(
+                icon: Icons.download_for_offline_outlined,
+                tooltip: 'Descargas',
+                size: 21,
+                onPressed: onOpenDownloads,
+              ),
+            ],
+          ),
+          SizedBox(height: wide ? 24 : 18),
+          Text(
+            greeting,
+            style: TextStyle(
+              fontSize: wide ? 36 : 29,
+              height: 1.02,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -1.3,
+            ),
+          ),
+          const SizedBox(height: 5),
+          Row(
+            children: [
+              Text(
+                'Tu música, sin límites.',
+                style: TextStyle(
+                  fontSize: wide ? 15 : 13.5,
+                  fontWeight: FontWeight.w500,
+                  color: XC.textSoft,
                 ),
               ),
             ],
           ),
-          SizedBox(height: wide ? 26 : 20),
-          Text(
-            greeting,
-            style: TextStyle(
-              fontSize: wide ? 34 : 28,
-              height: 1.02,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -1.2,
-            ),
-          ),
-          const SizedBox(height: 5),
-          Text(
-            'Tu música, sin límites.',
-            style: TextStyle(
-              fontSize: wide ? 15 : 13.5,
-              fontWeight: FontWeight.w500,
-              color: XC.textDim,
+          const SizedBox(height: 16),
+          // Buscador de verdad desde Inicio: una sola pulsación para escribir.
+          GestureDetector(
+            onTap: onSearch,
+            behavior: HitTestBehavior.opaque,
+            child: Container(
+              height: 46,
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.09),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.search_rounded,
+                    size: 19,
+                    color: XC.textSoft,
+                  ),
+                  const SizedBox(width: 10),
+                  const Expanded(
+                    child: Text(
+                      'Busca canciones, artistas o álbumes',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w500,
+                        color: XC.textSoft,
+                      ),
+                    ),
+                  ),
+                  Icon(
+                    Icons.mic_none_rounded,
+                    size: 17,
+                    color: XC.textDim.withValues(alpha: 0.85),
+                  ),
+                ],
+              ),
             ),
           ),
         ],
@@ -317,6 +422,50 @@ class _HeroCard extends StatefulWidget {
 }
 
 class _HeroCardState extends State<_HeroCard> {
+  Color? _tint;
+
+  @override
+  void initState() {
+    super.initState();
+    _syncTint();
+  }
+
+  @override
+  void didUpdateWidget(covariant _HeroCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.track.id != widget.track.id) _syncTint();
+  }
+
+  /// Color real de la portada: la tarjeta se tiñe con la música que muestra.
+  void _syncTint() {
+    final id = widget.track.id;
+    final cached = CoverColor.cached(id);
+    if (cached != null) {
+      if (_tint != cached) setState(() => _tint = cached);
+      return;
+    }
+    final cover = widget.library.coverFileOf(id);
+    CoverColor.resolve(
+      id,
+      url: widget.track.thumbnail,
+      filePath: cover?.path,
+    ).then((color) {
+      if (!mounted || widget.track.id != id || color == null) return;
+      setState(() => _tint = color);
+    });
+  }
+
+  Future<void> _pickCover(Track track) async {
+    final result = await CoverPickerSheet.show(context, track);
+    if (!mounted || result == null) return;
+    final message = switch (result) {
+      CoverPickResult.assigned => 'Portada actualizada',
+      CoverPickResult.restored => 'Carátula original restaurada',
+      CoverPickResult.failed => 'No se pudo cambiar la portada',
+    };
+    showToast(context, message, error: result == CoverPickResult.failed);
+  }
+
   @override
   Widget build(BuildContext context) {
     final track = widget.track;
@@ -335,220 +484,277 @@ class _HeroCardState extends State<_HeroCard> {
     // el botón de la cola queda solo con el icono para que nada se desborde.
     final compact = MediaQuery.textScalerOf(context).scale(1) > 1.15;
 
+    final base = _tint ?? Artwork.colorFor(track.id);
+    final hsl = HSLColor.fromColor(base);
+    final glow = hsl.withSaturation(0.62).withLightness(0.38).toColor();
+    final deep = hsl.withSaturation(0.34).withLightness(0.14).toColor();
+
     void openPlayer() => FullPlayerPage.open(context);
+    void playHero() {
+      if (isCurrent) {
+        player.togglePlayPause();
+        return;
+      }
+      player.playTrack(
+        track,
+        context: widget.library.recents.isNotEmpty
+            ? widget.library.recents
+            : [track],
+        contextLabel: 'Escuchado hace poco',
+      );
+    }
 
     return _HeroFrame(
       radius: widget.wide ? 30 : 26,
-      accent: XC.accent,
-      child: Stack(
-        children: [
-          // Portada difuminada como ambiente de la tarjeta.
-          Positioned.fill(child: _HeroBackdrop(track: track)),
-          Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    Colors.black.withValues(alpha: 0.08),
-                    Colors.black.withValues(alpha: 0.22),
-                    XC.bg.withValues(alpha: 0.93),
-                  ],
-                  stops: const [0, 0.44, 1],
-                ),
-              ),
-            ),
+      accent: glow,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 650),
+        curve: Curves.easeOutCubic,
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              Color.lerp(glow, Colors.white, 0.14)!,
+              Color.lerp(glow, deep, 0.58)!,
+              const Color(0xFF121216),
+            ],
+            stops: const [0, 0.52, 1],
           ),
-          // Halo de color: le da vida al cristal sin tapar la portada.
-          Positioned(
-            right: -80,
-            top: -110,
-            child: IgnorePointer(
-              child: Container(
-                width: 260,
-                height: 260,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [
-                      XC.accent.withValues(alpha: 0.18),
-                      XC.accent.withValues(alpha: 0.0),
-                    ],
+        ),
+        child: Stack(
+          children: [
+            // Halo que da volumen sin desenfocar la portada ni gastar frames.
+            Positioned(
+              right: -70,
+              top: -100,
+              child: IgnorePointer(
+                child: Container(
+                  width: 250,
+                  height: 250,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(
+                      colors: [
+                        Colors.white.withValues(alpha: 0.15),
+                        glow.withValues(alpha: 0.10),
+                        glow.withValues(alpha: 0.0),
+                      ],
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-          Padding(
-            padding: EdgeInsets.fromLTRB(
-              widget.wide ? 26 : 20,
-              widget.wide ? 22 : 18,
-              widget.wide ? 26 : 20,
-              widget.wide ? 24 : 20,
+            Positioned.fill(
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.white.withValues(alpha: 0.06),
+                        Colors.transparent,
+                      ],
+                      stops: const [0, 0.42],
+                    ),
+                  ),
+                ),
+              ),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    _HeroBadge(current: isCurrent, playing: state.playing),
-                    const Spacer(),
-                    Container(
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: Colors.black.withValues(alpha: 0.26),
-                        border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.12),
-                        ),
-                      ),
-                      child: IconAction(
-                        icon: Icons.search_rounded,
-                        tooltip: 'Buscar',
-                        size: 19,
-                        color: Colors.white,
-                        padding: 10,
-                        onPressed: widget.onSearch,
-                      ),
-                    ),
-                  ],
-                ),
-                SizedBox(height: widget.wide ? 30 : 24),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    GestureDetector(
-                      onTap: player.current == null ? null : openPlayer,
-                      child: _HeroCover(
-                        track: track,
-                        wide: widget.wide,
-                        playing: isCurrent && state.playing,
-                      ),
-                    ),
-                    SizedBox(width: widget.wide ? 20 : 16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            track.title,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: widget.wide ? 28 : 21,
-                              height: 1.06,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -0.8,
-                              shadows: const [
-                                Shadow(
-                                  color: Colors.black38,
-                                  blurRadius: 12,
-                                  offset: Offset(0, 2),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 7),
-                          Row(
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  track.cleanArtist,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w600,
-                                    color: XC.textSoft,
-                                  ),
-                                ),
-                              ),
-                              if (track.isVerified) ...[
-                                const SizedBox(width: 5),
-                                Icon(
-                                  Icons.verified_rounded,
-                                  size: 13,
-                                  color: XC.accent,
-                                ),
-                              ],
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 18),
-                if (isCurrent)
-                  _HeroProgress(player: player, track: track)
-                else
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                widget.wide ? 26 : 20,
+                widget.wide ? 22 : 18,
+                widget.wide ? 26 : 20,
+                widget.wide ? 24 : 20,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   Row(
                     children: [
-                      Text(
-                        'Escuchado hace poco',
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.white.withValues(alpha: 0.52),
-                        ),
-                      ),
+                      _HeroBadge(current: isCurrent, playing: state.playing),
                       const Spacer(),
-                      Text(
-                        track.durationLabel,
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.white.withValues(alpha: 0.52),
+                      Container(
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Colors.black.withValues(alpha: 0.18),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.16),
+                          ),
+                        ),
+                        child: IconAction(
+                          icon: Icons.search_rounded,
+                          tooltip: 'Buscar',
+                          size: 19,
+                          color: Colors.white,
+                          padding: 10,
+                          onPressed: widget.onSearch,
                         ),
                       ),
                     ],
                   ),
-                const SizedBox(height: 14),
-                Row(
-                  children: [
-                    _HeroPlay(
-                      playing: isCurrent && state.playing,
-                      loading: state.loading,
-                      current: isCurrent,
-                      compact: compact,
-                      onTap: () {
-                        if (!isCurrent) {
-                          player.playTrack(
-                            track,
-                            context: widget.library.recents.isNotEmpty
-                                ? widget.library.recents
-                                : [track],
-                            contextLabel: 'Escuchado hace poco',
-                          );
-                          return;
-                        }
-                        player.togglePlayPause();
-                      },
+                  SizedBox(height: widget.wide ? 26 : 20),
+                  Row(
+                    children: [
+                      GestureDetector(
+                        onTap: () {
+                          if (isCurrent) {
+                            openPlayer();
+                          } else {
+                            playHero();
+                          }
+                        },
+                        // Pulsación larga en la portada: corregir la carátula.
+                        onLongPress: () => _pickCover(track),
+                        child: _HeroCover(
+                          track: track,
+                          wide: widget.wide,
+                          playing: isCurrent && state.playing,
+                        ),
+                      ),
+                      SizedBox(width: widget.wide ? 20 : 16),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              track.title,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: widget.wide ? 29 : 22,
+                                height: 1.06,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -0.9,
+                                shadows: const [
+                                  Shadow(
+                                    color: Colors.black38,
+                                    blurRadius: 12,
+                                    offset: Offset(0, 2),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 7),
+                            Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    track.cleanArtist,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: Colors.white.withValues(
+                                        alpha: 0.78,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                if (track.isVerified) ...[
+                                  const SizedBox(width: 5),
+                                  Icon(
+                                    Icons.verified_rounded,
+                                    size: 13,
+                                    color: XC.accent,
+                                  ),
+                                ],
+                              ],
+                            ),
+                            const SizedBox(height: 9),
+                            Row(
+                              children: [
+                                if (isCurrent) ...[
+                                  _Equalizer(
+                                    color: Colors.white.withValues(alpha: 0.8),
+                                    size: 10,
+                                  ),
+                                  const SizedBox(width: 6),
+                                ],
+                                Expanded(
+                                  child: Text(
+                                    isCurrent
+                                        ? player.contextLabel
+                                        : 'Escuchado hace poco',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: 0.1,
+                                      color: Colors.white.withValues(
+                                        alpha: 0.58,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                if (!isCurrent)
+                                  Text(
+                                    track.durationLabel,
+                                    style: TextStyle(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: Colors.white.withValues(
+                                        alpha: 0.52,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  if (isCurrent)
+                    _HeroProgress(player: player, track: track)
+                  else
+                    Container(
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
                     ),
-                    const SizedBox(width: 10),
-                    _HeroLike(
-                      liked: liked,
-                      onTap: () => widget.library.toggleLike(track),
-                    ),
-                    const Spacer(),
-                    _GlassPill(
-                      icon: Icons.queue_music_rounded,
-                      label: compact ? '' : 'Cola',
-                      onTap: () {
-                        if (player.current == null) {
-                          player.playTrack(track, context: [track]);
-                        } else {
-                          openPlayer();
-                        }
-                      },
-                    ),
-                  ],
-                ),
-              ],
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      _HeroPlay(
+                        playing: isCurrent && state.playing,
+                        loading: state.loading,
+                        current: isCurrent,
+                        compact: compact,
+                        onTap: playHero,
+                      ),
+                      const SizedBox(width: 10),
+                      _HeroLike(
+                        liked: liked,
+                        onTap: () => widget.library.toggleLike(track),
+                      ),
+                      const Spacer(),
+                      _GlassPill(
+                        icon: Icons.queue_music_rounded,
+                        label: compact ? '' : 'Cola',
+                        onTap: () {
+                          if (player.current == null) {
+                            player.playTrack(track, context: [track]);
+                          } else {
+                            openPlayer();
+                          }
+                        },
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -585,15 +791,15 @@ class _HeroFrame extends StatelessWidget {
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.50),
-            blurRadius: 38,
-            offset: const Offset(0, 22),
+            color: Colors.black.withValues(alpha: 0.42),
+            blurRadius: 34,
+            offset: const Offset(0, 18),
           ),
           BoxShadow(
-            color: accent.withValues(alpha: 0.14),
-            blurRadius: 44,
-            spreadRadius: -8,
-            offset: const Offset(0, 10),
+            color: accent.withValues(alpha: 0.20),
+            blurRadius: 46,
+            spreadRadius: -10,
+            offset: const Offset(0, 12),
           ),
         ],
       ),
@@ -673,11 +879,11 @@ class _HeroCover extends StatefulWidget {
 class _HeroCoverState extends State<_HeroCover> {
   @override
   Widget build(BuildContext context) {
-    final size = widget.wide ? 142.0 : 106.0;
-    final radius = widget.wide ? 20.0 : 16.0;
+    final size = widget.wide ? 152.0 : 120.0;
+    final radius = widget.wide ? 22.0 : 18.0;
     return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0.9, end: 1),
-      duration: const Duration(milliseconds: 620),
+      tween: Tween(begin: 0.92, end: 1),
+      duration: const Duration(milliseconds: 480),
       curve: Curves.easeOutBack,
       builder: (context, value, child) =>
           Transform.scale(scale: value, child: child),
@@ -687,7 +893,7 @@ class _HeroCoverState extends State<_HeroCover> {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(radius),
           border: Border.all(
-            color: Colors.white.withValues(alpha: 0.20),
+            color: Colors.white.withValues(alpha: 0.22),
             width: 1,
           ),
           boxShadow: [
@@ -727,28 +933,86 @@ class _HeroCoverState extends State<_HeroCover> {
                   ),
                 ),
               ),
-              if (widget.playing)
-                Positioned(
-                  left: 8,
-                  bottom: 8,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.46),
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.18),
-                      ),
-                    ),
-                    child: const _Equalizer(color: Colors.white, size: 11),
-                  ),
+              // Disco que gira mientras suena: el detalle que hace que esta
+              // tarjeta no parezca otro reproductor cualquiera.
+              Positioned(
+                right: 7,
+                bottom: 7,
+                child: _VinylBadge(
+                  track: widget.track,
+                  spinning: widget.playing,
                 ),
+              ),
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Mini disco con la carátula dentro. Solo gira cuando la música suena.
+class _VinylBadge extends StatefulWidget {
+  const _VinylBadge({required this.track, required this.spinning});
+
+  final Track track;
+  final bool spinning;
+
+  @override
+  State<_VinylBadge> createState() => _VinylBadgeState();
+}
+
+class _VinylBadgeState extends State<_VinylBadge>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _spin = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 9),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.spinning) _spin.repeat();
+  }
+
+  @override
+  void didUpdateWidget(covariant _VinylBadge oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.spinning == oldWidget.spinning) return;
+    if (widget.spinning) {
+      _spin.repeat();
+    } else {
+      _spin.stop();
+    }
+  }
+
+  @override
+  void dispose() {
+    _spin.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 40,
+      height: 40,
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: const Color(0xFF0B0B0E),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.24)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.55),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: RotationTransition(
+        turns: _spin,
+        child: ClipOval(child: Artwork(track: widget.track, radius: 999)),
       ),
     );
   }
@@ -803,48 +1067,6 @@ class _EqualizerState extends State<_Equalizer>
             }),
           );
         },
-      ),
-    );
-  }
-}
-
-class _HeroBackdrop extends StatelessWidget {
-  const _HeroBackdrop({required this.track});
-
-  final Track track;
-
-  @override
-  Widget build(BuildContext context) {
-    final fallback = DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Artwork.colorFor(track.id), XC.bg],
-        ),
-      ),
-    );
-    if (track.thumbnail.isEmpty) return fallback;
-    return RepaintBoundary(
-      child: ImageFiltered(
-        imageFilter: ImageFilter.blur(
-          sigmaX: 34,
-          sigmaY: 34,
-          tileMode: TileMode.decal,
-        ),
-        child: Image(
-          image: ResizeImage.resizeIfNeeded(
-            320,
-            null,
-            NetworkImage(track.thumbnail),
-          ),
-          fit: BoxFit.cover,
-          filterQuality: FilterQuality.low,
-          gaplessPlayback: true,
-          errorBuilder: (_, __, ___) => fallback,
-          loadingBuilder: (context, child, progress) =>
-              progress == null ? child : fallback,
-        ),
       ),
     );
   }
@@ -997,16 +1219,16 @@ class _HeroPlay extends StatelessWidget {
         height: 46,
         padding: EdgeInsets.symmetric(horizontal: compact ? 14 : 20),
         decoration: BoxDecoration(
-          gradient: LinearGradient(
+          gradient: const LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [XC.accent, Color.lerp(XC.accent, Colors.black, 0.32)!],
+            colors: [Colors.white, Color(0xFFEDEDF2)],
           ),
           borderRadius: BorderRadius.circular(999),
           boxShadow: [
             BoxShadow(
-              color: XC.accent.withValues(alpha: 0.34),
-              blurRadius: 22,
+              color: Colors.black.withValues(alpha: 0.28),
+              blurRadius: 20,
               spreadRadius: -4,
               offset: const Offset(0, 8),
             ),
@@ -1064,12 +1286,12 @@ class _HeroLike extends StatelessWidget {
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           color: liked
-              ? XC.accent.withValues(alpha: 0.16)
-              : Colors.white.withValues(alpha: 0.07),
+              ? XC.accent.withValues(alpha: 0.20)
+              : Colors.black.withValues(alpha: 0.20),
           border: Border.all(
             color: liked
-                ? XC.accent.withValues(alpha: 0.50)
-                : Colors.white.withValues(alpha: 0.12),
+                ? XC.accent.withValues(alpha: 0.55)
+                : Colors.white.withValues(alpha: 0.20),
           ),
         ),
         child: Icon(
@@ -1101,9 +1323,9 @@ class _GlassPill extends StatelessWidget {
         height: 46,
         padding: const EdgeInsets.symmetric(horizontal: 14),
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.08),
+          color: Colors.black.withValues(alpha: 0.20),
           borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.20)),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,

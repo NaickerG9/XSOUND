@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -98,38 +97,26 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   /// animaciones de las pestañas que no se ven (shimmers, spinners), así la
   /// que estás usando va más fluida y no gastamos batería.
   List<Widget> _buildScreens() => [
-    _TabFade(
-      controller: _pages,
-      index: 0,
-      child: TickerMode(
-        enabled: _tab == 0,
-        child: RepaintBoundary(
-          child: HomeScreen(
-            onGoSearch: _goSearch,
-            onOpenLibrary: _openLibrary,
-            onOpenDownloads: _openDownloads,
-          ),
+    TickerMode(
+      enabled: _tab == 0,
+      child: RepaintBoundary(
+        child: HomeScreen(
+          onGoSearch: _goSearch,
+          onOpenLibrary: _openLibrary,
+          onOpenDownloads: _openDownloads,
         ),
       ),
     ),
-    _TabFade(
-      controller: _pages,
-      index: 1,
-      child: TickerMode(
-        enabled: _tab == 1,
-        child: RepaintBoundary(child: SearchScreen(request: _searchRequest)),
-      ),
+    TickerMode(
+      enabled: _tab == 1,
+      child: RepaintBoundary(child: SearchScreen(request: _searchRequest)),
     ),
-    _TabFade(
-      controller: _pages,
-      index: 2,
-      child: TickerMode(
-        enabled: _tab == 2,
-        child: RepaintBoundary(
-          child: LibraryScreen(
-            filter: _libraryFilter,
-            onGoSearch: () => _goSearch(''),
-          ),
+    TickerMode(
+      enabled: _tab == 2,
+      child: RepaintBoundary(
+        child: LibraryScreen(
+          filter: _libraryFilter,
+          onGoSearch: () => _goSearch(''),
         ),
       ),
     ),
@@ -282,7 +269,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     }
     _pages.animateToPage(
       index,
-      duration: const Duration(milliseconds: 220),
+      duration: const Duration(milliseconds: 190),
       curve: Curves.easeOutCubic,
     );
     setState(() => _tab = index);
@@ -370,48 +357,6 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   }
 }
 
-/// Fundido leve entre pestañas. Se apoya en el [PageController], así que
-/// funciona tanto al tocar la barra inferior como al deslizar con el dedo.
-///
-/// Solo se reconstruye la opacidad/transformación; el contenido de la página
-/// se pasa como `child` y no se vuelve a construir en cada frame.
-class _TabFade extends StatelessWidget {
-  const _TabFade({
-    required this.controller,
-    required this.index,
-    required this.child,
-  });
-
-  final PageController controller;
-  final int index;
-  final Widget child;
-
-  double get _distance {
-    if (!controller.hasClients || controller.positions.length != 1) return 0;
-    final page = controller.page;
-    if (page == null) return 0;
-    return (page - index).abs().clamp(0.0, 1.0);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: controller,
-      child: child,
-      builder: (context, child) {
-        final distance = _distance;
-        // La página que sale se atenúa un poco y la que entra se aclara. La
-        // escala del 2 % quita la sensación de bloque rígido sin descolocar
-        // nada; al terminar queda exactamente en 1.
-        return Opacity(
-          opacity: 1 - distance * 0.32,
-          child: Transform.scale(scale: 1 - distance * 0.018, child: child),
-        );
-      },
-    );
-  }
-}
-
 class GlassBottomNav extends StatelessWidget {
   const GlassBottomNav({super.key, required this.index, required this.onTap});
 
@@ -430,135 +375,126 @@ class GlassBottomNav extends StatelessWidget {
     return RepaintBoundary(
       child: Padding(
         padding: EdgeInsets.fromLTRB(14, 0, 14, 8 + bottomInset),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(28),
-          child: BackdropFilter(
-            filter: ui.ImageFilter.blur(sigmaX: 28, sigmaY: 28),
-            child: Container(
-              height: 62,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(28),
-                gradient: const LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [Color(0xC8161620), Color(0xD908080C)],
-                ),
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.13),
-                  width: 0.9,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.5),
-                    blurRadius: 30,
-                    offset: const Offset(0, 14),
-                  ),
-                  BoxShadow(
-                    color: Colors.white.withValues(alpha: 0.035),
-                    blurRadius: 1,
-                    offset: const Offset(0, -1),
-                  ),
-                ],
+        // Sin BackdropFilter: en gama baja el blur de la barra se recalcula
+        // cada vez que la lista de debajo se mueve. Un color casi opaco da el
+        // mismo aspecto y no cuesta frames.
+        child: Container(
+          height: 62,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(28),
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xF2161620), Color(0xFA08080C)],
+            ),
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.13),
+              width: 0.9,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.5),
+                blurRadius: 30,
+                offset: const Offset(0, 14),
               ),
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final slot = constraints.maxWidth / items.length;
-                  const pillWidth = 70.0;
-                  const pillHeight = 50.0;
-                  const pillTop = 6.0;
+              BoxShadow(
+                color: Colors.white.withValues(alpha: 0.035),
+                blurRadius: 1,
+                offset: const Offset(0, -1),
+              ),
+            ],
+          ),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final slot = constraints.maxWidth / items.length;
+              const pillWidth = 70.0;
+              const pillHeight = 50.0;
+              const pillTop = 6.0;
 
-                  return Stack(
-                    children: [
-                      // Píldora que se desliza entre pestañas, centrada sobre el
-                      // icono activo. Más grande y opaca para que se vea bien
-                      // sobre el fondo difuminado.
-                      AnimatedPositioned(
-                        duration: const Duration(milliseconds: 220),
-                        curve: Curves.easeOutCubic,
-                        left: slot * index + (slot - pillWidth) / 2,
-                        top: pillTop,
-                        width: pillWidth,
-                        height: pillHeight,
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.16),
-                            borderRadius: BorderRadius.circular(25),
-                            border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.14),
-                            ),
-                            boxShadow: [
-                              // Resplandor neutro: el blur debe tomar el color
-                              // de la base, no el acento verde de la app.
-                              BoxShadow(
-                                color: Colors.white.withValues(alpha: 0.10),
-                                blurRadius: 20,
-                                offset: const Offset(0, 6),
-                              ),
-                              BoxShadow(
-                                color: Colors.white.withValues(alpha: 0.06),
-                                blurRadius: 10,
-                              ),
-                            ],
-                          ),
+              return Stack(
+                children: [
+                  // Píldora que se desliza entre pestañas, centrada sobre el
+                  // icono activo. Más grande y opaca para que se vea bien
+                  // sobre el fondo difuminado.
+                  AnimatedPositioned(
+                    duration: const Duration(milliseconds: 220),
+                    curve: Curves.easeOutCubic,
+                    left: slot * index + (slot - pillWidth) / 2,
+                    top: pillTop,
+                    width: pillWidth,
+                    height: pillHeight,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(25),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.14),
                         ),
-                      ),
-                      Row(
-                        children: [
-                          for (var i = 0; i < items.length; i++)
-                            Expanded(
-                              child: GestureDetector(
-                                behavior: HitTestBehavior.opaque,
-                                onTap: () => onTap(i),
-                                child: SizedBox(
-                                  height: 62,
-                                  child: Column(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      AnimatedScale(
-                                        scale: index == i ? 1.06 : 1,
-                                        duration: const Duration(
-                                          milliseconds: 200,
-                                        ),
-                                        curve: Curves.easeOut,
-                                        child: Icon(
-                                          index == i
-                                              ? items[i].$1
-                                              : items[i].$2,
-                                          size: 21,
-                                          color: index == i
-                                              ? Colors.white
-                                              : XC.textDim,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 4),
-                                      AnimatedDefaultTextStyle(
-                                        duration: const Duration(
-                                          milliseconds: 200,
-                                        ),
-                                        style: TextStyle(
-                                          fontFamily: 'Manrope',
-                                          fontSize: 9.5,
-                                          fontWeight: index == i
-                                              ? FontWeight.w800
-                                              : FontWeight.w600,
-                                          color: index == i
-                                              ? Colors.white
-                                              : XC.textDim,
-                                        ),
-                                        child: Text(items[i].$3),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
+                        boxShadow: [
+                          // Resplandor neutro: el blur debe tomar el color
+                          // de la base, no el acento verde de la app.
+                          BoxShadow(
+                            color: Colors.white.withValues(alpha: 0.10),
+                            blurRadius: 20,
+                            offset: const Offset(0, 6),
+                          ),
+                          BoxShadow(
+                            color: Colors.white.withValues(alpha: 0.06),
+                            blurRadius: 10,
+                          ),
                         ],
                       ),
+                    ),
+                  ),
+                  Row(
+                    children: [
+                      for (var i = 0; i < items.length; i++)
+                        Expanded(
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () => onTap(i),
+                            child: SizedBox(
+                              height: 62,
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  AnimatedScale(
+                                    scale: index == i ? 1.06 : 1,
+                                    duration: const Duration(milliseconds: 200),
+                                    curve: Curves.easeOut,
+                                    child: Icon(
+                                      index == i ? items[i].$1 : items[i].$2,
+                                      size: 21,
+                                      color: index == i
+                                          ? Colors.white
+                                          : XC.textDim,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  AnimatedDefaultTextStyle(
+                                    duration: const Duration(milliseconds: 200),
+                                    style: TextStyle(
+                                      fontFamily: 'Manrope',
+                                      fontSize: 9.5,
+                                      fontWeight: index == i
+                                          ? FontWeight.w800
+                                          : FontWeight.w600,
+                                      color: index == i
+                                          ? Colors.white
+                                          : XC.textDim,
+                                    ),
+                                    child: Text(items[i].$3),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
                     ],
-                  );
-                },
-              ),
-            ),
+                  ),
+                ],
+              );
+            },
           ),
         ),
       ),

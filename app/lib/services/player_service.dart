@@ -156,6 +156,9 @@ class PlayerService extends ChangeNotifier {
     final wasPlaying = player.playing;
 
     _switching = true;
+    // Cambiar de cola a mitad de un fundido dejaría el reproductor de salida
+    // sonando con la canción anterior: lo cerramos primero.
+    await _abortCrossfade();
     _queue
       ..clear()
       ..addAll(tracks);
@@ -188,6 +191,7 @@ class PlayerService extends ChangeNotifier {
   Future<bool> _loadCurrent({bool autoplay = true}) async {
     final track = current;
     if (track == null) return false;
+    if (_crossfading) await _abortCrossfade();
     final token = ++_loadToken;
     _retriedTrackId = null;
 
@@ -291,6 +295,10 @@ class PlayerService extends ChangeNotifier {
   Future<void> togglePlayPause() async {
     if (current == null) return;
     if (player.playing) {
+      // Si se pausa en mitad de un fundido, lo cerramos: dejar el temporizador
+      // corriendo en segundo plano cambiaba el volumen y la canción "actual"
+      // mientras estaba en pausa.
+      await _abortCrossfade();
       await player.pause();
       await _outgoing?.pause();
     } else {
@@ -301,7 +309,7 @@ class PlayerService extends ChangeNotifier {
         await _loadCurrent();
       }
       // Si el volumen quedó bajo por un fundido, lo devolvemos antes de sonar.
-      if (_fade < 1 && !library.crossfade) {
+      if (_fade < 1 && _crossfadeTimer == null && _fadeTimer == null) {
         _fade = 1;
         await _applyVolume();
       }
@@ -325,6 +333,7 @@ class PlayerService extends ChangeNotifier {
   }
 
   Future<void> stop() async {
+    await _abortCrossfade();
     await player.stop();
     await _outgoing?.pause();
     await _outgoing?.clearAudioSources();
@@ -428,6 +437,7 @@ class PlayerService extends ChangeNotifier {
 
   Future<bool> _loadIndex(int index) async {
     if (index < 0 || index >= _queue.length) return false;
+    if (_crossfading) await _abortCrossfade();
     if (index == _index && player.audioSource != null) {
       await player.seek(Duration.zero);
       _startFadeIn();
@@ -503,7 +513,21 @@ class PlayerService extends ChangeNotifier {
     }
   }
 
-  Future<void> seek(Duration position) => player.seek(position);
+  Future<void> seek(Duration position) async {
+    // Buscar dentro de la canción cancela el fundido: si no, el temporizador
+    // seguía subiendo el volumen de la pista nueva y la anterior se quedaba
+    // sonando por detrás.
+    await _abortCrossfade();
+    _crossfadeArmed = false;
+    await player.seek(position);
+    final duration = player.duration;
+    final fadeMs = library.crossfadeSeconds * 1000;
+    if (duration != null &&
+        duration.inMilliseconds - position.inMilliseconds > fadeMs + 1500) {
+      // Al alejarnos del final volvemos a permitir la precarga de la siguiente.
+      _prefetchedNext = false;
+    }
+  }
 
   double _userVolume = 0.9;
   double _fade = 1.0;
@@ -592,6 +616,10 @@ class PlayerService extends ChangeNotifier {
   /// Crossfade real: la canción nueva entra antes de que termine la anterior.
   /// Dos reproductores suenan a la vez con rampas de volumen opuestas.
   void _updateCrossfade(Duration position) {
+    // Durante un fundido manda el temporizador de _crossfadeTo: si aquí
+    // pusiéramos _fade a 1, la canción nueva podría sonar a tope antes de
+    // tiempo y se oiría un salto de volumen.
+    if (_crossfading) return;
     if (!library.crossfade || !player.playing) {
       if (_fade != 1) {
         _fade = 1;
@@ -600,19 +628,27 @@ class PlayerService extends ChangeNotifier {
       _crossfadeArmed = false;
       return;
     }
-    if (_crossfading) return;
     final duration = player.duration;
     if (duration == null || duration.inMilliseconds <= 0) return;
     final fadeMs = library.crossfadeSeconds * 1000;
     if (fadeMs <= 0) return;
     final remaining = (duration - position).inMilliseconds;
+    // Las canciones muy cortas no dan tiempo a un fundido limpio: en esas
+    // pasamos de canción al terminar, sin solapar dos audios.
+    final tooShort = duration.inMilliseconds < fadeMs + 8000;
+    if (tooShort) {
+      _crossfadeArmed = false;
+      return;
+    }
 
     if (!_prefetchedNext && remaining <= fadeMs + 6000) {
       _prefetchedNext = true;
       unawaited(_prefetchNext());
     }
 
-    if (remaining > fadeMs + 1500) {
+    // No arrancamos el fundido en los primeros segundos (por ejemplo al
+    // reanudar una canción que ya estaba casi al final).
+    if (remaining > fadeMs + 1500 || position.inMilliseconds < 4000) {
       _crossfadeArmed = false;
     } else if (remaining > 0 && remaining <= fadeMs && !_crossfadeArmed) {
       _crossfadeArmed = true;
@@ -734,6 +770,10 @@ class PlayerService extends ChangeNotifier {
     final outgoing = _outgoing ??= AudioPlayer();
 
     try {
+      // Si ya había otro fundido en curso (por ejemplo se pulsó siguiente dos
+      // veces), reutilizamos el reproductor de salida sin solapar tres pistas.
+      await outgoing.pause();
+      await outgoing.clearAudioSources();
       await outgoing.setAudioSource(fromSource);
       await outgoing.seek(fromPosition);
       // Salimos del volumen que ya tenía la pista, no de un salto al 100%.
@@ -745,6 +785,8 @@ class PlayerService extends ChangeNotifier {
     if (token != _crossfadeToken) return false;
 
     _index = index;
+    // La pista nueva vuelve a necesitar su propia precarga.
+    _prefetchedNext = false;
     notifyListeners();
     _fade = 0;
     try {
@@ -755,6 +797,11 @@ class PlayerService extends ChangeNotifier {
       await _cancelCrossfade(token);
       if (fromIndex >= 0) _index = fromIndex;
       notifyListeners();
+      // Si el reproductor se quedó sin fuente, recargamos la canción anterior
+      // para no dejar la sesión muda.
+      if (player.audioSource == null && fromIndex >= 0) {
+        unawaited(_loadCurrent());
+      }
       return false;
     }
     if (token != _crossfadeToken) return false;
@@ -795,6 +842,9 @@ class PlayerService extends ChangeNotifier {
     if (token != _crossfadeToken) return;
     _crossfading = false;
     _crossfadeArmed = false;
+    // Sin esto, tras el primer fundido _prefetchedNext se quedaba en true y
+    // las canciones siguientes nunca se precargaban.
+    _prefetchedNext = false;
     _fade = 1;
     await _applyVolume();
     try {
@@ -802,6 +852,23 @@ class PlayerService extends ChangeNotifier {
       await _outgoing?.clearAudioSources();
     } catch (_) {}
     notifyListeners();
+  }
+
+  /// Corta un fundido en curso y deja el reproductor principal a volumen
+  /// normal. Se usa al pausar, buscar, cambiar de cola o parar.
+  Future<void> _abortCrossfade() async {
+    if (!_crossfading && _crossfadeTimer == null) return;
+    _crossfadeToken++;
+    _crossfadeTimer?.cancel();
+    _crossfadeTimer = null;
+    _crossfading = false;
+    _crossfadeArmed = false;
+    _fade = 1;
+    await _applyVolume();
+    try {
+      await _outgoing?.pause();
+      await _outgoing?.clearAudioSources();
+    } catch (_) {}
   }
 
   Future<void> _cancelCrossfade(int token) async {
@@ -1003,6 +1070,7 @@ class PlayerService extends ChangeNotifier {
     _fadeTimer = null;
     _fadeSafety?.cancel();
     _fade = 1;
+    _prefetchedNext = false;
     unawaited(_applyVolume());
     unawaited(
       next(userInitiated: false).whenComplete(() {

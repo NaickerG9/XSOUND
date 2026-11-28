@@ -14,6 +14,7 @@ import '../screens/lyrics_page.dart';
 import 'ambient.dart';
 import 'audio_output.dart';
 import 'common.dart';
+import 'cover_picker.dart';
 import 'queue_sheet.dart';
 import 'sleep_timer.dart';
 import 'track_menu.dart';
@@ -345,6 +346,17 @@ class _FullPlayerPageState extends State<FullPlayerPage> {
   }
 }
 
+Future<void> _pickCover(BuildContext context, Track track) async {
+  final result = await CoverPickerSheet.show(context, track);
+  if (!context.mounted || result == null) return;
+  final message = switch (result) {
+    CoverPickResult.assigned => 'Portada actualizada',
+    CoverPickResult.restored => 'Carátula original restaurada',
+    CoverPickResult.failed => 'No se pudo cambiar la portada',
+  };
+  showToast(context, message, error: result == CoverPickResult.failed);
+}
+
 class _NarrowLayout extends StatelessWidget {
   const _NarrowLayout({required this.track});
 
@@ -359,7 +371,16 @@ class _NarrowLayout extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Artwork(track: track, size: artSize, radius: 10, animated: true),
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onLongPress: () => _pickCover(context, track),
+            child: Artwork(
+              track: track,
+              size: artSize,
+              radius: 10,
+              animated: true,
+            ),
+          ),
           const SizedBox(height: 28),
           _TrackInfo(track: track, centered: true),
           const SizedBox(height: 14),
@@ -392,7 +413,16 @@ class _WideLayout extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Artwork(track: track, size: artSize, radius: 12, animated: true),
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onLongPress: () => _pickCover(context, track),
+                child: Artwork(
+                  track: track,
+                  size: artSize,
+                  radius: 12,
+                  animated: true,
+                ),
+              ),
               const SizedBox(width: 56),
               Expanded(
                 child: Column(

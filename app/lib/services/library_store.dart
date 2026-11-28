@@ -433,6 +433,89 @@ class LibraryStore extends ChangeNotifier {
   /// carátula aparezca sin reiniciar la app.
   void notifyCoversChanged() => notifyListeners();
 
+  /// Descarga la miniatura original de YouTube en [dest]. Devuelve false si
+  /// no hay red o la imagen no se pudo leer; nunca lanza.
+  Future<bool> _writeThumbnail(Track source, File dest) async {
+    final url = source.thumbnail.isNotEmpty
+        ? source.thumbnail
+        : (source.id.isEmpty
+              ? ''
+              : 'https://i.ytimg.com/vi/${source.id}/hq720.jpg');
+    if (url.isEmpty) return false;
+    final client = HttpClient();
+    try {
+      final response = await (await client.getUrl(Uri.parse(url))).close();
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        return false;
+      }
+      final bytes = await consolidateHttpClientResponseBytes(response);
+      if (bytes.isEmpty) return false;
+      await dest.writeAsBytes(bytes, flush: true);
+      return true;
+    } catch (_) {
+      return false;
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  /// Usa la portada de [source] como portada de [target]. Sirve para corregir
+  /// una carátula descuadrada: si la de origen ya está descargada se copia en
+  /// disco; si solo existe en internet, se descarga una vez y queda guardada.
+  Future<bool> assignCoverFrom(Track target, Track source) async {
+    final root = _root;
+    if (root == null || target.id.isEmpty) return false;
+    final dir = Directory('${root.path}/covers');
+    final dest = File('${dir.path}/${target.id}.jpg');
+    final original = coverFileOf(source.id);
+    try {
+      await dir.create(recursive: true);
+      if (original != null) {
+        if (original.path != dest.path) await original.copy(dest.path);
+      } else {
+        if (!await _writeThumbnail(source, dest)) return false;
+      }
+      // El preview animado anterior ya no corresponde con la portada elegida.
+      // Se elimina para que la nueva se vea también en el reproductor.
+      final animated = File('${dir.path}/${target.id}.webp');
+      if (await animated.exists()) {
+        try {
+          await animated.delete();
+        } catch (_) {}
+      }
+      notifyCoversChanged();
+      _scheduleSave();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Vuelve a la carátula de YouTube: borra la copia local (y el preview
+  /// animado) y recupera la miniatura original para que la canción siga
+  /// teniendo portada sin conexión.
+  Future<void> restoreCover(Track track) async {
+    final root = _root;
+    if (root == null) return;
+    final dir = Directory('${root.path}/covers');
+    for (final ext in const ['jpg', 'webp']) {
+      final file = File('${dir.path}/${track.id}.$ext');
+      if (await file.exists()) {
+        try {
+          await file.delete();
+        } catch (_) {}
+      }
+    }
+    notifyCoversChanged();
+    if (track.id.isEmpty) return;
+    try {
+      await dir.create(recursive: true);
+      final dest = File('${dir.path}/${track.id}.jpg');
+      if (await _writeThumbnail(track, dest)) notifyCoversChanged();
+    } catch (_) {}
+    _scheduleSave();
+  }
+
   int _lastDownloadTick = 0;
 
   void setDownload(Track track, DownloadInfo info) {

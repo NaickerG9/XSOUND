@@ -188,7 +188,7 @@ class _AmbientBackgroundState extends State<AmbientBackground> {
         ? FileImage(cover)
         : (url.isNotEmpty ? NetworkImage(url) : null);
     if (provider != null) {
-      provider = ResizeImage.resizeIfNeeded(420, null, provider);
+      provider = ResizeImage.resizeIfNeeded(300, null, provider);
     }
     _image = provider;
 
@@ -212,9 +212,9 @@ class _AmbientBackgroundState extends State<AmbientBackground> {
     final hsl = HSLColor.fromColor(base);
     final wash = hsl
         .withSaturation(max(hsl.saturation, 0.62))
-        .withLightness(0.4)
+        .withLightness(0.47)
         .toColor();
-    final deep = hsl.withLightness(0.11).toColor();
+    final deep = hsl.withLightness(0.16).toColor();
     final strength = widget.intensity.clamp(0.0, 1.0);
 
     return RepaintBoundary(
@@ -253,8 +253,8 @@ class _AmbientBackgroundState extends State<AmbientBackground> {
                 child: RepaintBoundary(
                   child: ImageFiltered(
                     imageFilter: ui.ImageFilter.blur(
-                      sigmaX: 52,
-                      sigmaY: 52,
+                      sigmaX: 28,
+                      sigmaY: 28,
                       tileMode: TileMode.clamp,
                     ),
                     child: AnimatedSwitcher(
@@ -285,13 +285,13 @@ class _AmbientBackgroundState extends State<AmbientBackground> {
               ),
             ),
           // Un velo oscuro suave: con el blur a pantalla completa el texto
-          // sigue teniendo contraste y el fondo no se ve lavado.
+          // sigue teniendo contraste sin que la app se vea nocturna.
           const DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [Color(0x1A08080A), Color(0x6608080A)],
+                colors: [Color(0x0D08080A), Color(0x4D08080A)],
               ),
             ),
           ),
@@ -325,7 +325,7 @@ class _AmbientBackgroundState extends State<AmbientBackground> {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [Color(0x9E08080A), Color(0x0008080A)],
+                  colors: [Color(0x7808080A), Color(0x0008080A)],
                 ),
               ),
             ),

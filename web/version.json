@@ -1,9 +1,9 @@
 {
-  "version": "1.4.6",
-  "build": 20,
-  "notes": "Shazam arreglado: muestra la canción, dice «ups» si no entiende y permite cancelar sin pantalla negra.",
+  "version": "1.5.0",
+  "build": 21,
+  "notes": "Inicio con color de portada y disco giratorio, álbumes estilo Apple Music, selector de carátulas con pulsación larga y reproducción más fluida.",
   "url": "https://prismatic-madeleine-bcb25b.netlify.app/#descargar",
   "apk": "app.apk",
-  "sha256": "8cacf45fcd1d4a2ad9f0f6a24a91dfae39d083aa4596926c64d84481c5ad357a",
-  "size": 60491171
+  "sha256": "bbb93d8c742fcd74be133d27ad678fab05850cd4622e8205f3911b9d248dd956",
+  "size": 60655451
 }

@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -120,14 +122,34 @@ class _AlbumPageState extends State<AlbumPage> {
                 SliverAppBar(
                   pinned: false,
                   floating: true,
-                  expandedHeight: wide ? 360 : 330,
+                  expandedHeight: wide ? 520 : 470,
                   backgroundColor: Colors.transparent,
                   surfaceTintColor: Colors.transparent,
-                  leading: IconButton(
-                    icon: const Icon(Icons.arrow_back_rounded),
-                    onPressed: () => Navigator.of(context).maybePop(),
+                  elevation: 0,
+                  scrolledUnderElevation: 0,
+                  leadingWidth: 64,
+                  leading: Padding(
+                    padding: const EdgeInsets.only(left: 12),
+                    child: Center(
+                      child: Container(
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Colors.black.withValues(alpha: 0.34),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.14),
+                          ),
+                        ),
+                        child: IconButton(
+                          icon: const Icon(Icons.arrow_back_rounded, size: 21),
+                          color: Colors.white,
+                          tooltip: 'Volver',
+                          onPressed: () => Navigator.of(context).maybePop(),
+                        ),
+                      ),
+                    ),
                   ),
                   flexibleSpace: FlexibleSpaceBar(
+                    collapseMode: CollapseMode.parallax,
                     background: _AlbumHero(album: _album),
                   ),
                 ),
@@ -135,7 +157,7 @@ class _AlbumPageState extends State<AlbumPage> {
                   child: Padding(
                     padding: EdgeInsets.fromLTRB(
                       wide ? 40 : 20,
-                      4,
+                      8,
                       wide ? 40 : 20,
                       0,
                     ),
@@ -149,6 +171,40 @@ class _AlbumPageState extends State<AlbumPage> {
                     ),
                   ),
                 ),
+                if (!_loading && tracks.isNotEmpty)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        wide ? 34 : 18,
+                        22,
+                        wide ? 34 : 18,
+                        2,
+                      ),
+                      child: Row(
+                        children: [
+                          const Text(
+                            'Canciones',
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.3,
+                            ),
+                          ),
+                          const Spacer(),
+                          Text(
+                            tracks.length == 1
+                                ? '1 canción'
+                                : '${tracks.length} canciones',
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              color: XC.textDim,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 if (_loading)
                   SliverToBoxAdapter(
                     child: Padding(
@@ -208,7 +264,7 @@ class _AlbumPageState extends State<AlbumPage> {
                         final track = tracks[i];
                         return Padding(
                           padding: EdgeInsets.symmetric(
-                            horizontal: wide ? 30 : 10,
+                            horizontal: wide ? 30 : 8,
                           ),
                           child: TrackTile(
                             track: track,
@@ -216,6 +272,7 @@ class _AlbumPageState extends State<AlbumPage> {
                             contextLabel: 'Álbum · ${_album.name}',
                             showIndex: true,
                             index: i,
+                            dense: !wide,
                           ),
                         );
                       },
@@ -255,79 +312,103 @@ class _AlbumHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final wide = MediaQuery.sizeOf(context).width > 780;
-    final size = wide ? 160.0 : 132.0;
+    final size = MediaQuery.sizeOf(context);
+    final wide = size.width > 780;
+    final cover = min(size.width * (wide ? 0.34 : 0.56), wide ? 300.0 : 230.0);
+    // La cabecera deja sitio al botón de volver y respira sobre el ambiente.
+    final top = MediaQuery.paddingOf(context).top + kToolbarHeight + 10;
 
     return Stack(
       fit: StackFit.expand,
       children: [
-        // Sin blur ni velos locales: el fondo ambiental global ya difumina la
-        // portada de forma uniforme. Cualquier degradado aquí creaba una raya
-        // al terminar y se veía descuadrado sobre el blur.
-        Positioned(
-          left: wide ? 40 : 20,
-          right: wide ? 40 : 20,
-          bottom: 14,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
+        // Sin blur local: el fondo ambiental global ya difumina la portada.
+        // Un degradado suave ayuda a que el texto tenga contraste al bajar.
+        const Positioned.fill(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0x0008080A), Color(0x3D08080A)],
+                stops: [0.45, 1],
+              ),
+            ),
+          ),
+        ),
+        Padding(
+          padding: EdgeInsets.fromLTRB(20, top, 20, 10),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.end,
             children: [
+              // Portada protagonista, centrada, como en Apple Music.
               Container(
-                width: size,
-                height: size,
+                width: cover,
+                height: cover,
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(14),
-                  boxShadow: const [
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.16),
+                    width: 0.8,
+                  ),
+                  boxShadow: [
                     BoxShadow(
-                      color: Colors.black87,
-                      blurRadius: 30,
-                      offset: Offset(0, 12),
+                      color: Colors.black.withValues(alpha: 0.55),
+                      blurRadius: 34,
+                      offset: const Offset(0, 18),
+                    ),
+                    BoxShadow(
+                      color: XC.accent.withValues(alpha: 0.10),
+                      blurRadius: 40,
+                      spreadRadius: -10,
+                      offset: const Offset(0, 10),
                     ),
                   ],
                 ),
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(19),
                   child: _AlbumCover(album: album),
                 ),
               ),
-              const SizedBox(width: 18),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Text(
-                      'ÁLBUM',
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 1.8,
-                        color: XC.textSoft,
-                      ),
-                    ),
-                    const SizedBox(height: 7),
-                    Text(
-                      album.name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: wide ? 38 : 27,
-                        height: 1.05,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -1,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      album.subtitle,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                        color: XC.textSoft,
-                      ),
+              SizedBox(height: wide ? 20 : 16),
+              Text(
+                album.tracks.length == 1 ? 'SENCILLO' : 'ÁLBUM',
+                style: TextStyle(
+                  fontSize: 9.5,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1.9,
+                  color: Colors.white.withValues(alpha: 0.66),
+                ),
+              ),
+              const SizedBox(height: 7),
+              Text(
+                album.name,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: wide ? 34 : 25,
+                  height: 1.06,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.9,
+                  shadows: const [
+                    Shadow(
+                      color: Colors.black38,
+                      blurRadius: 14,
+                      offset: Offset(0, 2),
                     ),
                   ],
+                ),
+              ),
+              const SizedBox(height: 7),
+              Text(
+                album.subtitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white.withValues(alpha: 0.62),
                 ),
               ),
             ],
@@ -390,13 +471,19 @@ class _Actions extends StatelessWidget {
     final downloaded = tracks.where((t) => library.isDownloaded(t.id)).length;
     final allDownloaded = tracks.isNotEmpty && downloaded == tracks.length;
 
+    final totalSeconds = tracks.fold<int>(0, (sum, t) => sum + t.duration);
+    final summary = <String>[
+      tracks.length == 1 ? '1 canción' : '${tracks.length} canciones',
+      if (totalSeconds > 0) formatDuration(Duration(seconds: totalSeconds)),
+    ].join(' · ');
+
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             CirclePlayButton(
-              size: 54,
+              size: 58,
               onPressed: loading || tracks.isEmpty
                   ? null
                   : () => player.playQueue(
@@ -404,12 +491,10 @@ class _Actions extends StatelessWidget {
                       contextLabel: 'Álbum · ${album.name}',
                     ),
             ),
-            const SizedBox(width: 12),
-            IconAction(
+            const SizedBox(width: 6),
+            _AlbumAction(
               icon: Icons.shuffle_rounded,
               tooltip: 'Aleatorio',
-              size: 24,
-              padding: 10,
               onPressed: loading || tracks.isEmpty
                   ? null
                   : () {
@@ -420,94 +505,96 @@ class _Actions extends StatelessWidget {
                       if (!player.shuffle) player.toggleShuffle();
                     },
             ),
-            const Spacer(),
-            if (saved != null)
-              OutlinedButton.icon(
-                onPressed: () => CollectionScreen.open(context, saved!.id),
-                icon: const Icon(Icons.library_music_rounded, size: 17),
-                label: const Text('En tu biblioteca'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: XC.text,
-                  side: BorderSide(color: Colors.white.withValues(alpha: 0.18)),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 10,
-                  ),
-                  textStyle: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                ),
-              )
-            else
-              FilledButton.icon(
-                onPressed: loading ? null : onSave,
-                icon: const Icon(Icons.add_rounded, size: 18),
-                label: const Text('Guardar'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: Colors.white,
-                  foregroundColor: Colors.black,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 10,
-                  ),
-                  textStyle: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w800,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                ),
-              ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            FilledButton.icon(
+            _AlbumAction(
+              icon: allDownloaded
+                  ? Icons.offline_pin_rounded
+                  : Icons.download_rounded,
+              tooltip: allDownloaded ? 'Descargado' : 'Descargar todo',
+              active: allDownloaded,
               onPressed: loading || tracks.isEmpty ? null : onDownload,
-              icon: Icon(
-                allDownloaded
-                    ? Icons.offline_pin_rounded
-                    : Icons.download_rounded,
-                size: 18,
-              ),
-              label: Text(
-                allDownloaded
-                    ? 'Descargado'
-                    : downloaded > 0
-                    ? 'Descargar ($downloaded/${tracks.length})'
-                    : 'Descargar todo',
-              ),
-              style: FilledButton.styleFrom(
-                backgroundColor: allDownloaded
-                    ? XC.accent.withValues(alpha: 0.16)
-                    : XC.accent,
-                foregroundColor: allDownloaded ? XC.accent : Colors.black,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 10,
-                ),
-                textStyle: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(999),
-                ),
-              ),
             ),
-            const SizedBox(width: 10),
-            if (allDownloaded)
-              const PillBadge(text: 'OFFLINE', icon: Icons.offline_pin_rounded),
+            _AlbumAction(
+              icon: saved != null
+                  ? Icons.library_music_rounded
+                  : Icons.add_rounded,
+              tooltip: saved != null ? 'En tu biblioteca' : 'Guardar álbum',
+              active: saved != null,
+              onPressed: loading
+                  ? null
+                  : saved != null
+                  ? () => CollectionScreen.open(context, saved!.id)
+                  : onSave,
+            ),
           ],
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 9),
+        Text(
+          summary,
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            fontSize: 11.5,
+            fontWeight: FontWeight.w600,
+            color: XC.textDim,
+          ),
+        ),
+        if (downloaded > 0 && !allDownloaded) ...[
+          const SizedBox(height: 9),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(999),
+            child: LinearProgressIndicator(
+              value: tracks.isEmpty ? 0 : downloaded / tracks.length,
+              minHeight: 3,
+              backgroundColor: Colors.white.withValues(alpha: 0.08),
+              valueColor: AlwaysStoppedAnimation(XC.accent),
+            ),
+          ),
+        ],
+        const SizedBox(height: 4),
       ],
+    );
+  }
+}
+
+/// Acción redonda del álbum: misma altura que el botón de play para que la
+/// fila quede alineada como en Apple Music.
+class _AlbumAction extends StatelessWidget {
+  const _AlbumAction({
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+    this.active = false,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback? onPressed;
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 3),
+      child: IconButton(
+        onPressed: onPressed,
+        tooltip: tooltip,
+        icon: Icon(icon, size: 20),
+        style: IconButton.styleFrom(
+          foregroundColor: active ? XC.accent : XC.text,
+          backgroundColor: active
+              ? XC.accent.withValues(alpha: 0.15)
+              : Colors.white.withValues(alpha: 0.06),
+          disabledForegroundColor: XC.textDim.withValues(alpha: 0.45),
+          side: BorderSide(
+            color: active
+                ? XC.accent.withValues(alpha: 0.42)
+                : Colors.white.withValues(alpha: 0.10),
+          ),
+          minimumSize: const Size(44, 44),
+          maximumSize: const Size(44, 44),
+          padding: EdgeInsets.zero,
+          shape: const CircleBorder(),
+        ),
+      ),
     );
   }
 }

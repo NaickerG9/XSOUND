@@ -10,8 +10,8 @@ class XPage {
   static Route<T> route<T>({
     required Widget page,
     bool opaque = true,
-    Duration duration = const Duration(milliseconds: 210),
-    Duration reverseDuration = const Duration(milliseconds: 160),
+    Duration duration = const Duration(milliseconds: 175),
+    Duration reverseDuration = const Duration(milliseconds: 130),
     bool fromBottom = false,
   }) {
     return PageRouteBuilder<T>(
@@ -27,17 +27,17 @@ class XPage {
         );
         final fade = CurvedAnimation(
           parent: animation,
-          curve: const Interval(0, 0.72, curve: Curves.easeOut),
+          curve: const Interval(0, 0.82, curve: Curves.easeOut),
           reverseCurve: const Interval(0.25, 1, curve: Curves.easeIn),
         );
         return FadeTransition(
           opacity: fade,
           child: Transform.translate(
             offset: Offset(
-              fromBottom ? 0 : (1 - move.value) * 16,
-              fromBottom ? (1 - move.value) * 20 : (1 - move.value) * 3,
+              fromBottom ? 0 : (1 - move.value) * 10,
+              fromBottom ? (1 - move.value) * 16 : (1 - move.value) * 2,
             ),
-            child: child,
+            child: RepaintBoundary(child: child),
           ),
         );
       },

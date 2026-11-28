@@ -17,6 +17,27 @@ Teléfono (Flutter + just_audio + youtube_explode)  -->  YouTube
 Dispositivo A  -- archivo .json -->  Dispositivo B   (sin red, sin cuenta)
 ```
 
+## Novedades de la 1.5.0
+
+- **Inicio con más vida y menos noche**: la tarjeta principal se tiñe con el
+  color real de la portada, tiene un mini disco que gira mientras suena y
+  muestra la cola y el tiempo de un vistazo. El buscador queda a un toque desde
+  la cabecera.
+- **Álbum estilo Apple Music**: portada grande y centrada, título y artista
+  debajo, acciones redondas (reproducir, aleatorio, descargar y guardar) y una
+  lista de canciones más limpia y ordenada.
+- **Corregir carátulas con una pulsación larga**: mantén pulsada la portada de
+  una canción (en la lista, en Inicio o en el reproductor) y elige otra de las
+  que ya tienes descargadas. También puedes restaurar la original.
+- **Más fluido en gama baja**: se quitan desenfoques que se recalculaban en cada
+  frame (mini reproductor y barra inferior) y el cambio de pestañas ya no anima
+  opacidad ni escala; las transiciones son más cortas.
+- **Crossfade más estable**: no arranca en canciones cortas ni al reanudar cerca
+  del final, se cancela al pausar, buscar o cambiar de cola y ya no deja tres
+  pistas sonando a la vez.
+- **iOS sigue en su propia versión** (1.4.7 / 21). Estos cambios se probarán en
+  el IPA cuando se compile; la APK de Android va por separado.
+
 ## Novedades de la 1.4.6
 
 - **Reconocimiento de canciones arreglado**: al terminar de escuchar ya no queda

@@ -1,5 +1,3 @@
-import 'dart:ui' as ui;
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -57,116 +55,108 @@ class MiniPlayer extends StatelessWidget {
                 ),
               ],
             ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(22),
-              child: BackdropFilter(
-                filter: ui.ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: const Color(0xB80A0A0E),
-                    borderRadius: BorderRadius.circular(22),
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.09),
-                      width: 0.8,
-                    ),
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      // Aísla el repintado de la barrita del blur del mini reproductor.
-                      const RepaintBoundary(child: _MiniProgress()),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(10, 8, 6, 8),
-                        child: Row(
-                          children: [
-                            Artwork(
-                              track: track,
-                              size: 42,
-                              radius: 7,
-                              animated: true,
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisAlignment: MainAxisAlignment.center,
+            // Fondo casi opaco en lugar de BackdropFilter: mismo aspecto y
+            // mucho menos trabajo de GPU en teléfonos de gama baja.
+            child: Container(
+              decoration: BoxDecoration(
+                color: const Color(0xF20E0E14),
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.09),
+                  width: 0.8,
+                ),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Aísla el repintado de la barrita del blur del mini reproductor.
+                  const RepaintBoundary(child: _MiniProgress()),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(10, 8, 6, 8),
+                    child: Row(
+                      children: [
+                        Artwork(
+                          track: track,
+                          size: 42,
+                          radius: 7,
+                          animated: true,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                track.title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: -0.1,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Row(
                                 children: [
-                                  Text(
-                                    track.title,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w700,
-                                      letterSpacing: -0.1,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Row(
-                                    children: [
-                                      if (loading) ...[
-                                        SizedBox(
-                                          width: 8,
-                                          height: 8,
-                                          child: CircularProgressIndicator(
-                                            strokeWidth: 1.5,
-                                            color: XC.accent,
-                                          ),
-                                        ),
-                                        const SizedBox(width: 5),
-                                      ],
-                                      Expanded(
-                                        child: Text(
-                                          loading
-                                              ? 'Cargando…'
-                                              : track.cleanArtist,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                            fontSize: 11,
-                                            color: XC.textDim,
-                                            fontWeight: FontWeight.w500,
-                                          ),
-                                        ),
+                                  if (loading) ...[
+                                    SizedBox(
+                                      width: 8,
+                                      height: 8,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 1.5,
+                                        color: XC.accent,
                                       ),
-                                    ],
+                                    ),
+                                    const SizedBox(width: 5),
+                                  ],
+                                  Expanded(
+                                    child: Text(
+                                      loading ? 'Cargando…' : track.cleanArtist,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 11,
+                                        color: XC.textDim,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
                                   ),
                                 ],
                               ),
-                            ),
-                            IconAction(
-                              icon: liked
-                                  ? Icons.favorite_rounded
-                                  : Icons.favorite_border_rounded,
-                              tooltip: 'Me gusta',
-                              active: liked,
-                              size: 19,
-                              onPressed: () => _like(context),
-                            ),
-                            CirclePlayButton(
-                              size: 36,
-                              playing: playing,
-                              loading: loading,
-                              onPressed: () => context
-                                  .read<PlayerService>()
-                                  .togglePlayPause(),
-                              background: Colors.white,
-                            ),
-                            IconAction(
-                              icon: Icons.skip_next_rounded,
-                              tooltip: 'Siguiente',
-                              size: 22,
-                              padding: 8,
-                              color: XC.text,
-                              onPressed: () =>
-                                  context.read<PlayerService>().next(),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
-                    ],
+                        IconAction(
+                          icon: liked
+                              ? Icons.favorite_rounded
+                              : Icons.favorite_border_rounded,
+                          tooltip: 'Me gusta',
+                          active: liked,
+                          size: 19,
+                          onPressed: () => _like(context),
+                        ),
+                        CirclePlayButton(
+                          size: 36,
+                          playing: playing,
+                          loading: loading,
+                          onPressed: () =>
+                              context.read<PlayerService>().togglePlayPause(),
+                          background: Colors.white,
+                        ),
+                        IconAction(
+                          icon: Icons.skip_next_rounded,
+                          tooltip: 'Siguiente',
+                          size: 22,
+                          padding: 8,
+                          color: XC.text,
+                          onPressed: () => context.read<PlayerService>().next(),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
+                ],
               ),
             ),
           ),
