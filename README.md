@@ -17,6 +17,18 @@ Teléfono (Flutter + just_audio + youtube_explode)  -->  YouTube
 Dispositivo A  -- archivo .json -->  Dispositivo B   (sin red, sin cuenta)
 ```
 
+## Novedades de la 1.5.4
+
+- **Álbum como antes**: vuelve el estilo original de la 1.5.2: portada nítida a
+  sangre, título y procedencia encima, controles y chips en sus bloques de
+  siempre y el degradado clásico. Se quitan el blur a pantalla completa y el
+  panel único que llegaron en la 1.5.3.
+- **El resto no cambia**: la X blanca sobre negro sigue en Biblioteca, Inicio y
+  Ajustes; el badge del álbum vuelve a su forma original. El Inicio continúa
+  tomando el color de cada carátula y las reglas nuevas de recomendaciones
+  siguen activas.
+- **iOS sigue en su propia versión** (1.4.7 / 21). Solo cambia la APK de Android.
+
 ## Novedades de la 1.5.3
 
 - **Álbum conectado con el resto de la app**: la portada ahora se difumina a

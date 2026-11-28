@@ -1,9 +1,9 @@
 {
-  "version": "1.5.3",
-  "build": 24,
-  "notes": "Álbum unificado con blur y degradado sin franjas, panel único de controles, logo X blanca sobre negro, Inicio con colores según la carátula y recomendaciones que prefieren canales oficiales y reparten artistas.",
+  "version": "1.5.4",
+  "build": 25,
+  "notes": "El álbum vuelve a su estilo original: portada nítida a sangre, bloques de controles y degradado clásicos. Se mantiene la X blanca sobre negro en Biblioteca/Inicio/Ajustes, los colores del Inicio según la carátula y las recomendaciones mejoradas.",
   "url": "https://prismatic-madeleine-bcb25b.netlify.app/#descargar",
   "apk": "app.apk",
-  "sha256": "931bae0588ba5b41993f3d8bf98d314646e1d73a767b1abac9f7284256de82d8",
+  "sha256": "a6010446e76230a3fb755708bab227bf5791dd443298b308041dac185c6d5a68",
   "size": 60688903
 }

@@ -1,5 +1,3 @@
-import 'dart:ui' as ui;
-
 import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:provider/provider.dart';
@@ -253,64 +251,58 @@ class _AlbumPageState extends State<AlbumPage> {
                     ),
                   ),
                 ),
-                // Un único panel translúcido: antes había dos franjas
-                // separadas (controles y chips) que cortaban el degradado.
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: EdgeInsets.fromLTRB(
                       wide ? 38 : 18,
-                      6,
+                      4,
                       wide ? 38 : 18,
                       0,
                     ),
-                    child: Container(
-                      padding: const EdgeInsets.fromLTRB(6, 6, 6, 12),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.055),
-                        borderRadius: BorderRadius.circular(22),
-                        border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.08),
-                        ),
-                      ),
-                      child: Column(
+                    child: _Controls(
+                      album: _album,
+                      tracks: total,
+                      saved: saved,
+                      loading: _loading,
+                      searching: _searching,
+                      onToggleSearch: () =>
+                          setState(() => _searching = !_searching),
+                      onSave: _save,
+                    ),
+                  ),
+                ),
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      wide ? 38 : 18,
+                      14,
+                      wide ? 38 : 18,
+                      0,
+                    ),
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
                         children: [
-                          _Controls(
-                            album: _album,
-                            tracks: total,
-                            saved: saved,
-                            loading: _loading,
-                            searching: _searching,
-                            onToggleSearch: () =>
-                                setState(() => _searching = !_searching),
-                            onSave: _save,
+                          _Chip(
+                            icon: saved == null
+                                ? Icons.bookmark_add_rounded
+                                : Icons.bookmark_added_rounded,
+                            label: saved == null ? 'Guardar' : 'Guardado',
+                            onPressed: _loading ? null : _save,
                           ),
-                          SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            child: Row(
-                              children: [
-                                _Chip(
-                                  icon: saved == null
-                                      ? Icons.bookmark_add_rounded
-                                      : Icons.bookmark_added_rounded,
-                                  label: saved == null ? 'Guardar' : 'Guardado',
-                                  onPressed: _loading ? null : _save,
-                                ),
-                                const SizedBox(width: 9),
-                                _Chip(
-                                  icon: Icons.swap_vert_rounded,
-                                  label: 'Ordenar',
-                                  onPressed: _loading ? null : _cycleSort,
-                                ),
-                                const SizedBox(width: 9),
-                                _Chip(
-                                  icon: Icons.download_rounded,
-                                  label: 'Descargar',
-                                  onPressed: _loading || total.isEmpty
-                                      ? null
-                                      : _downloadAll,
-                                ),
-                              ],
-                            ),
+                          const SizedBox(width: 9),
+                          _Chip(
+                            icon: Icons.swap_vert_rounded,
+                            label: 'Ordenar',
+                            onPressed: _loading ? null : _cycleSort,
+                          ),
+                          const SizedBox(width: 9),
+                          _Chip(
+                            icon: Icons.download_rounded,
+                            label: 'Descargar',
+                            onPressed: _loading || total.isEmpty
+                                ? null
+                                : _downloadAll,
                           ),
                         ],
                       ),
@@ -468,36 +460,22 @@ class _AlbumHero extends StatelessWidget {
     return Stack(
       fit: StackFit.expand,
       children: [
-        // La portada no se dibuja como un rectángulo aparte: se difumina a
-        // pantalla completa y se funde con el AmbientBackground de detrás.
-        RepaintBoundary(
-          child: ImageFiltered(
-            imageFilter: ui.ImageFilter.blur(
-              sigmaX: 34,
-              sigmaY: 34,
-              tileMode: TileMode.clamp,
-            ),
-            child: coverUrl.isNotEmpty
-                ? SizedBox.expand(
-                    child: Image.network(
-                      coverUrl,
-                      fit: BoxFit.cover,
-                      gaplessPlayback: true,
-                      filterQuality: FilterQuality.low,
-                      errorBuilder: (_, __, ___) =>
-                          const ColoredBox(color: Color(0xFF16161C)),
-                    ),
-                  )
-                : const ColoredBox(color: Color(0xFF16161C)),
-          ),
-        ),
+        if (coverUrl.isNotEmpty)
+          Image.network(
+            coverUrl,
+            fit: BoxFit.cover,
+            errorBuilder: (_, __, ___) =>
+                const ColoredBox(color: Color(0xFF16161C)),
+          )
+        else
+          const ColoredBox(color: Color(0xFF16161C)),
         const DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [Color(0x6608080A), Color(0xB308080A), Color(0x0008080A)],
-              stops: [0.0, 0.58, 1.0],
+              colors: [Color(0x33000000), Color(0x99050505), XC.bg],
+              stops: [0.0, 0.62, 1.0],
             ),
           ),
         ),
@@ -530,7 +508,19 @@ class _AlbumHero extends StatelessWidget {
               const SizedBox(height: 12),
               Row(
                 children: [
-                  const BrandBadge(size: 24, radius: 999),
+                  Container(
+                    width: 22,
+                    height: 22,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: XC.accent,
+                    ),
+                    padding: const EdgeInsets.all(3),
+                    child: Image.asset(
+                      'assets/images/logo.png',
+                      fit: BoxFit.contain,
+                    ),
+                  ),
                   const SizedBox(width: 8),
                   const Text(
                     'TU BIBLIOTECA',
