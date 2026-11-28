@@ -152,18 +152,20 @@ class YouTubeService {
     }
   }
 
-  /// Quita duplicados y pone delante lo que de verdad coincide con la búsqueda.
+  /// Quita duplicados y pone delante la versión del canal oficial o de la
+  /// disquera. Las subidas piratas (covers, karaokes, parodias, canales
+  /// reupload) van después, aunque coincidan mejor con el texto buscado.
   /// Es trabajo ligero (decenas de resultados), se hace antes de cachear.
   List<Track> _rankResults(String query, List<Track> tracks) {
     final q = _normalize(query);
-    final seen = <String>{};
-    final scored = <(Track track, int score, int index)>[];
+    // clave -> mejor candidato encontrado. Así el duplicado oficial gana al
+    // pirata que viniera primero en la respuesta de YouTube.
+    final best = <String, (Track track, bool official, int score, int index)>{};
     for (var i = 0; i < tracks.length; i++) {
       final track = tracks[i];
       final title = _normalize(track.title);
       final artist = _normalize(track.cleanArtist);
       final key = '$title|$artist';
-      if (!seen.add(key)) continue;
       var score = 0;
       if (title == q || artist == q) score += 8;
       if (title.contains(q)) score += 4;
@@ -173,14 +175,70 @@ class YouTubeService {
         if (title.contains(token)) score++;
         if (artist.contains(token)) score++;
       }
-      if (track.isVerified) score++;
-      scored.add((track, score, i));
+      final official = track.isVerified || _officialChannel(track.artist);
+      final piracy = _piracyPenalty(track.title, track.artist);
+      score += official ? 14 : 0;
+      score -= piracy;
+      final previous = best[key];
+      if (previous == null ||
+          (official && !previous.$2) ||
+          (official == previous.$2 && score > previous.$3)) {
+        best[key] = (track, official, score, i);
+      }
     }
+    final scored = best.values.toList();
     scored.sort((a, b) {
-      final byScore = b.$2.compareTo(a.$2);
-      return byScore != 0 ? byScore : a.$3.compareTo(b.$3);
+      final byOfficial = (b.$2 ? 1 : 0).compareTo(a.$2 ? 1 : 0);
+      if (byOfficial != 0) return byOfficial;
+      final byScore = b.$3.compareTo(a.$3);
+      return byScore != 0 ? byScore : a.$4.compareTo(b.$4);
     });
     return scored.map((e) => e.$1).toList();
+  }
+
+  /// Canales de artista, VEVO o sello discográfico. YouTube no siempre manda
+  /// la insignia de verificado, así que también miramos el nombre del canal.
+  static bool _officialChannel(String raw) {
+    final channel = _normalize(raw);
+    if (KnownArtists.isVerified(raw)) return true;
+    for (final mark in const [
+      'topic',
+      'vevo',
+      'records',
+      'recordings',
+      'oficial',
+      'official',
+      'discos',
+      'sello',
+      'label',
+      'entertainment',
+      'music',
+    ]) {
+      if (channel.contains(mark)) return true;
+    }
+    return false;
+  }
+
+  /// Subidas no oficiales típicas: versiones cantadas por otros, karaokes,
+  /// parodias y tributos. Se penalizan, no se eliminan (el usuario puede
+  /// quererlas), pero siempre quedan detrás del canal oficial.
+  static int _piracyPenalty(String title, String rawAuthor) {
+    final text = '${_normalize(title)} ${_normalize(rawAuthor)}';
+    var penalty = 0;
+    for (final word in const [
+      'cover',
+      'karaoke',
+      'parodia',
+      'parody',
+      'tributo',
+      'tribute',
+      'homenaje',
+      'version piano',
+      'reupload',
+    ]) {
+      if (text.contains(word)) penalty += 10;
+    }
+    return penalty;
   }
 
   static String _normalize(String value) => value

@@ -1,9 +1,9 @@
 {
-  "version": "1.5.0",
-  "build": 21,
-  "notes": "Inicio con color de portada y disco giratorio, álbumes estilo Apple Music, selector de carátulas con pulsación larga y reproducción más fluida.",
+  "version": "1.5.1",
+  "build": 22,
+  "notes": "Inicio con el perfil del artista más escuchado y sus horas reales, sin reproductor ni buscador. Las carátulas elegidas se aplican al instante, búsquedas con canales oficiales primero y álbumes guardados con portada grande y canciones debajo.",
   "url": "https://prismatic-madeleine-bcb25b.netlify.app/#descargar",
   "apk": "app.apk",
-  "sha256": "bbb93d8c742fcd74be133d27ad678fab05850cd4622e8205f3911b9d248dd956",
-  "size": 60655451
+  "sha256": "f6a6d014634ffb4390988ad9cc32f3fdc4012b8f722d7948001f8c4996e712c4",
+  "size": 60507967
 }

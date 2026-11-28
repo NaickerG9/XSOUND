@@ -8,6 +8,24 @@ import '../../core/theme.dart';
 import '../../models/track.dart';
 import '../../services/library_store.dart';
 
+/// Igual que [FileImage], pero con la versión de la carátula en la identidad.
+/// Sin esto, reemplazar el .jpg no cambia la clave de caché y se sigue viendo
+/// la portada anterior aunque el archivo ya sea otro.
+class _VersionedFileImage extends FileImage {
+  const _VersionedFileImage(File file, this.version) : super(file);
+
+  final int version;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _VersionedFileImage &&
+      version == other.version &&
+      super == other;
+
+  @override
+  int get hashCode => Object.hash(super.hashCode, version);
+}
+
 /// Portada de una canción. Usa la copia local (offline) si existe.
 class Artwork extends StatelessWidget {
   const Artwork({
@@ -18,6 +36,8 @@ class Artwork extends StatelessWidget {
     this.borderRadius,
     this.fit = BoxFit.cover,
     this.animated = false,
+    this.forcedUrl,
+    this.preferForced = false,
   });
 
   final Track track;
@@ -30,6 +50,18 @@ class Artwork extends StatelessWidget {
   /// activarlo en el reproductor: en listas grandes gastaría batería.
   final bool animated;
 
+  /// Carátula que manda en este contexto (por ejemplo la del álbum). Se usa
+  /// en lugar de la miniatura antigua de la canción, pero una portada elegida
+  /// por el usuario sigue teniendo prioridad.
+  final String? forcedUrl;
+
+  /// En un álbum, la carátula del disco manda sobre la miniatura vieja del
+  /// vídeo. La portada que eligió el usuario sigue ganando.
+  final bool preferForced;
+
+  /// `FileImage` se compara solo por ruta: si copiamos otra imagen al mismo
+  /// .jpg, Flutter reutiliza la vieja. Esta variante incluye la versión en la
+  /// igualdad para que la nueva carátula se decode de verdad.
   static int _stamp(File file) {
     try {
       return file.lastModifiedSync().millisecondsSinceEpoch;
@@ -51,14 +83,22 @@ class Artwork extends StatelessWidget {
     final local = context.select<LibraryStore, File?>(
       (library) => library.coverFileOf(track.id),
     );
+    // La versión cambia cuando se sustituye el .jpg: obliga a reconstruir y a
+    // usar la imagen nueva aunque la ruta del archivo sea la misma.
+    final version = context.select<LibraryStore, int>(
+      (library) => library.coverVersion(track.id),
+    );
+    final customCover = context.select<LibraryStore, bool>(
+      (library) => library.hasCustomCover(track.id),
+    );
     final localAnimated = !animated
         ? null
         : context.select<LibraryStore, File?>(
             (library) => library.animatedCoverFileOf(track.id),
           );
-    final offline = !animated
-        ? false
-        : context.select<LibraryStore, bool>((library) => library.offlineMode);
+    final offline = context.select<LibraryStore, bool>(
+      (library) => library.offlineMode,
+    );
     final br = borderRadius ?? BorderRadius.circular(radius);
     final fallbackColor = colorFor(track.id);
     final dpr = MediaQuery.devicePixelRatioOf(context);
@@ -97,20 +137,27 @@ class Artwork extends StatelessWidget {
             ),
           );
 
-          final Widget staticImage = local != null
-              ? Image.file(
-                  local,
+          final forced = forcedUrl != null && forcedUrl!.isNotEmpty;
+          final url = forced ? forcedUrl! : track.thumbnail;
+          // Prioridad: carátula elegida por el usuario > carátula del álbum >
+          // miniatura guardada al descargar > miniatura de YouTube.
+          final useLocal =
+              local != null &&
+              !(forced && preferForced && !customCover && !offline);
+          final Widget staticImage = useLocal
+              ? Image(
+                  image: ResizeImage.resizeIfNeeded(
+                    decodeWidth,
+                    null,
+                    _VersionedFileImage(local, version),
+                  ),
                   fit: fit,
                   gaplessPlayback: true,
-                  cacheWidth: decodeWidth,
-                  // La clave incluye la fecha del archivo: si la portada se
-                  // estaba escribiendo cuando se pidió, al terminar se vuelve
-                  // a leer.
-                  key: ValueKey('cover-${track.id}-${_stamp(local)}'),
+                  key: ValueKey('cover-${track.id}-$version-${_stamp(local)}'),
                   errorBuilder: (_, __, ___) => placeholder(),
                 )
               : Image.network(
-                  track.thumbnail,
+                  url,
                   fit: fit,
                   gaplessPlayback: true,
                   cacheWidth: decodeWidth,
@@ -154,9 +201,7 @@ class Artwork extends StatelessWidget {
             }
           }
 
-          if (track.thumbnail.isEmpty &&
-              local == null &&
-              localAnimated == null) {
+          if (url.isEmpty && !useLocal && localAnimated == null) {
             image = placeholder();
           }
 

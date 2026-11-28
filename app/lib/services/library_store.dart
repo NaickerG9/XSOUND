@@ -3,10 +3,40 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../core/artists.dart';
 import '../models/collection.dart';
 import '../models/track.dart';
+
+/// Resumen de escuchas de un artista, calculado en el teléfono.
+class ArtistStat {
+  const ArtistStat({
+    required this.key,
+    required this.name,
+    required this.seconds,
+    required this.track,
+    required this.songCount,
+  });
+
+  final String key;
+  final String name;
+  final int seconds;
+  final Track track;
+  final int songCount;
+
+  String get timeLabel {
+    if (seconds >= 3600) {
+      final h = seconds ~/ 3600;
+      final m = (seconds % 3600) ~/ 60;
+      return m > 0 ? '$h h $m min' : '$h h';
+    }
+    final m = seconds ~/ 60;
+    if (m >= 1) return '$m min';
+    return 'menos de 1 min';
+  }
+}
 
 /// Guarda en disco: me gusta, descargas, historial y ajustes.
 /// Todo en JSON para que sea simple, rapido y funcione en Android y Linux.
@@ -25,6 +55,11 @@ class LibraryStore extends ChangeNotifier {
   final Map<String, DownloadInfo> _downloads = {};
   final Map<String, String> _localPaths = {};
   final Map<String, double> _lyricOffsets = {};
+  final Map<String, int> _artistSeconds = {};
+  final Map<String, String> _artistNames = {};
+  final Map<String, int> _coverVersions = {};
+  final Set<String> _customCovers = {};
+  int _listenTicks = 0;
 
   bool _ready = false;
   bool _autoDownloadOnLike = true;
@@ -116,6 +151,76 @@ class LibraryStore extends ChangeNotifier {
     return map.values.toList();
   }
 
+  /// Clave estable del artista: "Bad Bunny - Topic" y "Bad Bunny" son el mismo.
+  static String artistKey(String value) {
+    var name = value.toLowerCase().trim();
+    name = name.replaceAll(
+      RegExp(
+        r'\s*(?:feat\.?|featuring|ft\.?|with)\s+.*$',
+        caseSensitive: false,
+      ),
+      '',
+    );
+    return KnownArtists.normalize(name);
+  }
+
+  /// Cuenta el tiempo de escucha de [track] para su artista. Lo llama el
+  /// reproductor con un contador periódico, así que es barato y no depende de
+  /// eventos de posición que llegan muchas veces por segundo.
+  void addListeningTime(Track track, int seconds) {
+    if (seconds <= 0) return;
+    final key = artistKey(track.cleanArtist);
+    if (key.isEmpty) return;
+    _artistSeconds[key] = (_artistSeconds[key] ?? 0) + seconds;
+    _artistNames[key] = track.cleanArtist;
+    // Guardamos como mucho una vez por minuto: no queremos escribir el JSON
+    // cada vez que el contador hace ruido.
+    final saveTick = ++_listenTicks % 6 == 0;
+    if (saveTick) {
+      _scheduleSave();
+      // Solo notificamos una vez por minuto: Inicio no necesita el tiempo al
+      // segundo y esto evita repintar estantes enteros cada diez segundos.
+      notifyListeners();
+    }
+  }
+
+  int secondsForArtist(String name) => _artistSeconds[artistKey(name)] ?? 0;
+
+  /// Artistas ordenados por tiempo real de escucha, con una canción que sirve
+  /// de imagen y enlace a su perfil.
+  List<ArtistStat> get topArtists {
+    final known = allKnown;
+    final byKey = <String, Track>{};
+    final counts = <String, int>{};
+    for (final track in known) {
+      final key = artistKey(track.cleanArtist);
+      if (key.isEmpty) continue;
+      byKey.putIfAbsent(key, () => track);
+      counts[key] = (counts[key] ?? 0) + 1;
+    }
+    final stats = <ArtistStat>[];
+    _artistSeconds.forEach((key, seconds) {
+      final track = byKey[key];
+      if (track == null || seconds <= 0) return;
+      stats.add(
+        ArtistStat(
+          key: key,
+          name: _artistNames[key] ?? track.cleanArtist,
+          seconds: seconds,
+          track: track,
+          songCount: counts[key] ?? 1,
+        ),
+      );
+    });
+    stats.sort((a, b) => b.seconds.compareTo(a.seconds));
+    return stats;
+  }
+
+  ArtistStat? get topArtist {
+    final list = topArtists;
+    return list.isEmpty ? null : list.first;
+  }
+
   Track? trackById(String id) {
     for (final t in _liked) {
       if (t.id == id) return t;
@@ -203,6 +308,26 @@ class LibraryStore extends ChangeNotifier {
             );
           }
         });
+        final seconds = data['artistSeconds'];
+        if (seconds is Map) {
+          seconds.forEach((key, value) {
+            if (key is String && value is num) {
+              _artistSeconds[key] = value.toInt();
+            }
+          });
+        }
+        final names = data['artistNames'];
+        if (names is Map) {
+          names.forEach((key, value) {
+            if (key is String && value is String) _artistNames[key] = value;
+          });
+        }
+        final covers = data['customCovers'];
+        if (covers is List) {
+          for (final value in covers) {
+            if (value is String && value.isNotEmpty) _customCovers.add(value);
+          }
+        }
       } catch (_) {
         // estado corrupto: seguimos con biblioteca vacia
       }
@@ -429,9 +554,30 @@ class LibraryStore extends ChangeNotifier {
 
   String animatedCoverPath(String id) => '${_root!.path}/covers/$id.webp';
 
+  /// Versión de la carátula local. Cambia cada vez que se reemplaza el archivo
+  /// para que las imágenes se redibujen aunque la ruta sea la misma.
+  int coverVersion(String id) => _coverVersions[id] ?? 0;
+
+  /// true cuando la carátula local la eligió el usuario (no es la miniatura
+  /// que se guardó automáticamente al descargar el vídeo).
+  bool hasCustomCover(String id) => _customCovers.contains(id);
+
   /// La portada se escribe en segundo plano: avisamos a la UI para que la
-  /// carátula aparezca sin reiniciar la app.
-  void notifyCoversChanged() => notifyListeners();
+  /// carátula aparezca sin reiniciar la app. [id] permite invalidar la caché
+  /// de imagen cuando se sustituye una portada que ya existía.
+  void notifyCoversChanged([String? id]) {
+    if (id != null && id.isNotEmpty) {
+      _coverVersions[id] = coverVersion(id) + 1;
+      // FileImage se guarda en caché por ruta; sin esto, copiar otra imagen
+      // sobre el mismo .jpg seguía mostrando la antigua.
+      final root = _root;
+      if (root != null) {
+        imageCache.evict(FileImage(File('${root.path}/covers/$id.jpg')));
+        imageCache.evict(FileImage(File('${root.path}/covers/$id.webp')));
+      }
+    }
+    notifyListeners();
+  }
 
   /// Descarga la miniatura original de YouTube en [dest]. Devuelve false si
   /// no hay red o la imagen no se pudo leer; nunca lanza.
@@ -483,7 +629,8 @@ class LibraryStore extends ChangeNotifier {
           await animated.delete();
         } catch (_) {}
       }
-      notifyCoversChanged();
+      _customCovers.add(target.id);
+      notifyCoversChanged(target.id);
       _scheduleSave();
       return true;
     } catch (_) {
@@ -506,12 +653,13 @@ class LibraryStore extends ChangeNotifier {
         } catch (_) {}
       }
     }
-    notifyCoversChanged();
+    _customCovers.remove(track.id);
+    notifyCoversChanged(track.id);
     if (track.id.isEmpty) return;
     try {
       await dir.create(recursive: true);
       final dest = File('${dir.path}/${track.id}.jpg');
-      if (await _writeThumbnail(track, dest)) notifyCoversChanged();
+      if (await _writeThumbnail(track, dest)) notifyCoversChanged(track.id);
     } catch (_) {}
     _scheduleSave();
   }
@@ -814,6 +962,9 @@ class LibraryStore extends ChangeNotifier {
       'matteMode': _matteMode,
       'audioRoute': _audioRoute,
       'lastNotifiedBuild': _lastNotifiedBuild,
+      'artistSeconds': _artistSeconds,
+      'artistNames': _artistNames,
+      'customCovers': _customCovers.toList(),
       'searches': _searches,
       'liked': _liked.map((t) => t.toJson()).toList(),
       'recents': _recents.map((t) => t.toJson()).toList(),

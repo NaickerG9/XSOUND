@@ -12,6 +12,7 @@ import '../widgets/mini_player.dart';
 import '../widgets/track_menu.dart';
 import '../widgets/track_tile.dart';
 import '../transitions.dart';
+import 'album_page.dart';
 
 /// Detalle de una playlist o álbum guardado.
 class CollectionScreen extends StatelessWidget {
@@ -20,6 +21,12 @@ class CollectionScreen extends StatelessWidget {
   final String collectionId;
 
   static Future<void> open(BuildContext context, String id) {
+    // Los álbumes guardados tienen su propia pantalla (portada grande, nombre
+    // y canciones debajo). Solo las listas siguen usando esta.
+    final collection = context.read<LibraryStore>().collectionById(id);
+    if (collection != null && collection.isAlbum) {
+      return AlbumPage.openCollection(context, collection);
+    }
     return Navigator.of(context)
         .push(XPage.route(page: CollectionScreen(collectionId: id)));
   }

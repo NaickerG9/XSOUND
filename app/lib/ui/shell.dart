@@ -101,7 +101,6 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       enabled: _tab == 0,
       child: RepaintBoundary(
         child: HomeScreen(
-          onGoSearch: _goSearch,
           onOpenLibrary: _openLibrary,
           onOpenDownloads: _openDownloads,
         ),

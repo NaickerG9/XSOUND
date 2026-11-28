@@ -45,6 +45,15 @@ class PlayerService extends ChangeNotifier {
     handler?.onPrevious = () => unawaited(previous());
     handler?.onStop = () => unawaited(pause());
 
+    // Tiempo de escucha real por artista. Diez segundos por tick: suficiente
+    // para las horas del Inicio sin reconstruir la interfaz a cada instante.
+    _listenTimer = Timer.periodic(const Duration(seconds: 10), (_) {
+      final track = current;
+      if (track != null && player.playing) {
+        library.addListeningTime(track, 10);
+      }
+    });
+
     _subs.add(
       player.playerStateStream.listen((state) {
         if (state.processingState == ProcessingState.completed) {
@@ -104,6 +113,7 @@ class PlayerService extends ChangeNotifier {
   String? errorMessage;
   bool _loading = false;
   Timer? _watchdog;
+  Timer? _listenTimer;
   String? _retriedTrackId;
 
   List<Track> get queue => List.unmodifiable(_queue);
@@ -1156,6 +1166,7 @@ class PlayerService extends ChangeNotifier {
   @override
   void dispose() {
     _watchdog?.cancel();
+    _listenTimer?.cancel();
     _fadeTimer?.cancel();
     _fadeSafety?.cancel();
     _crossfadeTimer?.cancel();

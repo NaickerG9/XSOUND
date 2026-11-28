@@ -16,17 +16,40 @@ import '../widgets/common.dart';
 import '../widgets/mini_player.dart';
 import '../widgets/track_tile.dart';
 import '../transitions.dart';
-import 'collection_screen.dart';
 
 /// Álbum de YouTube Music: se puede escuchar, guardar y descargar entero.
 class AlbumPage extends StatefulWidget {
-  const AlbumPage({super.key, required this.album});
+  const AlbumPage({super.key, required this.album, this.collection});
 
   final MusicAlbum album;
+
+  /// Álbum ya guardado en la biblioteca. Se abre sin red y con el diseño del
+  /// álbum, no con el de colección antiguo.
+  final MusicCollection? collection;
 
   static Future<void> open(BuildContext context, MusicAlbum album) {
     return Navigator.of(context)
         .push(XPage.route(page: AlbumPage(album: album)));
+  }
+
+  static Future<void> openCollection(
+    BuildContext context,
+    MusicCollection collection,
+  ) {
+    final album = MusicAlbum(
+      browseId: collection.id.startsWith('yt_')
+          ? collection.id.substring(3)
+          : collection.id,
+      name: collection.name,
+      artist: collection.artist,
+      coverUrl: collection.coverUrl,
+      tracks: collection.tracks,
+    );
+    return Navigator.of(context).push(
+      XPage.route(
+        page: AlbumPage(album: album, collection: collection),
+      ),
+    );
   }
 
   @override
@@ -45,6 +68,17 @@ class _AlbumPageState extends State<AlbumPage> {
   }
 
   Future<void> _load() async {
+    // Un álbum guardado ya tiene sus canciones y su carátula en el teléfono:
+    // no hace falta (ni conviene) volver a YouTube al abrirlo.
+    if (widget.collection != null && widget.collection!.tracks.isNotEmpty) {
+      if (!mounted) return;
+      setState(() {
+        _album = widget.album;
+        _loading = false;
+        _error = null;
+      });
+      return;
+    }
     final youtube = context.read<YouTubeService>();
     try {
       final full = await youtube.albumDetail(widget.album);
@@ -102,6 +136,12 @@ class _AlbumPageState extends State<AlbumPage> {
     final tracks = saved?.tracks.isNotEmpty == true
         ? saved!.tracks
         : _album.tracks;
+    // Las canciones pueden ser viejas y traer la miniatura de su vídeo. En un
+    // álbum manda siempre la carátula del disco (salvo una portada elegida a
+    // mano por el usuario, que gana en Artwork).
+    final coverUrl = _album.coverUrl.isNotEmpty
+        ? _album.coverUrl
+        : (saved?.coverUrl ?? '');
 
     return Scaffold(
       backgroundColor: XC.bg,
@@ -270,6 +310,7 @@ class _AlbumPageState extends State<AlbumPage> {
                             track: track,
                             queueContext: tracks,
                             contextLabel: 'Álbum · ${_album.name}',
+                            coverUrl: coverUrl,
                             showIndex: true,
                             index: i,
                             dense: !wide,
@@ -288,10 +329,9 @@ class _AlbumPageState extends State<AlbumPage> {
   }
 
   Future<void> _save() async {
-    final collection = _ensureSaved();
+    _ensureSaved();
     setState(() {});
     showToast(context, 'Guardado en tus álbumes');
-    await CollectionScreen.open(context, collection.id);
   }
 
   Future<void> _downloadAll() async {
@@ -519,11 +559,7 @@ class _Actions extends StatelessWidget {
                   : Icons.add_rounded,
               tooltip: saved != null ? 'En tu biblioteca' : 'Guardar álbum',
               active: saved != null,
-              onPressed: loading
-                  ? null
-                  : saved != null
-                  ? () => CollectionScreen.open(context, saved!.id)
-                  : onSave,
+              onPressed: loading || saved != null ? null : onSave,
             ),
           ],
         ),

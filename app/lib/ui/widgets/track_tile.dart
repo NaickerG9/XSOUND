@@ -26,6 +26,9 @@ class TrackTile extends StatefulWidget {
 
     /// Abre el perfil del artista (discografía) si se proporciona.
     this.onArtistTap,
+
+    /// Carátula del álbum al que pertenece la canción, si aplica.
+    this.coverUrl,
   });
 
   final Track track;
@@ -39,6 +42,7 @@ class TrackTile extends StatefulWidget {
   final VoidCallback? onTap;
   final VoidCallback? onMore;
   final VoidCallback? onArtistTap;
+  final String? coverUrl;
 
   @override
   State<TrackTile> createState() => _TrackTileState();
@@ -156,6 +160,7 @@ class _TrackTileState extends State<TrackTile> {
               onLongPress: _pickCover,
               child: _Cover(
                 track: widget.track,
+                coverUrl: widget.coverUrl,
                 size: widget.dense ? 40 : 48,
                 isCurrent: isCurrent,
                 showPlay: _hover,
@@ -263,6 +268,7 @@ class _Cover extends StatelessWidget {
     required this.isCurrent,
     required this.showPlay,
     required this.isPlaying,
+    this.coverUrl,
   });
 
   final Track track;
@@ -270,6 +276,7 @@ class _Cover extends StatelessWidget {
   final bool isCurrent;
   final bool showPlay;
   final bool isPlaying;
+  final String? coverUrl;
 
   @override
   Widget build(BuildContext context) {
@@ -279,7 +286,13 @@ class _Cover extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          Artwork(track: track, size: size, radius: 5),
+          Artwork(
+            track: track,
+            size: size,
+            radius: 5,
+            forcedUrl: coverUrl,
+            preferForced: coverUrl != null && coverUrl!.isNotEmpty,
+          ),
           if (showPlay)
             Container(
               decoration: BoxDecoration(

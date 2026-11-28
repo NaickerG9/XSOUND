@@ -17,6 +17,25 @@ Teléfono (Flutter + just_audio + youtube_explode)  -->  YouTube
 Dispositivo A  -- archivo .json -->  Dispositivo B   (sin red, sin cuenta)
 ```
 
+## Novedades de la 1.5.1
+
+- **Inicio hecho perfil, no reproductor**: desaparece la tarjeta de reproducción
+  y el buscador del Inicio. Ahora manda tu artista más escuchado: su foto, su
+  nombre, las horas que llevas escuchándolo y botones para reproducirlo o abrir
+  su perfil.
+- **Tiempo de escucha real**: el reproductor cuenta el tiempo por artista y se
+  guarda en el teléfono, sin cuentas ni nube.
+- **La carátula elegida se aplica de verdad**: se invalidaba por ruta y Flutter
+  seguía mostrando la imagen vieja. Ahora cada portada tiene versión y se
+  recarga al instante; la elegida por ti gana también dentro de los álbumes.
+- **Búsqueda más limpia**: primero salen las canciones del canal oficial, VEVO
+  o disquera verificada; los covers, karaokes y parodias quedan detrás.
+- **Álbumes guardados con diseño de álbum**: al abrirlos ya no sale la pantalla
+  de colección antigua. Se ven grandes la portada y el nombre, y debajo las
+  canciones con la carátula del disco.
+- **iOS sigue en su propia versión** (1.4.7 / 21). Estos cambios se probarán en
+  el IPA cuando se compile; la APK de Android va por separado.
+
 ## Novedades de la 1.5.0
 
 - **Inicio con más vida y menos noche**: la tarjeta principal se tiñe con el
