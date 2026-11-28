@@ -17,6 +17,30 @@ Teléfono (Flutter + just_audio + youtube_explode)  -->  YouTube
 Dispositivo A  -- archivo .json -->  Dispositivo B   (sin red, sin cuenta)
 ```
 
+## Novedades de la 1.5.3
+
+- **Álbum conectado con el resto de la app**: la portada ahora se difumina a
+  pantalla completa y se funde con el fondo ambiental, sin franjas ni rayas de
+  separación. El degradado termina transparente para que la lista parezca una
+  sola superficie.
+- **Panel único de controles**: reproducir, aleatorio, buscar, guardar, ordenar
+  y descargar están juntos en una tarjeta translúcida en vez de dos bloques
+  cortados.
+- **Logo unificado**: la X blanca sobre negro (badge de XSOUND) sustituye al
+  logo verde en Biblioteca, Inicio, Ajustes y el álbum. Nada de la «M» de
+  Spotify dentro de la app.
+- **Inicio a juego con la carátula**: el halo y los acentos se calculan con el
+  color real de la portada del artista; se acabó el verde fijo que chirriaba con
+  carátulas rojas, azules o moradas. El punto «BETA» conserva el verde.
+- **Recomendaciones más listas**: las reglas de búsqueda y radio viven en
+  `app/lib/services/track_ranking.dart`. Priorizan canales oficiales/VEVO,
+  bajan covers, karaokes y parodias, descartan clips de 30 s y mixes de una
+  hora, quitan duplicados y reparten las semillas entre artistas distintos para
+  que la radio suene a ti sin repetir al mismo artista. «Music» suelto ya no
+  cuenta como oficial.
+- **iOS sigue en su propia versión** (1.4.7 / 21). Estos cambios van solo en la
+  APK de Android.
+
 ## Novedades de la 1.5.2
 
 - **Perfil con foto real de Spotify**: el perfil del artista abre con su retrato

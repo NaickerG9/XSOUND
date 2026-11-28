@@ -59,14 +59,12 @@ class _HomeScreenState extends State<HomeScreen>
           left: 0,
           right: 0,
           height: 420,
-          child: RepaintBoundary(
-            child: _HomeGlow(trackId: top?.track.id ?? 'xsound-home'),
-          ),
+          child: RepaintBoundary(child: _HomeGlow(track: top?.track)),
         ),
         RefreshIndicator(
           onRefresh: () async {},
           color: Colors.black,
-          backgroundColor: XC.accent,
+          backgroundColor: Colors.white.withValues(alpha: 0.85),
           child: CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
@@ -100,7 +98,7 @@ class _HomeScreenState extends State<HomeScreen>
                           Icon(
                             Icons.cloud_off_rounded,
                             size: 18,
-                            color: XC.accent,
+                            color: Colors.white,
                           ),
                           const SizedBox(width: 10),
                           Expanded(
@@ -115,7 +113,7 @@ class _HomeScreenState extends State<HomeScreen>
                           TextButton(
                             onPressed: () => library.setOfflineMode(false),
                             style: TextButton.styleFrom(
-                              foregroundColor: XC.accent,
+                              foregroundColor: Colors.white,
                             ),
                             child: const Text('Conectar'),
                           ),
@@ -193,27 +191,75 @@ class _HomeScreenState extends State<HomeScreen>
   }
 }
 
+/// El Inicio no impone verde: toma el color de la portada del artista y lo
+/// suaviza para que combine con el fondo oscuro, sea rojo, azul o morado.
+Color _softTint(Color color) {
+  final hsl = HSLColor.fromColor(color);
+  return hsl
+      .withSaturation(hsl.saturation.clamp(0.20, 0.52))
+      .withLightness(0.49)
+      .toColor();
+}
+
+Future<Color> _homeTint(BuildContext context, Track? track) async {
+  if (track == null) return _softTint(Artwork.colorFor('xsound-home'));
+  final cached = CoverColor.cached(track.id);
+  if (cached != null) return _softTint(cached);
+  final library = context.read<LibraryStore>();
+  final local = library.coverFileOf(track.id);
+  final resolved = await CoverColor.resolve(
+    track.id,
+    url: track.thumbnail,
+    filePath: local?.path,
+  );
+  return _softTint(resolved ?? Artwork.colorFor(track.id));
+}
+
 /// Halo de color del artista que ilumina la parte alta de Inicio. Es un
 /// degradado estático: no cuesta frames como un blur.
-class _HomeGlow extends StatelessWidget {
-  const _HomeGlow({required this.trackId});
+class _HomeGlow extends StatefulWidget {
+  const _HomeGlow({required this.track});
 
-  final String trackId;
+  final Track? track;
+
+  @override
+  State<_HomeGlow> createState() => _HomeGlowState();
+}
+
+class _HomeGlowState extends State<_HomeGlow> {
+  Color _tint = _softTint(Artwork.colorFor('xsound-home'));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _resolve();
+  }
+
+  @override
+  void didUpdateWidget(covariant _HomeGlow oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.track?.id != widget.track?.id) _resolve();
+  }
+
+  Future<void> _resolve() async {
+    final color = await _homeTint(context, widget.track);
+    if (!mounted) return;
+    setState(() => _tint = color);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final base = CoverColor.cached(trackId) ?? Artwork.colorFor(trackId);
-    final hsl = HSLColor.fromColor(base);
-    final wash = hsl.withSaturation(0.58).withLightness(0.50).toColor();
     return IgnorePointer(
-      child: DecoratedBox(
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 700),
+        curve: Curves.easeOutCubic,
         decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
-              wash.withValues(alpha: 0.38),
-              wash.withValues(alpha: 0.12),
+              _tint.withValues(alpha: 0.30),
+              _tint.withValues(alpha: 0.10),
               Colors.transparent,
             ],
             stops: const [0, 0.44, 1],
@@ -250,7 +296,7 @@ class _Header extends StatelessWidget {
         children: [
           Row(
             children: [
-              const BrandMark(size: 24),
+              const BrandBadge(size: 32, radius: 9),
               const SizedBox(width: 9),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -330,6 +376,26 @@ class _TopArtistCard extends StatefulWidget {
 }
 
 class _TopArtistCardState extends State<_TopArtistCard> {
+  Color _tint = _softTint(Artwork.colorFor('xsound-home'));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _resolve();
+  }
+
+  @override
+  void didUpdateWidget(covariant _TopArtistCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.stat?.track.id != widget.stat?.track.id) _resolve();
+  }
+
+  Future<void> _resolve() async {
+    final color = await _homeTint(context, widget.stat?.track);
+    if (!mounted) return;
+    setState(() => _tint = color);
+  }
+
   Future<void> _pickCover(Track track) async {
     final result = await CoverPickerSheet.show(context, track);
     if (!mounted || result == null) return;
@@ -362,9 +428,13 @@ class _TopArtistCardState extends State<_TopArtistCard> {
               height: 66,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: XC.accent.withValues(alpha: 0.14),
+                color: Colors.white.withValues(alpha: 0.08),
               ),
-              child: Icon(Icons.audiotrack_rounded, color: XC.accent, size: 30),
+              child: Icon(
+                Icons.audiotrack_rounded,
+                color: Colors.white.withValues(alpha: 0.85),
+                size: 30,
+              ),
             ),
             const SizedBox(height: 14),
             const Text(
@@ -405,8 +475,8 @@ class _TopArtistCardState extends State<_TopArtistCard> {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            XC.accent.withValues(alpha: 0.24),
-            Colors.white.withValues(alpha: 0.055),
+            _tint.withValues(alpha: 0.24),
+            Colors.white.withValues(alpha: 0.045),
           ],
         ),
         border: Border.all(color: Colors.white.withValues(alpha: 0.11)),
@@ -416,7 +486,7 @@ class _TopArtistCardState extends State<_TopArtistCard> {
         children: [
           Row(
             children: [
-              Icon(Icons.trending_up_rounded, size: 14, color: XC.accent),
+              Icon(Icons.trending_up_rounded, size: 14, color: _tint),
               const SizedBox(width: 6),
               Text(
                 'TU ARTISTA MÁS ESCUCHADO',
@@ -509,7 +579,7 @@ class _TopArtistCardState extends State<_TopArtistCard> {
                           Icon(
                             Icons.verified_rounded,
                             size: 15,
-                            color: XC.accent,
+                            color: Colors.white.withValues(alpha: 0.85),
                           ),
                         ],
                       ],
@@ -544,7 +614,7 @@ class _TopArtistCardState extends State<_TopArtistCard> {
                   : (stat.seconds / totalSeconds).clamp(0.0, 1.0),
               minHeight: 5,
               backgroundColor: Colors.white.withValues(alpha: 0.09),
-              valueColor: AlwaysStoppedAnimation(XC.accent),
+              valueColor: AlwaysStoppedAnimation(_tint),
             ),
           ),
           const SizedBox(height: 18),
@@ -558,8 +628,8 @@ class _TopArtistCardState extends State<_TopArtistCard> {
                         contextLabel: 'Artista · ${stat.name}',
                       ),
                 style: FilledButton.styleFrom(
-                  backgroundColor: XC.accent,
-                  foregroundColor: Colors.black,
+                  backgroundColor: _tint,
+                  foregroundColor: Colors.white,
                   minimumSize: const Size(0, 42),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
@@ -690,12 +760,20 @@ class _CollectionCardState extends State<_CollectionCard> {
     final collection = widget.collection;
     final radius = BorderRadius.circular(collection.isAlbum ? 8 : 10);
 
+    final fallbackTint = _softTint(
+      Artwork.colorFor(
+        collection.tracks.isEmpty ? collection.id : collection.tracks.first.id,
+      ),
+    );
     Widget fallback() => Container(
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF3D2B7A), XC.accent],
+          colors: [
+            fallbackTint.withValues(alpha: 0.32),
+            const Color(0xFF101013),
+          ],
         ),
         borderRadius: radius,
       ),

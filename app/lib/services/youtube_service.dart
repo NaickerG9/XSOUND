@@ -7,6 +7,7 @@ import 'package:youtube_explode_dart/youtube_explode_dart.dart';
 import '../core/artists.dart';
 import '../models/album.dart';
 import '../models/track.dart';
+import 'track_ranking.dart';
 import 'vision_client.dart';
 
 class YouTubeException implements Exception {
@@ -152,100 +153,10 @@ class YouTubeService {
     }
   }
 
-  /// Quita duplicados y pone delante la versión del canal oficial o de la
-  /// disquera. Las subidas piratas (covers, karaokes, parodias, canales
-  /// reupload) van después, aunque coincidan mejor con el texto buscado.
-  /// Es trabajo ligero (decenas de resultados), se hace antes de cachear.
-  List<Track> _rankResults(String query, List<Track> tracks) {
-    final q = _normalize(query);
-    // clave -> mejor candidato encontrado. Así el duplicado oficial gana al
-    // pirata que viniera primero en la respuesta de YouTube.
-    final best = <String, (Track track, bool official, int score, int index)>{};
-    for (var i = 0; i < tracks.length; i++) {
-      final track = tracks[i];
-      final title = _normalize(track.title);
-      final artist = _normalize(track.cleanArtist);
-      final key = '$title|$artist';
-      var score = 0;
-      if (title == q || artist == q) score += 8;
-      if (title.contains(q)) score += 4;
-      if (artist.contains(q)) score += 3;
-      for (final token in q.split(' ')) {
-        if (token.length < 2) continue;
-        if (title.contains(token)) score++;
-        if (artist.contains(token)) score++;
-      }
-      final official = track.isVerified || _officialChannel(track.artist);
-      final piracy = _piracyPenalty(track.title, track.artist);
-      score += official ? 14 : 0;
-      score -= piracy;
-      final previous = best[key];
-      if (previous == null ||
-          (official && !previous.$2) ||
-          (official == previous.$2 && score > previous.$3)) {
-        best[key] = (track, official, score, i);
-      }
-    }
-    final scored = best.values.toList();
-    scored.sort((a, b) {
-      final byOfficial = (b.$2 ? 1 : 0).compareTo(a.$2 ? 1 : 0);
-      if (byOfficial != 0) return byOfficial;
-      final byScore = b.$3.compareTo(a.$3);
-      return byScore != 0 ? byScore : a.$4.compareTo(b.$4);
-    });
-    return scored.map((e) => e.$1).toList();
-  }
-
-  /// Canales de artista, VEVO o sello discográfico. YouTube no siempre manda
-  /// la insignia de verificado, así que también miramos el nombre del canal.
-  static bool _officialChannel(String raw) {
-    final channel = _normalize(raw);
-    if (KnownArtists.isVerified(raw)) return true;
-    for (final mark in const [
-      'topic',
-      'vevo',
-      'records',
-      'recordings',
-      'oficial',
-      'official',
-      'discos',
-      'sello',
-      'label',
-      'entertainment',
-      'music',
-    ]) {
-      if (channel.contains(mark)) return true;
-    }
-    return false;
-  }
-
-  /// Subidas no oficiales típicas: versiones cantadas por otros, karaokes,
-  /// parodias y tributos. Se penalizan, no se eliminan (el usuario puede
-  /// quererlas), pero siempre quedan detrás del canal oficial.
-  static int _piracyPenalty(String title, String rawAuthor) {
-    final text = '${_normalize(title)} ${_normalize(rawAuthor)}';
-    var penalty = 0;
-    for (final word in const [
-      'cover',
-      'karaoke',
-      'parodia',
-      'parody',
-      'tributo',
-      'tribute',
-      'homenaje',
-      'version piano',
-      'reupload',
-    ]) {
-      if (text.contains(word)) penalty += 10;
-    }
-    return penalty;
-  }
-
-  static String _normalize(String value) => value
-      .toLowerCase()
-      .replaceAll(RegExp(r'[^a-z0-9áéíóúñü ]'), ' ')
-      .replaceAll(RegExp(r'\s+'), ' ')
-      .trim();
+  /// Delega en las reglas puras de [TrackRanking]: oficiales primero, mejor
+  /// coincidencia después y pirateadas al final. Se aplica antes de cachear.
+  List<Track> _rankResults(String query, List<Track> tracks) =>
+      TrackRanking.rankSearch(query, tracks);
 
   final Map<String, ({int at, List<MusicAlbum> albums})> _albumSearchCache = {};
   final Map<String, MusicAlbum> _albumCache = {};
@@ -345,6 +256,15 @@ class YouTubeService {
         } catch (_) {}
       }
       if (pool.isEmpty) return const [];
+      // Los relacionados de YouTube no vienen ordenados por parecido: los
+      // clasificamos con las mismas reglas que la búsqueda para que la radio
+      // no empiece por un karaoke o por un vídeo de 40 segundos.
+      pool.sort(
+        (a, b) => TrackRanking.affinity(
+          track,
+          b,
+        ).compareTo(TrackRanking.affinity(track, a)),
+      );
       _radioCache[track.id] = (
         at: DateTime.now().millisecondsSinceEpoch,
         tracks: pool,
@@ -372,14 +292,11 @@ class YouTubeService {
     int limit = 20,
   }) async {
     if (seeds.isEmpty) return const [];
-    final picked = <Track>[];
-    final seedIds = <String>{};
-    for (final seed in seeds) {
-      if (seed.id.isEmpty || !seedIds.add(seed.id)) continue;
-      picked.add(seed);
-      if (picked.length >= 3) break;
-    }
+    // Tres gustos distintos: recientes, me gusta y descargas suelen repetir
+    // artista, y eso mataba la variedad de la mezcla.
+    final picked = TrackRanking.pickSeeds(seeds, 3);
     if (picked.isEmpty) return const [];
+    final seedIds = picked.map((t) => t.id).toSet();
 
     final seen = <String>{...exclude, ...seedIds};
     final pools = await Future.wait(
@@ -393,17 +310,29 @@ class YouTubeService {
     );
 
     final out = <Track>[];
+    final byArtist = <String, int>{};
+    bool accept(Track track) {
+      if (TrackRanking.piracyPenalty(track.title, track.artist) >= 12) {
+        return false;
+      }
+      final artist = TrackRanking.normalize(track.cleanArtist);
+      if (artist.isNotEmpty && (byArtist[artist] ?? 0) >= 2) return false;
+      if (!seen.add(track.id)) return false;
+      if (artist.isNotEmpty) byArtist[artist] = (byArtist[artist] ?? 0) + 1;
+      out.add(track);
+      return true;
+    }
+
     // Mezcla en ronda: una de cada semilla, para no encadenar diez canciones
     // del mismo artista antes de pasar a la siguiente.
     var added = true;
     var round = 0;
     while (added && out.length < limit) {
       added = false;
-      for (final pool in pools) {
+      for (var s = 0; s < pools.length; s++) {
+        final pool = pools[s];
         if (round >= pool.length) continue;
-        final track = pool[round];
-        if (seen.add(track.id)) {
-          out.add(track);
+        if (accept(pool[round])) {
           added = true;
           if (out.length >= limit) break;
         }
@@ -422,9 +351,7 @@ class YouTubeService {
           final more = await search('$artist mix', limit: 14);
           for (final track in more) {
             if (track.duration < 90 || track.duration > 900) continue;
-            if (!seen.add(track.id)) continue;
-            out.add(track);
-            if (out.length >= limit) break;
+            if (accept(track) && out.length >= limit) break;
           }
         } catch (_) {}
       }

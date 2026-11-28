@@ -1,9 +1,9 @@
 {
-  "version": "1.5.2",
-  "build": 23,
-  "notes": "Perfil con foto real del artista (Spotify) y diseño de álbum/perfil estilo maqueta, con el logo de XSOUND. La tarjeta del Inicio usa el retrato y mantiene la portada elegida sin conexión; seguimiento de artista, radio y discografía.",
+  "version": "1.5.3",
+  "build": 24,
+  "notes": "Álbum unificado con blur y degradado sin franjas, panel único de controles, logo X blanca sobre negro, Inicio con colores según la carátula y recomendaciones que prefieren canales oficiales y reparten artistas.",
   "url": "https://prismatic-madeleine-bcb25b.netlify.app/#descargar",
   "apk": "app.apk",
-  "sha256": "82dd6ccb833de95696810744f5c26e6a32fdae4b9b8ccce0d2db2124d48076aa",
-  "size": 60672519
+  "sha256": "931bae0588ba5b41993f3d8bf98d314646e1d73a767b1abac9f7284256de82d8",
+  "size": 60688903
 }

@@ -146,7 +146,7 @@ class _LibraryScreenState extends State<LibraryScreen>
             ),
             child: Row(
               children: [
-                const BrandMark(size: 26, showText: false),
+                const BrandBadge(size: 38, radius: 11),
                 const SizedBox(width: 12),
                 Text(
                   'Tu biblioteca',
