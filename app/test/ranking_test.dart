@@ -28,6 +28,17 @@ void main() {
       expect(ranked.last.id, 'pirate');
     });
 
+    test('reconoce el canal original de la canción', () {
+      expect(
+        TrackRanking.isOfficialTrack(song('a', 'Mia', 'Bad Bunny VEVO')),
+        isTrue,
+      );
+      expect(
+        TrackRanking.isOfficialTrack(song('b', 'Mia cover', 'Random Music')),
+        isFalse,
+      );
+    });
+
     test('un canal que solo dice Music no se cuenta como oficial', () {
       final ranked = TrackRanking.rankSearch('Bichote', [
         song('pirate', 'Bichote cover', 'Random Music'),

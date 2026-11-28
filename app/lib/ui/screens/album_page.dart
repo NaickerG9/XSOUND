@@ -236,45 +236,47 @@ class _AlbumPageState extends State<AlbumPage> {
           Positioned.fill(
             child: CustomScrollView(
               slivers: [
-                SliverAppBar(
-                  pinned: false,
-                  floating: true,
-                  expandedHeight: wide ? 470 : 410,
-                  backgroundColor: Colors.transparent,
-                  surfaceTintColor: Colors.transparent,
-                  elevation: 0,
-                  scrolledUnderElevation: 0,
-                  leadingWidth: 64,
-                  leading: Padding(
-                    padding: const EdgeInsets.only(left: 12),
-                    child: Center(
-                      child: Container(
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: Colors.black.withValues(alpha: 0.38),
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.16),
+                // La portada viaja con el scroll como un bloque normal: sin
+                // appbar flotante ni paralaje, las canciones no pueden subir
+                // encima de la carátula al desplazarse.
+                SliverToBoxAdapter(
+                  child: SizedBox(
+                    height: wide ? 470 : 410,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        _AlbumHero(album: _album, coverUrl: coverUrl),
+                        Positioned(
+                          top: MediaQuery.paddingOf(context).top + 8,
+                          left: 12,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: Colors.black.withValues(alpha: 0.38),
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.16),
+                              ),
+                            ),
+                            child: IconButton(
+                              icon: const Icon(
+                                Icons.arrow_back_rounded,
+                                size: 21,
+                              ),
+                              color: Colors.white,
+                              tooltip: 'Volver',
+                              onPressed: () => Navigator.of(context).maybePop(),
+                            ),
                           ),
                         ),
-                        child: IconButton(
-                          icon: const Icon(Icons.arrow_back_rounded, size: 21),
-                          color: Colors.white,
-                          tooltip: 'Volver',
-                          onPressed: () => Navigator.of(context).maybePop(),
-                        ),
-                      ),
+                      ],
                     ),
-                  ),
-                  flexibleSpace: FlexibleSpaceBar(
-                    collapseMode: CollapseMode.parallax,
-                    background: _AlbumHero(album: _album, coverUrl: coverUrl),
                   ),
                 ),
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: EdgeInsets.fromLTRB(
                       wide ? 38 : 18,
-                      4,
+                      10,
                       wide ? 38 : 18,
                       0,
                     ),
@@ -453,7 +455,6 @@ class _AlbumPageState extends State<AlbumPage> {
                             animatedCovers: true,
                             showIndex: true,
                             index: i,
-                            dense: !wide,
                           ),
                         );
                       },

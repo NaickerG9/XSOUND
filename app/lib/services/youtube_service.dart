@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dio/dio.dart';
 import 'package:youtube_explode_dart/youtube_explode_dart.dart';
 
@@ -22,6 +23,10 @@ class YouTubeException implements Exception {
 class YouTubeService {
   final YoutubeExplode _yt = YoutubeExplode();
   final VisionClient _vision = VisionClient();
+  final Connectivity _connectivity = Connectivity();
+
+  /// Lo pone el arranque de la app con la preferencia de LibraryStore.
+  bool Function()? dataSaverEnabled;
   final Dio _dio = Dio(
     BaseOptions(
       connectTimeout: const Duration(seconds: 10),
@@ -47,8 +52,10 @@ class YouTubeService {
   /// Las URLs de YouTube caducan. Si AVFoundation las rechaza, descartamos la
   /// guardada y resolvemos una nueva antes de mostrar un error al usuario.
   void invalidateStream(String videoId) {
-    _streamCache.remove(videoId);
-    _streamTime.remove(videoId);
+    for (final key in [_streamKey(videoId, false), _streamKey(videoId, true)]) {
+      _streamCache.remove(key);
+      _streamTime.remove(key);
+    }
   }
 
   /// Comprueba que haya internet (y que YouTube responda).
@@ -115,7 +122,9 @@ class YouTubeService {
     Object? error;
     try {
       final items = await _vision.search(q, limit: limit);
-      final tracks = _rankResults(q, items.map(_fromSearch).toList());
+      var raw = items.map(_fromSearch).toList();
+      raw = await _withOriginalChannel(q, raw, limit);
+      final tracks = _rankResults(q, raw);
       _latencyMs = sw.elapsedMilliseconds;
       _online = true;
       _searchCache[key] = tracks;
@@ -128,23 +137,26 @@ class YouTubeService {
     // Respaldo: la libreria clasica, por si YouTube cambia algo.
     try {
       final results = await _yt.search.search(q);
-      final tracks = <Track>[];
+      var tracks = <Track>[];
       for (final video in results.take(limit)) {
         if (video.isLive) continue;
         tracks.add(_toTrack(video));
       }
+      tracks = await _withOriginalChannel(
+        q,
+        tracks,
+        limit,
+        classicFallback: true,
+      );
       final ranked = _rankResults(q, tracks);
-      tracks
-        ..clear()
-        ..addAll(ranked);
-      if (tracks.isEmpty) {
+      if (ranked.isEmpty) {
         throw YouTubeException('No encontramos canciones para esa búsqueda.');
       }
       _latencyMs = sw.elapsedMilliseconds;
       _online = true;
-      _searchCache[key] = tracks;
+      _searchCache[key] = ranked;
       _searchTime[key] = DateTime.now().millisecondsSinceEpoch;
-      return tracks;
+      return ranked;
     } catch (_) {
       _online = false;
       throw YouTubeException(
@@ -153,10 +165,47 @@ class YouTubeService {
     }
   }
 
-  /// Delega en las reglas puras de [TrackRanking]: oficiales primero, mejor
-  /// coincidencia después y pirateadas al final. Se aplica antes de cachear.
-  List<Track> _rankResults(String query, List<Track> tracks) =>
-      TrackRanking.rankSearch(query, tracks);
+  /// Si la primera tanda no trae nada del canal original, repite la búsqueda
+  /// pidiendo explícitamente "topic". Solo entonces se muestran subidas de
+  /// otros canales: primero el artista, después cualquiera.
+  Future<List<Track>> _withOriginalChannel(
+    String query,
+    List<Track> found,
+    int limit, {
+    bool classicFallback = false,
+  }) async {
+    if (found.any(TrackRanking.isOfficialTrack)) return found;
+    final lower = query.toLowerCase();
+    if (lower.contains('topic') || lower.contains('vevo')) return found;
+    try {
+      final extra = classicFallback
+          ? await _yt.search
+                .search('$query topic')
+                .then(
+                  (results) => results
+                      .take(limit)
+                      .where((v) => !v.isLive)
+                      .map(_toTrack)
+                      .toList(),
+                )
+          : (await _vision.search(
+              '$query topic',
+              limit: limit,
+            )).map(_fromSearch).toList();
+      final seen = <String>{};
+      return [...found, ...extra].where((t) => seen.add(t.id)).toList();
+    } catch (_) {
+      return found;
+    }
+  }
+
+  /// Delegamos en las reglas puras de [TrackRanking]. Si hay resultados del
+  /// canal original, solo se muestran esos; los demás quedan como respaldo.
+  List<Track> _rankResults(String query, List<Track> tracks) {
+    final ranked = TrackRanking.rankSearch(query, tracks);
+    final official = ranked.where(TrackRanking.isOfficialTrack).toList();
+    return official.isNotEmpty ? official : ranked;
+  }
 
   final Map<String, ({int at, List<MusicAlbum> albums})> _albumSearchCache = {};
   final Map<String, MusicAlbum> _albumCache = {};
@@ -389,10 +438,27 @@ class YouTubeService {
     }
   }
 
+  /// Ahorro de datos: solo baja la calidad con datos móviles y si el usuario
+  /// lo activó. Las descargas llaman con [forDownload] para no tocar su audio.
+  Future<bool> _lowBitrate({required bool forDownload}) async {
+    if (forDownload || dataSaverEnabled?.call() != true) return false;
+    try {
+      final results = await _connectivity.checkConnectivity();
+      return results.contains(ConnectivityResult.mobile);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  String _streamKey(String videoId, bool low) =>
+      '$videoId|${low ? 'low' : 'hi'}';
+
   /// URL de audio lista para reproducir (preferimos m4a/AAC).
-  Future<Uri> streamUri(String videoId) async {
-    final cachedAt = _streamTime[videoId];
-    final cached = _streamCache[videoId];
+  Future<Uri> streamUri(String videoId, {bool forDownload = false}) async {
+    final low = await _lowBitrate(forDownload: forDownload);
+    final key = _streamKey(videoId, low);
+    final cachedAt = _streamTime[key];
+    final cached = _streamCache[key];
     if (cached != null &&
         cachedAt != null &&
         DateTime.now().millisecondsSinceEpoch - cachedAt <
@@ -405,9 +471,9 @@ class YouTubeService {
 
     // Camino principal: cliente VISIONOS (URLs completas, sin límite de 1 MB).
     try {
-      final uri = await _vision.audioUri(videoId);
-      _streamCache[videoId] = uri;
-      _streamTime[videoId] = DateTime.now().millisecondsSinceEpoch;
+      final uri = await _vision.audioUri(videoId, lowBitrate: low);
+      _streamCache[key] = uri;
+      _streamTime[key] = DateTime.now().millisecondsSinceEpoch;
       _latencyMs = sw.elapsedMilliseconds;
       _online = true;
       return uri;
@@ -428,9 +494,15 @@ class YouTubeService {
       final mp4 = audios
           .where((s) => s.container == StreamContainer.mp4)
           .toList();
-      final best = mp4.isNotEmpty ? mp4.first : audios.first;
-      _streamCache[videoId] = best.url;
-      _streamTime[videoId] = DateTime.now().millisecondsSinceEpoch;
+      final pool = mp4.isNotEmpty ? mp4 : audios;
+      final modest = pool
+          .where((s) => s.bitrate.bitsPerSecond <= 96000)
+          .toList();
+      final best = low
+          ? (modest.isNotEmpty ? modest.first : pool.last)
+          : pool.first;
+      _streamCache[key] = best.url;
+      _streamTime[key] = DateTime.now().millisecondsSinceEpoch;
       _latencyMs = sw.elapsedMilliseconds;
       _online = true;
       return best.url;
@@ -445,7 +517,8 @@ class YouTubeService {
     }
   }
 
-  Future<Uri> audioUri(String videoId) => streamUri(videoId);
+  /// Las descargas siempre usan la mejor calidad, aunque esté el ahorro activo.
+  Future<Uri> audioUri(String videoId) => streamUri(videoId, forDownload: true);
 
   Future<void> downloadCover(
     String videoId,

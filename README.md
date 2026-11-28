@@ -17,6 +17,22 @@ Teléfono (Flutter + just_audio + youtube_explode)  -->  YouTube
 Dispositivo A  -- archivo .json -->  Dispositivo B   (sin red, sin cuenta)
 ```
 
+## Novedades de la 1.5.8
+
+- **Álbum estable y limpio**: la carátula ya no se comporta como un appbar
+  flotante: baja con el scroll sin paralaje y las canciones no suben encima de
+  ella. Sin línea divisora, con la duración junto a «TU BIBLIOTECA».
+- **Canciones más grandes**: las filas del álbum tienen portada de 52 px,
+  título de 15,5 y más aire, para que se lean de un vistazo.
+- **Reordenar playlist**: deja presionada una canción de una lista y aparece
+  «Cambiar orden» para subirla, bajarla o mandarla al inicio o al final.
+- **Búsqueda del canal original**: primero busca en VEVO/sello/canal oficial;
+  si no hay nada oficial, entonces sí muestra otros canales.
+- **Ahorro de datos**: nuevo interruptor en Ajustes. Con datos móviles baja la
+  calidad del streaming al máximo que no pasa de 96 kbps; en Wi-Fi y en las
+  descargas la calidad no cambia.
+- **iOS sigue en su propia versión** (1.4.7 / 21). Solo cambia la APK de Android.
+
 ## Novedades de la 1.5.7
 
 - **Álbum sin raya y con duración**: la portada nítida se apaga poco a poco y el

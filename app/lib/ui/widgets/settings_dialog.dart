@@ -196,6 +196,12 @@ class _SettingsDialogState extends State<SettingsDialog> {
                         onChanged: library.setAutoDownload,
                       ),
                       _SettingSwitch(
+                        title: 'Ahorro de datos',
+                        subtitle: 'Con datos móviles usa audio de menor calidad. En Wi-Fi y en descargas no cambia nada.',
+                        value: library.dataSaver,
+                        onChanged: library.setDataSaver,
+                      ),
+                      _SettingSwitch(
                         title: 'Radio automática',
                         subtitle: 'Al acabar una canción sigue con música parecida a tus gustos.',
                         value: library.autoplayRadio,

@@ -83,6 +83,9 @@ Future<void> main() async {
   } catch (e, st) {
     debugPrint('No se pudo abrir la biblioteca local: $e\n$st');
   }
+  // El ahorro de datos se aplica solo al streaming; DownloadManager fuerza la
+  // mejor calidad para que las canciones guardadas no pierdan audio.
+  youtube.dataSaverEnabled = () => library.dataSaver;
 
   final portraits = ArtistPortraitService(library: library);
   await portraits.init();

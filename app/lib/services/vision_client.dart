@@ -106,13 +106,13 @@ class VisionClient {
 
   /// Devuelve la URL del mejor audio (m4a/AAC si existe, si no el de más
   /// calidad) lista para reproducir o descargar tal cual.
-  Future<Uri> audioUri(String videoId) async {
+  Future<Uri> audioUri(String videoId, {bool lowBitrate = false}) async {
     Object? lastError;
     for (var attempt = 0; attempt < 2; attempt++) {
       try {
         final visitor = await _visitorData(force: attempt > 0);
         final json = await _player(videoId, visitor);
-        final format = _bestAudio(json);
+        final format = _bestAudio(json, lowBitrate: lowBitrate);
         final url = Uri.tryParse(format['url'] as String? ?? '');
         if (url == null || !url.hasScheme) {
           throw _VisionError('YouTube no devolvió una URL de audio.');
@@ -543,7 +543,10 @@ class VisionClient {
     return json;
   }
 
-  Map<String, dynamic> _bestAudio(Map<String, dynamic> json) {
+  Map<String, dynamic> _bestAudio(
+    Map<String, dynamic> json, {
+    bool lowBitrate = false,
+  }) {
     final streaming = json['streamingData'] as Map<String, dynamic>?;
     final formats = (streaming?['adaptiveFormats'] as List?) ?? const [];
     final audios = formats.whereType<Map<String, dynamic>>().where((f) {
@@ -561,7 +564,15 @@ class VisionClient {
       if (aMp4 != bMp4) return bMp4 - aMp4;
       return _int(b['bitrate']).compareTo(_int(a['bitrate']));
     });
-    return audios.first;
+    if (!lowBitrate) return audios.first;
+
+    // Ahorro de datos: el mejor audio que no pase de ~96 kbps. Si YouTube
+    // solo ofrece calidades altas, nos quedamos con la más baja disponible.
+    final m4a = audios.where((f) => '${f['mimeType']}'.startsWith('audio/mp4'));
+    final pool = m4a.isNotEmpty ? m4a.toList() : audios;
+    final modest = pool.where((f) => _int(f['bitrate']) <= 96000).toList();
+    if (modest.isNotEmpty) return modest.first;
+    return pool.last;
   }
 
   Future<Map<String, dynamic>> _call(

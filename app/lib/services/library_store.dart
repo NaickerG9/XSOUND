@@ -64,6 +64,7 @@ class LibraryStore extends ChangeNotifier {
 
   bool _ready = false;
   bool _autoDownloadOnLike = true;
+  bool _dataSaver = false;
   bool _offlineMode = false;
   bool _offlineAuto = false;
   bool _crossfade = false;
@@ -80,6 +81,7 @@ class LibraryStore extends ChangeNotifier {
 
   bool get ready => _ready;
   bool get autoDownloadOnLike => _autoDownloadOnLike;
+  bool get dataSaver => _dataSaver;
   bool get offlineMode => _offlineMode;
 
   /// El modo sin conexión lo activó la propia app al arrancar sin red (no el
@@ -265,6 +267,7 @@ class LibraryStore extends ChangeNotifier {
           await _stateFile!.readAsString(),
         ) as Map<String, dynamic>;
         _autoDownloadOnLike = data['autoDownloadOnLike'] as bool? ?? true;
+        _dataSaver = data['dataSaver'] as bool? ?? false;
         _offlineMode = data['offlineMode'] as bool? ?? false;
         _offlineAuto = data['offlineAuto'] as bool? ?? false;
         _crossfade = data['crossfade'] as bool? ?? false;
@@ -386,6 +389,14 @@ class LibraryStore extends ChangeNotifier {
   // ------------------------------------------------------------- ajustes
   void setAutoDownload(bool value) {
     _autoDownloadOnLike = value;
+    _scheduleSave();
+    notifyListeners();
+  }
+
+  /// Ahorro de datos: solo afecta al audio que se reproduce en streaming.
+  /// Las canciones ya descargadas se siguen escuchando a su calidad completa.
+  void setDataSaver(bool value) {
+    _dataSaver = value;
     _scheduleSave();
     notifyListeners();
   }
@@ -846,6 +857,26 @@ class LibraryStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Mueve una canción dentro de una playlist. Devuelve false si no se pudo
+  /// (lista o canción inexistente, o ya estaba en el extremo).
+  bool moveTrackInCollection(
+    String collectionId,
+    String trackId,
+    int newIndex,
+  ) {
+    final c = collectionById(collectionId);
+    if (c == null) return false;
+    final from = c.tracks.indexWhere((t) => t.id == trackId);
+    if (from < 0) return false;
+    final to = newIndex.clamp(0, c.tracks.length - 1);
+    if (to == from) return false;
+    final track = c.tracks.removeAt(from);
+    c.tracks.insert(to, track);
+    _saveCollections();
+    notifyListeners();
+    return true;
+  }
+
   // ------------------------------------------------------------- respaldo
   /// Paquete portable con la biblioteca del usuario: sin cuentas ni nube.
   Map<String, dynamic> exportBackup() => {
@@ -969,6 +1000,7 @@ class LibraryStore extends ChangeNotifier {
     if (file == null) return;
     final data = {
       'autoDownloadOnLike': _autoDownloadOnLike,
+      'dataSaver': _dataSaver,
       'offlineMode': _offlineMode,
       'offlineAuto': _offlineAuto,
       'crossfade': _crossfade,

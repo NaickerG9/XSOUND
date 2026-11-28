@@ -98,6 +98,10 @@ class TrackRanking {
     return picked;
   }
 
+  /// Canal original, VEVO o sello verificado.
+  static bool isOfficialTrack(Track track) =>
+      track.isVerified || isOfficialChannel(track.artist);
+
   /// Canales de artista, VEVO o sello. "Music" suelto ya no cuenta: muchos
   /// canales de covers y karaokes lo usan y antes colaban como oficiales.
   static bool isOfficialChannel(String raw) {

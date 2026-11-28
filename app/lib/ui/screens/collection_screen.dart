@@ -10,6 +10,7 @@ import '../widgets/ambient.dart';
 import '../widgets/common.dart';
 import '../widgets/mini_player.dart';
 import '../widgets/playlist_share_sheet.dart';
+import '../widgets/reorder_sheet.dart';
 import '../widgets/track_menu.dart';
 import '../widgets/track_tile.dart';
 import '../transitions.dart';
@@ -274,6 +275,11 @@ class CollectionScreen extends StatelessWidget {
                               queue: tracks,
                               contextLabel: collection.name,
                               collectionId: collection.id,
+                            ),
+                            onLongPress: () => showReorderSheet(
+                              context,
+                              collectionId: collection.id,
+                              trackId: track.id,
                             ),
                           ),
                         );

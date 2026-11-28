@@ -23,6 +23,7 @@ class TrackTile extends StatefulWidget {
     this.trailing,
     this.onTap,
     this.onMore,
+    this.onLongPress,
 
     /// Abre el perfil del artista (discografía) si se proporciona.
     this.onArtistTap,
@@ -44,6 +45,7 @@ class TrackTile extends StatefulWidget {
   final Widget? trailing;
   final VoidCallback? onTap;
   final VoidCallback? onMore;
+  final VoidCallback? onLongPress;
   final VoidCallback? onArtistTap;
   final String? coverUrl;
   final bool animatedCovers;
@@ -137,7 +139,7 @@ class _TrackTileState extends State<TrackTile> {
       ),
       padding: EdgeInsets.symmetric(
         horizontal: widget.dense ? 8 : 12,
-        vertical: widget.dense ? 6 : 9,
+        vertical: widget.dense ? 6 : 11,
       ),
       child: Row(
         children: [
@@ -166,7 +168,7 @@ class _TrackTileState extends State<TrackTile> {
                 track: widget.track,
                 coverUrl: widget.coverUrl,
                 animated: widget.animatedCovers,
-                size: widget.dense ? 40 : 48,
+                size: widget.dense ? 40 : 52,
                 isCurrent: isCurrent,
                 showPlay: _hover,
                 isPlaying: isPlaying,
@@ -186,7 +188,7 @@ class _TrackTileState extends State<TrackTile> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: widget.dense ? 13.5 : 14.5,
+                          fontSize: widget.dense ? 13.5 : 15.5,
                           fontWeight: FontWeight.w700,
                           letterSpacing: -0.1,
                           color: isCurrent ? XC.accent : XC.text,
@@ -208,8 +210,8 @@ class _TrackTileState extends State<TrackTile> {
                           widget.track.cleanArtist,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 12.5,
+                          style: TextStyle(
+                            fontSize: widget.dense ? 12.5 : 13,
                             fontWeight: FontWeight.w500,
                             color: XC.textDim,
                           ),
@@ -260,6 +262,7 @@ class _TrackTileState extends State<TrackTile> {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: _play,
+        onLongPress: widget.onLongPress,
         child: content,
       ),
     );
