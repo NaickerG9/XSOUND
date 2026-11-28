@@ -17,6 +17,18 @@ Teléfono (Flutter + just_audio + youtube_explode)  -->  YouTube
 Dispositivo A  -- archivo .json -->  Dispositivo B   (sin red, sin cuenta)
 ```
 
+## Novedades de la 1.5.9
+
+- **Álbum de vuelta al concepto original**: se quitó la portada gigante, los
+  degradados y el blur locales que causaban la raya y el descuadre. Vuelve la
+  carátula pequeña a la izquierda, el nombre y el artista a la derecha, sobre
+  el fondo ambiental de siempre. La cabecera baja entera al scrollear: las
+  canciones no se meten encima.
+- **Duración conservada**: junto al artista, sin contador en la cabecera.
+- **Lo demás se mantiene**: filas grandes, reordenar playlist con pulsación
+  larga, búsqueda del canal original y ahorro de datos solo con datos móviles.
+- **iOS sigue en su propia versión** (1.4.7 / 21). Solo cambia la APK de Android.
+
 ## Novedades de la 1.5.8
 
 - **Álbum estable y limpio**: la carátula ya no se comporta como un appbar

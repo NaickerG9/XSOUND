@@ -1,5 +1,3 @@
-import 'dart:ui' as ui;
-
 import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:provider/provider.dart';
@@ -19,8 +17,8 @@ import '../widgets/playlist_share_sheet.dart';
 import '../widgets/track_tile.dart';
 import '../transitions.dart';
 
-/// Detalle de álbum: portada a sangre, título y controles sobre el fondo, y la
-/// lista de canciones debajo. Las guardadas se abren sin red.
+/// Detalle de álbum: cabecera sencilla con carátula pequeña y título sobre el
+/// fondo ambiental, y la lista de canciones debajo. Las guardadas se abren sin red.
 class AlbumPage extends StatefulWidget {
   const AlbumPage({super.key, required this.album, this.collection});
 
@@ -236,12 +234,12 @@ class _AlbumPageState extends State<AlbumPage> {
           Positioned.fill(
             child: CustomScrollView(
               slivers: [
-                // La portada viaja con el scroll como un bloque normal: sin
-                // appbar flotante ni paralaje, las canciones no pueden subir
-                // encima de la carátula al desplazarse.
+                // Bloque fijo y sencillo: la cabecera baja entera con el scroll.
+                // Sin appbar flotante, paralaje ni capas con blur que se
+                // despeguen: las canciones nunca se meten sobre la carátula.
                 SliverToBoxAdapter(
                   child: SizedBox(
-                    height: wide ? 470 : 410,
+                    height: wide ? 360 : 330,
                     child: Stack(
                       fit: StackFit.expand,
                       children: [
@@ -470,8 +468,10 @@ class _AlbumPageState extends State<AlbumPage> {
   }
 }
 
-/// Portada a sangre que se funde con el fondo negro, con el título y la
-/// procedencia (logo de XSOUND) sobre la imagen.
+/// Cabecera del álbum como al principio: carátula pequeña a la izquierda,
+/// nombre y artista a la derecha, sobre el fondo ambiental de la app.
+/// Sin degradados ni capas propias: el fondo ya viene difuminado, así que no
+/// aparece la raya de corte ni se despega nada al scrollear.
 class _AlbumHero extends StatelessWidget {
   const _AlbumHero({required this.album, required this.coverUrl});
 
@@ -480,124 +480,119 @@ class _AlbumHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        // La carátula se ve nítida arriba. Abajo se va fundiendo en su propio
-        // blur y el degradado termina transparente, sin una raya de corte con
-        // el fondo ambiental de la app.
-        if (coverUrl.isNotEmpty) ...[
-          // La imagen nítida se apaga hacia abajo; el blur la releva sin que
-          // quede una raya donde termina la portada.
-          RepaintBoundary(
-            child: ShaderMask(
-              blendMode: BlendMode.dstIn,
-              shaderCallback: (bounds) => const LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Colors.black, Colors.transparent],
-                stops: [0.35, 1.0],
-              ).createShader(bounds),
-              child: Image.network(
-                coverUrl,
-                fit: BoxFit.cover,
-                gaplessPlayback: true,
-                errorBuilder: (_, __, ___) =>
-                    const ColoredBox(color: Color(0xFF16161C)),
-              ),
+    final wide = MediaQuery.sizeOf(context).width > 780;
+    final size = wide ? 160.0 : 132.0;
+    final meta = <String>[
+      if (album.artist.isNotEmpty) album.artist,
+      if (album.year > 0) '${album.year}',
+    ].join(' · ');
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(wide ? 40 : 20, 0, wide ? 40 : 20, 14),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Container(
+            width: size,
+            height: size,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              boxShadow: const [
+                BoxShadow(
+                  color: Colors.black87,
+                  blurRadius: 30,
+                  offset: Offset(0, 12),
+                ),
+              ],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: _AlbumCover(coverUrl: coverUrl),
             ),
           ),
-          RepaintBoundary(
-            child: ShaderMask(
-              blendMode: BlendMode.dstIn,
-              shaderCallback: (bounds) => const LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Colors.transparent, Colors.black, Colors.black],
-                stops: [0.28, 0.72, 1.0],
-              ).createShader(bounds),
-              child: ImageFiltered(
-                imageFilter: ui.ImageFilter.blur(
-                  sigmaX: 26,
-                  sigmaY: 26,
-                  tileMode: TileMode.clamp,
-                ),
-                child: Image.network(
-                  coverUrl,
-                  fit: BoxFit.cover,
-                  gaplessPlayback: true,
-                  filterQuality: FilterQuality.low,
-                  errorBuilder: (_, __, ___) => const SizedBox.expand(),
-                ),
-              ),
-            ),
-          ),
-        ] else
-          const ColoredBox(color: Color(0xFF16161C)),
-        const DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Color(0x2E08080A), Color(0x7A08080A), Color(0x0008080A)],
-              stops: [0.0, 0.58, 1.0],
-            ),
-          ),
-        ),
-        Positioned(
-          left: 20,
-          right: 20,
-          bottom: 18,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                album.name,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 31,
-                  height: 1.04,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -1,
-                  shadows: [
-                    Shadow(
-                      color: Colors.black54,
-                      blurRadius: 12,
-                      offset: Offset(0, 2),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  const BrandBadge(size: 22),
-                  const SizedBox(width: 8),
-                  const Text(
-                    'TU BIBLIOTECA',
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 1.1,
-                    ),
+          const SizedBox(width: 18),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'ÁLBUM',
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1.8,
+                    color: XC.textSoft,
                   ),
-                  const Spacer(),
+                ),
+                const SizedBox(height: 7),
+                Text(
+                  album.name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: wide ? 38 : 27,
+                    height: 1.05,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -1,
+                    shadows: const [
+                      Shadow(
+                        color: Colors.black54,
+                        blurRadius: 12,
+                        offset: Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 8),
+                if (meta.isNotEmpty)
                   Text(
-                    album.durationLabel,
+                    meta,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 11.5,
-                      color: Colors.white,
+                      fontSize: 12.5,
                       fontWeight: FontWeight.w600,
+                      color: XC.textSoft,
                     ),
                   ),
-                ],
-              ),
-            ],
+                const SizedBox(height: 4),
+                Text(
+                  album.durationLabel,
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    color: Colors.white,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
+    );
+  }
+}
+
+class _AlbumCover extends StatelessWidget {
+  const _AlbumCover({required this.coverUrl});
+
+  final String coverUrl;
+
+  @override
+  Widget build(BuildContext context) {
+    final fallback = ColoredBox(
+      color: Color(0xFF24242C),
+      child: Icon(Icons.album_rounded, size: 48, color: XC.textSoft),
+    );
+    if (coverUrl.isEmpty) return fallback;
+    return Image.network(
+      coverUrl,
+      fit: BoxFit.cover,
+      gaplessPlayback: true,
+      errorBuilder: (_, __, ___) => fallback,
+      loadingBuilder: (context, child, progress) =>
+          progress == null ? child : fallback,
     );
   }
 }
