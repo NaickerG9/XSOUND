@@ -246,11 +246,7 @@ class _AlbumPageState extends State<AlbumPage> {
                   ),
                   flexibleSpace: FlexibleSpaceBar(
                     collapseMode: CollapseMode.parallax,
-                    background: _AlbumHero(
-                      album: _album,
-                      coverUrl: coverUrl,
-                      count: total.length,
-                    ),
+                    background: _AlbumHero(album: _album, coverUrl: coverUrl),
                   ),
                 ),
                 SliverToBoxAdapter(
@@ -446,19 +442,13 @@ class _AlbumPageState extends State<AlbumPage> {
 /// Portada a sangre que se funde con el fondo negro, con el título y la
 /// procedencia (logo de XSOUND) sobre la imagen.
 class _AlbumHero extends StatelessWidget {
-  const _AlbumHero({
-    required this.album,
-    required this.coverUrl,
-    required this.count,
-  });
+  const _AlbumHero({required this.album, required this.coverUrl});
 
   final MusicAlbum album;
   final String coverUrl;
-  final int count;
 
   @override
   Widget build(BuildContext context) {
-    final total = album.totalSeconds;
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -547,15 +537,6 @@ class _AlbumHero extends StatelessWidget {
                       fontSize: 10,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 1.1,
-                    ),
-                  ),
-                  const Spacer(),
-                  Text(
-                    '$count ${plural(count, 'canción', 'canciones')}${total > 0 ? ' · ${formatDuration(Duration(seconds: total))}' : ''}',
-                    style: const TextStyle(
-                      fontSize: 11.5,
-                      color: XC.textSoft,
-                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ],

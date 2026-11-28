@@ -17,6 +17,20 @@ Teléfono (Flutter + just_audio + youtube_explode)  -->  YouTube
 Dispositivo A  -- archivo .json -->  Dispositivo B   (sin red, sin cuenta)
 ```
 
+## Novedades de la 1.5.6
+
+- **Álbum más limpio**: se quitó el «23 canciones · duración» que aparecía a la
+  derecha de «TU BIBLIOTECA», bajo el nombre del disco. El conteo sigue
+  mostrándose abajo, donde sí queda bien.
+- **Inicio con blur real**: la tarjeta de «TU ARTISTA MÁS ESCUCHADO» ahora lleva
+  un desenfoque de fondo en vez de un simple degradado.
+- **Blanco sobre el color**: el texto, el icono, la línea de progreso y los
+  botones de esa tarjeta son blancos para que no se tiñan de azul.
+- **El color manda la canción que suena**: el blur del Inicio toma el color de la
+  carátula en reproducción (verde, rojo, amarillo…) y cambia al cambiar de
+  canción, en vez de quedarse fijo en el artista más escuchado.
+- **iOS sigue en su propia versión** (1.4.7 / 21). Solo cambia la APK de Android.
+
 ## Novedades de la 1.5.5
 
 - **Álbum sin raya de corte**: la portada se ve nítida arriba y se va difuminando

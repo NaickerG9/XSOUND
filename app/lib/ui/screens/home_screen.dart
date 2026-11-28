@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -40,13 +42,8 @@ class _HomeScreenState extends State<HomeScreen>
   Color _tint = CoverColor.soft(Artwork.colorFor('xsound-home'));
   String? _tintTrackId;
 
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    // Un solo tinte para el halo, la tarjeta del artista y el aviso offline.
-    _syncTint(context.read<LibraryStore>().topArtist?.track);
-  }
-
+  /// El color lo manda la canción que suena; si no hay nada en reproducción,
+  /// se usa el artista más escuchado como referencia.
   void _syncTint(Track? track) {
     final id = track?.id ?? 'xsound-home';
     if (_tintTrackId == id) return;
@@ -69,8 +66,12 @@ class _HomeScreenState extends State<HomeScreen>
   Widget build(BuildContext context) {
     super.build(context);
     final library = context.watch<LibraryStore>();
+    final currentTrack = context.watch<PlayerService>().current;
     final wide = MediaQuery.sizeOf(context).width > 780;
     final top = library.topArtist;
+    // El blur del Inicio sigue a lo que está sonando ahora, no a un artista
+    // fijo: cambia con el color de su carátula.
+    _syncTint(currentTrack ?? top?.track);
 
     return Stack(
       children: [
@@ -430,208 +431,221 @@ class _TopArtistCardState extends State<_TopArtistCard> {
     );
     final avatar = widget.wide ? 116.0 : 96.0;
 
-    return Container(
-      padding: EdgeInsets.fromLTRB(
-        widget.wide ? 26 : 20,
-        22,
-        widget.wide ? 26 : 20,
-        22,
-      ),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(26),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            widget.tint.withValues(alpha: 0.24),
-            Colors.white.withValues(alpha: 0.045),
-          ],
-        ),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.11)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.trending_up_rounded, size: 14, color: widget.tint),
-              const SizedBox(width: 6),
-              Text(
-                'TU ARTISTA MÁS ESCUCHADO',
-                style: TextStyle(
-                  fontSize: 9.5,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1.2,
-                  color: Colors.white.withValues(alpha: 0.66),
-                ),
-              ),
-              const Spacer(),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: 0.28),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  '${stat.songCount} ${stat.songCount == 1 ? 'canción' : 'canciones'}',
-                  style: const TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    color: XC.textSoft,
-                  ),
-                ),
-              ),
-            ],
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(26),
+      child: BackdropFilter(
+        filter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+        child: Container(
+          padding: EdgeInsets.fromLTRB(
+            widget.wide ? 26 : 20,
+            22,
+            widget.wide ? 26 : 20,
+            22,
           ),
-          const SizedBox(height: 18),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(26),
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                widget.tint.withValues(alpha: 0.20),
+                Colors.white.withValues(alpha: 0.035),
+              ],
+            ),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.11)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onLongPress: () => _pickCover(stat.track),
-                child: Container(
-                  width: avatar,
-                  height: avatar,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.22),
-                      width: 1.4,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.40),
-                        blurRadius: 22,
-                        offset: const Offset(0, 8),
-                      ),
-                    ],
+              Row(
+                children: [
+                  Icon(
+                    Icons.trending_up_rounded,
+                    size: 14,
+                    color: Colors.white,
                   ),
-                  child: ClipOval(
-                    child: ArtistPortrait(
-                      name: stat.name,
-                      fallbackUrl: stat.track.thumbnail,
-                      fallbackChild: Artwork(
-                        track: stat.track,
-                        size: avatar,
-                        radius: 0,
-                      ),
-                      size: avatar,
-                      radius: 0,
+                  const SizedBox(width: 6),
+                  Text(
+                    'TU ARTISTA MÁS ESCUCHADO',
+                    style: TextStyle(
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 1.2,
+                      color: Colors.white,
                     ),
                   ),
-                ),
+                  const Spacer(),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.28),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      '${stat.songCount} ${stat.songCount == 1 ? 'canción' : 'canciones'}',
+                      style: const TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        color: XC.textSoft,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(width: 18),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            stat.name,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: widget.wide ? 27 : 21,
-                              height: 1.08,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -0.7,
-                            ),
-                          ),
+              const SizedBox(height: 18),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onLongPress: () => _pickCover(stat.track),
+                    child: Container(
+                      width: avatar,
+                      height: avatar,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.22),
+                          width: 1.4,
                         ),
-                        if (stat.track.isVerified) ...[
-                          const SizedBox(width: 5),
-                          Icon(
-                            Icons.verified_rounded,
-                            size: 15,
-                            color: Colors.white.withValues(alpha: 0.85),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.40),
+                            blurRadius: 22,
+                            offset: const Offset(0, 8),
                           ),
                         ],
+                      ),
+                      child: ClipOval(
+                        child: ArtistPortrait(
+                          name: stat.name,
+                          fallbackUrl: stat.track.thumbnail,
+                          fallbackChild: Artwork(
+                            track: stat.track,
+                            size: avatar,
+                            radius: 0,
+                          ),
+                          size: avatar,
+                          radius: 0,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 18),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                stat.name,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: widget.wide ? 27 : 21,
+                                  height: 1.08,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: -0.7,
+                                ),
+                              ),
+                            ),
+                            if (stat.track.isVerified) ...[
+                              const SizedBox(width: 5),
+                              Icon(
+                                Icons.verified_rounded,
+                                size: 15,
+                                color: Colors.white.withValues(alpha: 0.85),
+                              ),
+                            ],
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Llevas ${stat.timeLabel} escuchando a ${stat.name}',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: XC.textSoft,
+                            height: 1.25,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          stat.seconds >= 3600
+                              ? 'Tiempo total en XSOUND: ${_hoursLabel(totalSeconds)}'
+                              : 'Sigue escuchando para sumar horas',
+                          style: TextStyle(fontSize: 11, color: XC.textDim),
+                        ),
                       ],
                     ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Llevas ${stat.timeLabel} escuchando a ${stat.name}',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: XC.textSoft,
-                        height: 1.25,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(999),
+                child: LinearProgressIndicator(
+                  value: totalSeconds <= 0
+                      ? 0
+                      : (stat.seconds / totalSeconds).clamp(0.0, 1.0),
+                  minHeight: 5,
+                  backgroundColor: Colors.white.withValues(alpha: 0.09),
+                  valueColor: const AlwaysStoppedAnimation(Colors.white),
+                ),
+              ),
+              const SizedBox(height: 18),
+              Row(
+                children: [
+                  FilledButton.icon(
+                    onPressed: songs.isEmpty
+                        ? null
+                        : () => player.playQueue(
+                            songs,
+                            contextLabel: 'Artista · ${stat.name}',
+                          ),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: Colors.white,
+                      foregroundColor: Colors.black,
+                      minimumSize: const Size(0, 42),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      stat.seconds >= 3600
-                          ? 'Tiempo total en XSOUND: ${_hoursLabel(totalSeconds)}'
-                          : 'Sigue escuchando para sumar horas',
-                      style: TextStyle(fontSize: 11, color: XC.textDim),
+                    icon: const Icon(Icons.play_arrow_rounded, size: 19),
+                    label: const Text('Reproducir'),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () => ArtistPage.open(
+                        context,
+                        name: stat.name,
+                        channelId: stat.track.channelId,
+                        verified: stat.track.isVerified,
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Colors.white,
+                        side: BorderSide(
+                          color: Colors.white.withValues(alpha: 0.20),
+                        ),
+                        minimumSize: const Size(0, 42),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      icon: const Icon(Icons.person_rounded, size: 17),
+                      label: const Text('Ver artista'),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ],
           ),
-          const SizedBox(height: 20),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(999),
-            child: LinearProgressIndicator(
-              value: totalSeconds <= 0
-                  ? 0
-                  : (stat.seconds / totalSeconds).clamp(0.0, 1.0),
-              minHeight: 5,
-              backgroundColor: Colors.white.withValues(alpha: 0.09),
-              valueColor: AlwaysStoppedAnimation(widget.tint),
-            ),
-          ),
-          const SizedBox(height: 18),
-          Row(
-            children: [
-              FilledButton.icon(
-                onPressed: songs.isEmpty
-                    ? null
-                    : () => player.playQueue(
-                        songs,
-                        contextLabel: 'Artista · ${stat.name}',
-                      ),
-                style: FilledButton.styleFrom(
-                  backgroundColor: widget.tint,
-                  foregroundColor: Colors.white,
-                  minimumSize: const Size(0, 42),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                ),
-                icon: const Icon(Icons.play_arrow_rounded, size: 19),
-                label: const Text('Reproducir'),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => ArtistPage.open(
-                    context,
-                    name: stat.name,
-                    channelId: stat.track.channelId,
-                    verified: stat.track.isVerified,
-                  ),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.white,
-                    side: BorderSide(
-                      color: Colors.white.withValues(alpha: 0.20),
-                    ),
-                    minimumSize: const Size(0, 42),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                  icon: const Icon(Icons.person_rounded, size: 17),
-                  label: const Text('Ver artista'),
-                ),
-              ),
-            ],
-          ),
-        ],
+        ),
       ),
     );
   }

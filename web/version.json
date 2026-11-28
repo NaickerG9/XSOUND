@@ -1,9 +1,9 @@
 {
-  "version": "1.5.5",
-  "build": 26,
-  "notes": "Álbum con portada nítida arriba y blur progresivo hacia abajo, sin raya de corte. Verde eliminado: play, chips y barra de reproducción en blanco; logo solo con la X; Inicio y avisos sin conexión cambian de color según la carátula.",
+  "version": "1.5.6",
+  "build": 27,
+  "notes": "Álbum sin el contador junto a TU BIBLIOTECA. Inicio con blur real en la tarjeta del artista, texto/línea/botones en blanco y color del blur según la canción que está sonando.",
   "url": "https://prismatic-madeleine-bcb25b.netlify.app/#descargar",
   "apk": "app.apk",
-  "sha256": "ba103b295b6b44b570b17e5002ea086d34754c58daaf843f44f0d1b739cf413b",
+  "sha256": "78d34c5b7e39d884aa4d3031d62190ed15e86fa134338bf8f19705dda6d6d3ff",
   "size": 60688903
 }
