@@ -11,6 +11,7 @@ import 'package:provider/provider.dart';
 import 'core/device_tweaks.dart';
 import 'core/notifications.dart';
 import 'core/theme.dart';
+import 'services/artist_portrait_service.dart';
 import 'services/audio_handler.dart';
 import 'services/download_manager.dart';
 import 'services/library_store.dart';
@@ -83,6 +84,9 @@ Future<void> main() async {
     debugPrint('No se pudo abrir la biblioteca local: $e\n$st');
   }
 
+  final portraits = ArtistPortraitService(library: library);
+  await portraits.init();
+
   final lyrics = LyricsService();
   if (library.rootDir != null) {
     await lyrics.init(library.rootDir!.path);
@@ -139,6 +143,7 @@ Future<void> main() async {
     MultiProvider(
       providers: [
         Provider<YouTubeService>.value(value: youtube),
+        Provider<ArtistPortraitService>.value(value: portraits),
         Provider<LyricsService>.value(value: lyrics),
         Provider<SpotifyImportJob>.value(value: spotifyJob),
         ChangeNotifierProvider<LibraryStore>.value(value: library),

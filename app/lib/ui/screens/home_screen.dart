@@ -7,6 +7,7 @@ import '../../models/track.dart';
 import '../../services/library_store.dart';
 import '../../services/player_service.dart';
 import '../widgets/ambient.dart';
+import '../widgets/artist_portrait.dart';
 import '../widgets/common.dart';
 import '../widgets/cover_picker.dart';
 import '../widgets/media_card.dart';
@@ -469,7 +470,17 @@ class _TopArtistCardState extends State<_TopArtistCard> {
                     ],
                   ),
                   child: ClipOval(
-                    child: Artwork(track: stat.track, size: avatar, radius: 0),
+                    child: ArtistPortrait(
+                      name: stat.name,
+                      fallbackUrl: stat.track.thumbnail,
+                      fallbackChild: Artwork(
+                        track: stat.track,
+                        size: avatar,
+                        radius: 0,
+                      ),
+                      size: avatar,
+                      radius: 0,
+                    ),
                   ),
                 ),
               ),

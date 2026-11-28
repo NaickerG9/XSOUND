@@ -1,0 +1,90 @@
+{
+  "screen": "artist_profile",
+  "theme": {
+    "mode": "dark",
+    "background_color": "#09090b",
+    "surface_color": "#18181b",
+    "primary_text_color": "#ffffff",
+    "secondary_text_color": "#a1a1aa",
+    "accent_style": "high_contrast_white_and_subtle_translucent_overlays"
+  },
+  "status_bar": {
+    "time": "1:13",
+    "indicators": ["silent_mode", "airplane_mode", "wifi", "battery_45_percent"]
+  },
+  "top_navigation_bar": {
+    "overlay": true,
+    "left_action": {
+      "type": "back_button",
+      "icon": "chevron_left",
+      "container": "circular_translucent_dark"
+    },
+    "right_actions": {
+      "container": "pill_translucent_dark",
+      "items": [
+        {
+          "type": "favorite_or_follow_toggle",
+          "icon": "star_outline"
+        },
+        {
+          "type": "more_options",
+          "icon": "three_dots_horizontal"
+        }
+      ]
+    }
+  },
+  "hero_header": {
+    "type": "full_bleed_artist_portrait",
+    "background_fade": "smooth_gradient_into_dark_background",
+    "badge": {
+      "label": "ARTISTA",
+      "style": "uppercase_pill_dark_translucent"
+    },
+    "artist_name": {
+      "text": "Anuel AA",
+      "style": "bold_large_white"
+    },
+    "listeners_or_metric": {
+      "text": "30.2M",
+      "style": "medium_muted_white"
+    },
+    "primary_action": {
+      "type": "play_artist_button",
+      "icon": "play_triangle",
+      "shape": "circle",
+      "color": "#ffffff",
+      "icon_color": "#09090b",
+      "position": "right_aligned_overlapping_bottom_edge"
+    }
+  },
+  "radio_card": {
+    "container_style": "rounded_card_dark_surface",
+    "thumbnail": {
+      "type": "square_rounded_image",
+      "subject": "artist_portrait"
+    },
+    "label": "RADIO",
+    "title": "Anuel AA",
+    "subtitle": "Radio del artista"
+  },
+  "tracks_section": {
+    "header": {
+      "title": "Canciones",
+      "right_controls": [
+        {
+          "type": "shuffle_button",
+          "icon": "shuffle_arrows",
+          "container": "circular_dark_surface"
+        },
+        {
+          "type": "see_all_button",
+          "icon": "chevron_right"
+        }
+      ]
+    },
+    "track_list": [
+      {
+        "position": 1,
+        "cover_art": "square_rounded_thumbnail",
+        "title": "Las mas bonitas son p#tas",
+        "explicit_badge":

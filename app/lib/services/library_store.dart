@@ -59,6 +59,7 @@ class LibraryStore extends ChangeNotifier {
   final Map<String, String> _artistNames = {};
   final Map<String, int> _coverVersions = {};
   final Set<String> _customCovers = {};
+  final Set<String> _followedArtists = {};
   int _listenTicks = 0;
 
   bool _ready = false;
@@ -185,6 +186,18 @@ class LibraryStore extends ChangeNotifier {
   }
 
   int secondsForArtist(String name) => _artistSeconds[artistKey(name)] ?? 0;
+
+  bool isFollowing(String name) => _followedArtists.contains(artistKey(name));
+
+  bool toggleFollow(String name) {
+    final key = artistKey(name);
+    if (key.isEmpty) return false;
+    final following = _followedArtists.add(key);
+    if (!following) _followedArtists.remove(key);
+    _scheduleSave();
+    notifyListeners();
+    return following;
+  }
 
   /// Artistas ordenados por tiempo real de escucha, con una canción que sirve
   /// de imagen y enlace a su perfil.
@@ -326,6 +339,14 @@ class LibraryStore extends ChangeNotifier {
         if (covers is List) {
           for (final value in covers) {
             if (value is String && value.isNotEmpty) _customCovers.add(value);
+          }
+        }
+        final followed = data['followedArtists'];
+        if (followed is List) {
+          for (final value in followed) {
+            if (value is String && value.isNotEmpty) {
+              _followedArtists.add(value);
+            }
           }
         }
       } catch (_) {
@@ -965,6 +986,7 @@ class LibraryStore extends ChangeNotifier {
       'artistSeconds': _artistSeconds,
       'artistNames': _artistNames,
       'customCovers': _customCovers.toList(),
+      'followedArtists': _followedArtists.toList(),
       'searches': _searches,
       'liked': _liked.map((t) => t.toJson()).toList(),
       'recents': _recents.map((t) => t.toJson()).toList(),

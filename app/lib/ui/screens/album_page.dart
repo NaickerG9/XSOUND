@@ -1,6 +1,5 @@
-import 'dart:math';
-
 import 'package:flutter/material.dart';
+import 'package:just_audio/just_audio.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/theme.dart';
@@ -17,14 +16,12 @@ import '../widgets/mini_player.dart';
 import '../widgets/track_tile.dart';
 import '../transitions.dart';
 
-/// Álbum de YouTube Music: se puede escuchar, guardar y descargar entero.
+/// Detalle de álbum: portada a sangre, título y controles sobre el fondo, y la
+/// lista de canciones debajo. Las guardadas se abren sin red.
 class AlbumPage extends StatefulWidget {
   const AlbumPage({super.key, required this.album, this.collection});
 
   final MusicAlbum album;
-
-  /// Álbum ya guardado en la biblioteca. Se abre sin red y con el diseño del
-  /// álbum, no con el de colección antiguo.
   final MusicCollection? collection;
 
   static Future<void> open(BuildContext context, MusicAlbum album) {
@@ -60,6 +57,9 @@ class _AlbumPageState extends State<AlbumPage> {
   late MusicAlbum _album = widget.album;
   bool _loading = true;
   String? _error;
+  String _query = '';
+  bool _searching = false;
+  int _sort = 0;
 
   @override
   void initState() {
@@ -68,8 +68,6 @@ class _AlbumPageState extends State<AlbumPage> {
   }
 
   Future<void> _load() async {
-    // Un álbum guardado ya tiene sus canciones y su carátula en el teléfono:
-    // no hace falta (ni conviene) volver a YouTube al abrirlo.
     if (widget.collection != null && widget.collection!.tracks.isNotEmpty) {
       if (!mounted) return;
       setState(() {
@@ -117,28 +115,85 @@ class _AlbumPageState extends State<AlbumPage> {
     final existing = _saved;
     if (existing != null) return existing;
     final library = context.read<LibraryStore>();
-    final collection = MusicCollection(
-      id: _album.collectionId,
-      name: _album.name,
-      isAlbum: true,
-      artist: _album.artist,
-      coverUrl: _album.coverUrl,
-      source: 'youtube',
-      tracks: [..._album.tracks],
+    return library.saveCollection(
+      MusicCollection(
+        id: _album.collectionId,
+        name: _album.name,
+        isAlbum: true,
+        artist: _album.artist,
+        coverUrl: _album.coverUrl,
+        source: 'youtube',
+        tracks: [..._album.tracks],
+      ),
     );
-    return library.saveCollection(collection);
+  }
+
+  List<Track> get _baseTracks {
+    final saved = _saved;
+    final list = saved?.tracks.isNotEmpty == true
+        ? saved!.tracks
+        : _album.tracks;
+    return List<Track>.of(list);
+  }
+
+  List<Track> get _visibleTracks {
+    final list = _baseTracks;
+    final q = _query.trim().toLowerCase();
+    final filtered = q.isEmpty
+        ? list
+        : list
+              .where(
+                (t) =>
+                    t.title.toLowerCase().contains(q) ||
+                    t.cleanArtist.toLowerCase().contains(q),
+              )
+              .toList();
+    if (_sort == 1) {
+      filtered.sort(
+        (a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()),
+      );
+    } else if (_sort == 2) {
+      filtered.sort((a, b) => b.duration.compareTo(a.duration));
+    }
+    return filtered;
+  }
+
+  Future<void> _save() async {
+    if (_saved != null) {
+      showToast(context, 'Ya está en tus álbumes');
+      return;
+    }
+    _ensureSaved();
+    setState(() {});
+    showToast(context, 'Guardado en tus álbumes');
+  }
+
+  Future<void> _downloadAll() async {
+    if (_baseTracks.isEmpty) return;
+    final downloads = context.read<DownloadManager>();
+    _ensureSaved();
+    final added = downloads.enqueueAll(_baseTracks);
+    setState(() {});
+    if (added == 0) showToast(context, 'Este álbum ya está descargado');
+  }
+
+  void _cycleSort() {
+    setState(() => _sort = (_sort + 1) % 3);
+    showToast(context, switch (_sort) {
+      0 => 'Orden original',
+      1 => 'Ordenado por título',
+      _ => 'Ordenado por duración',
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     final wide = MediaQuery.sizeOf(context).width > 780;
     final saved = _saved;
-    final tracks = saved?.tracks.isNotEmpty == true
-        ? saved!.tracks
-        : _album.tracks;
-    // Las canciones pueden ser viejas y traer la miniatura de su vídeo. En un
-    // álbum manda siempre la carátula del disco (salvo una portada elegida a
-    // mano por el usuario, que gana en Artwork).
+    final tracks = _visibleTracks;
+    final total = _baseTracks;
+    // En un álbum manda la carátula del disco, aunque la canción sea vieja y
+    // traiga la miniatura de su vídeo. La portada elegida a mano sigue ganando.
     final coverUrl = _album.coverUrl.isNotEmpty
         ? _album.coverUrl
         : (saved?.coverUrl ?? '');
@@ -150,10 +205,9 @@ class _AlbumPageState extends State<AlbumPage> {
         children: [
           Positioned.fill(
             child: AmbientBackground(
-              track: tracks.isNotEmpty ? tracks.first : null,
-              imageUrl: _album.coverUrl,
+              imageUrl: coverUrl,
               imageKey: _album.collectionId,
-              intensity: 0.9,
+              intensity: 0.85,
             ),
           ),
           Positioned.fill(
@@ -162,7 +216,7 @@ class _AlbumPageState extends State<AlbumPage> {
                 SliverAppBar(
                   pinned: false,
                   floating: true,
-                  expandedHeight: wide ? 520 : 470,
+                  expandedHeight: wide ? 470 : 410,
                   backgroundColor: Colors.transparent,
                   surfaceTintColor: Colors.transparent,
                   elevation: 0,
@@ -174,9 +228,9 @@ class _AlbumPageState extends State<AlbumPage> {
                       child: Container(
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: Colors.black.withValues(alpha: 0.34),
+                          color: Colors.black.withValues(alpha: 0.38),
                           border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.14),
+                            color: Colors.white.withValues(alpha: 0.16),
                           ),
                         ),
                         child: IconButton(
@@ -190,87 +244,145 @@ class _AlbumPageState extends State<AlbumPage> {
                   ),
                   flexibleSpace: FlexibleSpaceBar(
                     collapseMode: CollapseMode.parallax,
-                    background: _AlbumHero(album: _album),
+                    background: _AlbumHero(
+                      album: _album,
+                      coverUrl: coverUrl,
+                      count: total.length,
+                    ),
                   ),
                 ),
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: EdgeInsets.fromLTRB(
-                      wide ? 40 : 20,
-                      8,
-                      wide ? 40 : 20,
+                      wide ? 38 : 18,
+                      4,
+                      wide ? 38 : 18,
                       0,
                     ),
-                    child: _Actions(
+                    child: _Controls(
                       album: _album,
-                      tracks: tracks,
+                      tracks: total,
                       saved: saved,
                       loading: _loading,
+                      searching: _searching,
+                      onToggleSearch: () =>
+                          setState(() => _searching = !_searching),
                       onSave: _save,
-                      onDownload: _downloadAll,
                     ),
                   ),
                 ),
-                if (!_loading && tracks.isNotEmpty)
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: EdgeInsets.fromLTRB(
-                        wide ? 34 : 18,
-                        22,
-                        wide ? 34 : 18,
-                        2,
-                      ),
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      wide ? 38 : 18,
+                      14,
+                      wide ? 38 : 18,
+                      0,
+                    ),
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
                       child: Row(
                         children: [
-                          const Text(
-                            'Canciones',
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -0.3,
-                            ),
+                          _Chip(
+                            icon: saved == null
+                                ? Icons.bookmark_add_rounded
+                                : Icons.bookmark_added_rounded,
+                            label: saved == null ? 'Guardar' : 'Guardado',
+                            onPressed: _loading ? null : _save,
                           ),
-                          const Spacer(),
-                          Text(
-                            tracks.length == 1
-                                ? '1 canción'
-                                : '${tracks.length} canciones',
-                            style: const TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w600,
-                              color: XC.textDim,
-                            ),
+                          const SizedBox(width: 9),
+                          _Chip(
+                            icon: Icons.swap_vert_rounded,
+                            label: 'Ordenar',
+                            onPressed: _loading ? null : _cycleSort,
+                          ),
+                          const SizedBox(width: 9),
+                          _Chip(
+                            icon: Icons.download_rounded,
+                            label: 'Descargar',
+                            onPressed: _loading || total.isEmpty
+                                ? null
+                                : _downloadAll,
                           ),
                         ],
                       ),
                     ),
                   ),
-                if (_loading)
+                ),
+                if (_searching)
                   SliverToBoxAdapter(
                     child: Padding(
-                      padding: const EdgeInsets.only(top: 40),
-                      child: Center(
-                        child: Column(
-                          children: [
-                            SizedBox(
-                              width: 26,
-                              height: 26,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2.4,
-                                color: XC.accent,
-                              ),
-                            ),
-                            const SizedBox(height: 14),
-                            Text(
-                              'Cargando las canciones del álbum…',
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                color: XC.textDim,
-                              ),
-                            ),
-                          ],
+                      padding: EdgeInsets.fromLTRB(
+                        wide ? 38 : 18,
+                        14,
+                        wide ? 38 : 18,
+                        0,
+                      ),
+                      child: TextField(
+                        onChanged: (value) => setState(() => _query = value),
+                        style: const TextStyle(fontSize: 13),
+                        decoration: InputDecoration(
+                          hintText: 'Buscar en este álbum',
+                          hintStyle: const TextStyle(
+                            color: XC.textDim,
+                            fontSize: 13,
+                          ),
+                          prefixIcon: const Icon(
+                            Icons.search_rounded,
+                            size: 18,
+                            color: XC.textDim,
+                          ),
+                          filled: true,
+                          fillColor: Colors.white.withValues(alpha: 0.07),
+                          contentPadding: const EdgeInsets.symmetric(
+                            vertical: 10,
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: BorderSide.none,
+                          ),
                         ),
                       ),
+                    ),
+                  ),
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      wide ? 40 : 20,
+                      22,
+                      wide ? 40 : 20,
+                      4,
+                    ),
+                    child: Row(
+                      children: [
+                        Text(
+                          _query.isEmpty
+                              ? 'Canciones'
+                              : 'Resultados (${tracks.length})',
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.3,
+                          ),
+                        ),
+                        const Spacer(),
+                        Text(
+                          plural(tracks.length, 'canción', 'canciones'),
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            color: XC.textDim,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                if (_loading)
+                  const SliverToBoxAdapter(
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(18, 30, 18, 0),
+                      child: ShimmerBox(height: 120, radius: 16),
                     ),
                   )
                 else if (_error != null)
@@ -308,7 +420,7 @@ class _AlbumPageState extends State<AlbumPage> {
                           ),
                           child: TrackTile(
                             track: track,
-                            queueContext: tracks,
+                            queueContext: total,
                             contextLabel: 'Álbum · ${_album.name}',
                             coverUrl: coverUrl,
                             showIndex: true,
@@ -327,129 +439,107 @@ class _AlbumPageState extends State<AlbumPage> {
       ),
     );
   }
-
-  Future<void> _save() async {
-    _ensureSaved();
-    setState(() {});
-    showToast(context, 'Guardado en tus álbumes');
-  }
-
-  Future<void> _downloadAll() async {
-    final downloads = context.read<DownloadManager>();
-    final collection = _ensureSaved();
-    final added = downloads.enqueueAll(collection.tracks);
-    setState(() {});
-    if (added == 0) {
-      showToast(context, 'Este álbum ya está descargado');
-    }
-  }
 }
 
+/// Portada a sangre que se funde con el fondo negro, con el título y la
+/// procedencia (logo de XSOUND) sobre la imagen.
 class _AlbumHero extends StatelessWidget {
-  const _AlbumHero({required this.album});
+  const _AlbumHero({
+    required this.album,
+    required this.coverUrl,
+    required this.count,
+  });
 
   final MusicAlbum album;
+  final String coverUrl;
+  final int count;
 
   @override
   Widget build(BuildContext context) {
-    final size = MediaQuery.sizeOf(context);
-    final wide = size.width > 780;
-    final cover = min(size.width * (wide ? 0.34 : 0.56), wide ? 300.0 : 230.0);
-    // La cabecera deja sitio al botón de volver y respira sobre el ambiente.
-    final top = MediaQuery.paddingOf(context).top + kToolbarHeight + 10;
-
+    final total = album.totalSeconds;
     return Stack(
       fit: StackFit.expand,
       children: [
-        // Sin blur local: el fondo ambiental global ya difumina la portada.
-        // Un degradado suave ayuda a que el texto tenga contraste al bajar.
-        const Positioned.fill(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Color(0x0008080A), Color(0x3D08080A)],
-                stops: [0.45, 1],
-              ),
+        if (coverUrl.isNotEmpty)
+          Image.network(
+            coverUrl,
+            fit: BoxFit.cover,
+            errorBuilder: (_, __, ___) =>
+                const ColoredBox(color: Color(0xFF16161C)),
+          )
+        else
+          const ColoredBox(color: Color(0xFF16161C)),
+        const DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0x33000000), Color(0x99050505), XC.bg],
+              stops: [0.0, 0.62, 1.0],
             ),
           ),
         ),
-        Padding(
-          padding: EdgeInsets.fromLTRB(20, top, 20, 10),
+        Positioned(
+          left: 20,
+          right: 20,
+          bottom: 18,
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.end,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              // Portada protagonista, centrada, como en Apple Music.
-              Container(
-                width: cover,
-                height: cover,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.16),
-                    width: 0.8,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.55),
-                      blurRadius: 34,
-                      offset: const Offset(0, 18),
-                    ),
-                    BoxShadow(
-                      color: XC.accent.withValues(alpha: 0.10),
-                      blurRadius: 40,
-                      spreadRadius: -10,
-                      offset: const Offset(0, 10),
-                    ),
-                  ],
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(19),
-                  child: _AlbumCover(album: album),
-                ),
-              ),
-              SizedBox(height: wide ? 20 : 16),
-              Text(
-                album.tracks.length == 1 ? 'SENCILLO' : 'ÁLBUM',
-                style: TextStyle(
-                  fontSize: 9.5,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1.9,
-                  color: Colors.white.withValues(alpha: 0.66),
-                ),
-              ),
-              const SizedBox(height: 7),
               Text(
                 album.name,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: wide ? 34 : 25,
-                  height: 1.06,
+                style: const TextStyle(
+                  fontSize: 31,
+                  height: 1.04,
                   fontWeight: FontWeight.w800,
-                  letterSpacing: -0.9,
-                  shadows: const [
+                  letterSpacing: -1,
+                  shadows: [
                     Shadow(
-                      color: Colors.black38,
-                      blurRadius: 14,
+                      color: Colors.black54,
+                      blurRadius: 12,
                       offset: Offset(0, 2),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 7),
-              Text(
-                album.subtitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.white.withValues(alpha: 0.62),
-                ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Container(
+                    width: 22,
+                    height: 22,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: XC.accent,
+                    ),
+                    padding: const EdgeInsets.all(3),
+                    child: Image.asset(
+                      'assets/images/logo.png',
+                      fit: BoxFit.contain,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  const Text(
+                    'TU BIBLIOTECA',
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 1.1,
+                    ),
+                  ),
+                  const Spacer(),
+                  Text(
+                    '$count ${plural(count, 'canción', 'canciones')}${total > 0 ? ' · ${formatDuration(Duration(seconds: total))}' : ''}',
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      color: XC.textSoft,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -459,176 +549,135 @@ class _AlbumHero extends StatelessWidget {
   }
 }
 
-class _AlbumCover extends StatelessWidget {
-  const _AlbumCover({required this.album});
-
-  final MusicAlbum album;
-
-  @override
-  Widget build(BuildContext context) {
-    final fallback = Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF3D2B7A), XC.accent],
-        ),
-      ),
-      child: const Icon(Icons.album_rounded, size: 48, color: Colors.white),
-    );
-    if (album.coverUrl.isEmpty) return fallback;
-    return Image.network(
-      album.coverUrl,
-      fit: BoxFit.cover,
-      errorBuilder: (_, __, ___) => fallback,
-      loadingBuilder: (context, child, progress) =>
-          progress == null ? child : fallback,
-    );
-  }
-}
-
-class _Actions extends StatelessWidget {
-  const _Actions({
+/// Fila de controles: repetir, play/pause verde y búsqueda dentro del álbum.
+class _Controls extends StatelessWidget {
+  const _Controls({
     required this.album,
     required this.tracks,
     required this.saved,
     required this.loading,
+    required this.searching,
+    required this.onToggleSearch,
     required this.onSave,
-    required this.onDownload,
   });
 
   final MusicAlbum album;
   final List<Track> tracks;
   final MusicCollection? saved;
   final bool loading;
+  final bool searching;
+  final VoidCallback onToggleSearch;
   final VoidCallback onSave;
-  final VoidCallback onDownload;
 
   @override
   Widget build(BuildContext context) {
-    final library = context.watch<LibraryStore>();
-    final player = context.read<PlayerService>();
-    final downloaded = tracks.where((t) => library.isDownloaded(t.id)).length;
-    final allDownloaded = tracks.isNotEmpty && downloaded == tracks.length;
+    final player = context.watch<PlayerService>();
+    final current = player.current;
+    final playingHere =
+        current != null &&
+        tracks.any((t) => t.id == current.id) &&
+        player.player.playing;
 
-    final totalSeconds = tracks.fold<int>(0, (sum, t) => sum + t.duration);
-    final summary = <String>[
-      tracks.length == 1 ? '1 canción' : '${tracks.length} canciones',
-      if (totalSeconds > 0) formatDuration(Duration(seconds: totalSeconds)),
-    ].join(' · ');
+    IconData repeatIcon() => switch (player.loopMode) {
+      LoopMode.off => Icons.repeat_rounded,
+      LoopMode.all => Icons.repeat_rounded,
+      LoopMode.one => Icons.repeat_one_rounded,
+    };
 
-    return Column(
+    return Row(
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            CirclePlayButton(
-              size: 58,
-              onPressed: loading || tracks.isEmpty
-                  ? null
-                  : () => player.playQueue(
-                      tracks,
-                      contextLabel: 'Álbum · ${album.name}',
-                    ),
-            ),
-            const SizedBox(width: 6),
-            _AlbumAction(
-              icon: Icons.shuffle_rounded,
-              tooltip: 'Aleatorio',
-              onPressed: loading || tracks.isEmpty
-                  ? null
-                  : () {
-                      player.playQueue(
-                        tracks,
-                        contextLabel: 'Álbum · ${album.name}',
-                      );
-                      if (!player.shuffle) player.toggleShuffle();
-                    },
-            ),
-            _AlbumAction(
-              icon: allDownloaded
-                  ? Icons.offline_pin_rounded
-                  : Icons.download_rounded,
-              tooltip: allDownloaded ? 'Descargado' : 'Descargar todo',
-              active: allDownloaded,
-              onPressed: loading || tracks.isEmpty ? null : onDownload,
-            ),
-            _AlbumAction(
-              icon: saved != null
-                  ? Icons.library_music_rounded
-                  : Icons.add_rounded,
-              tooltip: saved != null ? 'En tu biblioteca' : 'Guardar álbum',
-              active: saved != null,
-              onPressed: loading || saved != null ? null : onSave,
-            ),
-          ],
-        ),
-        const SizedBox(height: 9),
-        Text(
-          summary,
-          textAlign: TextAlign.center,
-          style: const TextStyle(
-            fontSize: 11.5,
-            fontWeight: FontWeight.w600,
-            color: XC.textDim,
+        IconButton(
+          icon: Icon(
+            repeatIcon(),
+            color: player.loopMode == LoopMode.off ? XC.textSoft : XC.accent,
+            size: 21,
           ),
+          tooltip: 'Repetir',
+          onPressed: player.cycleLoop,
         ),
-        if (downloaded > 0 && !allDownloaded) ...[
-          const SizedBox(height: 9),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(999),
-            child: LinearProgressIndicator(
-              value: tracks.isEmpty ? 0 : downloaded / tracks.length,
-              minHeight: 3,
-              backgroundColor: Colors.white.withValues(alpha: 0.08),
-              valueColor: AlwaysStoppedAnimation(XC.accent),
-            ),
+        const SizedBox(width: 4),
+        CirclePlayButton(
+          size: 54,
+          background: XC.accent,
+          playing: playingHere,
+          onPressed: loading || tracks.isEmpty
+              ? null
+              : playingHere
+              ? player.togglePlayPause
+              : () => player.playQueue(
+                  tracks,
+                  contextLabel: 'Álbum · ${album.name}',
+                ),
+        ),
+        const Spacer(),
+        IconButton(
+          icon: Icon(
+            saved == null
+                ? Icons.folder_outlined
+                : Icons.folder_special_outlined,
+            size: 21,
+            color: XC.textSoft,
           ),
-        ],
-        const SizedBox(height: 4),
+          tooltip: saved == null ? 'Guardar álbum' : 'En tu biblioteca',
+          onPressed: loading ? null : onSave,
+        ),
+        IconButton(
+          icon: Icon(
+            searching ? Icons.search_off_rounded : Icons.search_rounded,
+            size: 21,
+            color: searching ? XC.accent : XC.textSoft,
+          ),
+          tooltip: 'Buscar en el álbum',
+          onPressed: onToggleSearch,
+        ),
       ],
     );
   }
 }
 
-/// Acción redonda del álbum: misma altura que el botón de play para que la
-/// fila quede alineada como en Apple Music.
-class _AlbumAction extends StatelessWidget {
-  const _AlbumAction({
+class _Chip extends StatelessWidget {
+  const _Chip({
     required this.icon,
-    required this.tooltip,
+    required this.label,
     required this.onPressed,
-    this.active = false,
   });
 
   final IconData icon;
-  final String tooltip;
+  final String label;
   final VoidCallback? onPressed;
-  final bool active;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 3),
-      child: IconButton(
-        onPressed: onPressed,
-        tooltip: tooltip,
-        icon: Icon(icon, size: 20),
-        style: IconButton.styleFrom(
-          foregroundColor: active ? XC.accent : XC.text,
-          backgroundColor: active
-              ? XC.accent.withValues(alpha: 0.15)
-              : Colors.white.withValues(alpha: 0.06),
-          disabledForegroundColor: XC.textDim.withValues(alpha: 0.45),
-          side: BorderSide(
-            color: active
-                ? XC.accent.withValues(alpha: 0.42)
-                : Colors.white.withValues(alpha: 0.10),
+    return InkWell(
+      onTap: onPressed,
+      borderRadius: BorderRadius.circular(999),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(
+            alpha: onPressed == null ? 0.04 : 0.09,
           ),
-          minimumSize: const Size(44, 44),
-          maximumSize: const Size(44, 44),
-          padding: EdgeInsets.zero,
-          shape: const CircleBorder(),
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              icon,
+              size: 15,
+              color: onPressed == null ? XC.textDim : Colors.white,
+            ),
+            const SizedBox(width: 7),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: onPressed == null ? XC.textDim : Colors.white,
+              ),
+            ),
+          ],
         ),
       ),
     );

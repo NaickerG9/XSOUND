@@ -24,11 +24,11 @@ archivo no se muestra en la página: para el usuario es simplemente XSOUND.
 
 Contacto: naickerpr23@gmail.com
 
-Versión publicada: 1.5.1 beta (versionCode 22) · 60 MB aprox.
+Versión publicada: 1.5.2 beta (versionCode 23) · 60 MB aprox.
 SHA-256 de app.apk:
-  f6a6d014634ffb4390988ad9cc32f3fdc4012b8f722d7948001f8c4996e712c4
+  82dd6ccb833de95696810744f5c26e6a32fdae4b9b8ccce0d2db2124d48076aa
 
-El paquete XSOUND-web-1.5.1.zip en la raíz del proyecto contiene esta carpeta
+El paquete XSOUND-web-1.5.2.zip en la raíz del proyecto contiene esta carpeta
 completa, lista para arrastrar a Netlify.
 
 Actualizaciones: sube también `version.json` y `_headers` a la raíz del sitio.

@@ -1,9 +1,9 @@
 {
-  "version": "1.5.1",
-  "build": 22,
-  "notes": "Inicio con el perfil del artista más escuchado y sus horas reales, sin reproductor ni buscador. Las carátulas elegidas se aplican al instante, búsquedas con canales oficiales primero y álbumes guardados con portada grande y canciones debajo.",
+  "version": "1.5.2",
+  "build": 23,
+  "notes": "Perfil con foto real del artista (Spotify) y diseño de álbum/perfil estilo maqueta, con el logo de XSOUND. La tarjeta del Inicio usa el retrato y mantiene la portada elegida sin conexión; seguimiento de artista, radio y discografía.",
   "url": "https://prismatic-madeleine-bcb25b.netlify.app/#descargar",
   "apk": "app.apk",
-  "sha256": "f6a6d014634ffb4390988ad9cc32f3fdc4012b8f722d7948001f8c4996e712c4",
-  "size": 60507967
+  "sha256": "82dd6ccb833de95696810744f5c26e6a32fdae4b9b8ccce0d2db2124d48076aa",
+  "size": 60672519
 }

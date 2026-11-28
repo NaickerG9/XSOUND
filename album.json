@@ -1,0 +1,104 @@
+{
+  "screen": "album_or_playlist_detail",
+  "theme": {
+    "mode": "dark",
+    "background_color": "#050505",
+    "surface_color": "#1c1c1e",
+    "primary_text_color": "#ffffff",
+    "secondary_text_color": "#9ca3af",
+    "accent_color": "#1db954",
+    "accent_style": "vibrant_green_primary_controls_and_active_track_highlight"
+  },
+  "status_bar": {
+    "time": "1:12",
+    "indicators": ["silent_mode", "airplane_mode", "wifi", "battery_47_percent"]
+  },
+  "top_navigation_bar": {
+    "overlay": true,
+    "left_action": {
+      "type": "back_button",
+      "icon": "arrow_left",
+      "container": "transparent_overlay"
+    }
+  },
+  "hero_header": {
+    "type": "full_bleed_cover_artwork",
+    "background_fade": "smooth_gradient_into_black_background",
+    "title": {
+      "text": "Real Hasta La Muerte II",
+      "style": "bold_large_white"
+    },
+    "metadata_row": {
+      "source_badge": {
+        "icon": "circular_green_logo_m",
+        "label": "TU BIBLIOTECA",
+        "style": "bold_uppercase_white"
+      },
+      "stats": "23 canciones · 1 h 26 min"
+    }
+  },
+  "playback_controls_bar": {
+    "left_controls": [
+      {
+        "type": "shuffle_or_repeat_toggle",
+        "icon": "repeat_arrows",
+        "style": "icon_only_white"
+      },
+      {
+        "type": "pause_or_play_button",
+        "icon": "pause_bars",
+        "shape": "circle",
+        "color": "#1db954",
+        "icon_color": "#050505",
+        "state": "playing"
+      }
+    ],
+    "right_controls": [
+      {
+        "type": "folder_or_add_to_playlist",
+        "icon": "folder_outline"
+      },
+      {
+        "type": "search_in_list",
+        "icon": "magnifying_glass"
+      }
+    ]
+  },
+  "action_chips_row": {
+    "layout": "horizontal_scrollable_pills",
+    "style": "dark_gray_rounded_pill",
+    "chips": [
+      {
+        "label": "Guardar",
+        "icon": "bookmark_plus"
+      },
+      {
+        "label": "Ordenar",
+        "icon": "sort_lines"
+      },
+      {
+        "label": "Clonar",
+        "icon": "qr_code_or_duplicate"
+      }
+    ]
+  },
+  "track_list": [
+    {
+      "position": 1,
+      "cover_art": "square_rounded_thumbnail",
+      "title": "Anuel AA ft Cosculluel...",
+      "artist": "Anuel AA",
+      "is_playing": false,
+      "trailing_actions": ["like_heart_outline", "more_vertical_dots"]
+    },
+    {
+      "position": 2,
+      "cover_art": "square_rounded_thumbnail",
+      "title": "Anuel AA - BICHOTE ( ...",
+      "artist": "Anuel AA",
+      "is_playing": false,
+      "trailing_actions": ["like_heart_outline", "more_vertical_dots"]
+    },
+    {
+      "position": 3,
+      "cover_art": "square_rounded_thumbnail

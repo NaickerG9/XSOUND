@@ -17,6 +17,23 @@ Teléfono (Flutter + just_audio + youtube_explode)  -->  YouTube
 Dispositivo A  -- archivo .json -->  Dispositivo B   (sin red, sin cuenta)
 ```
 
+## Novedades de la 1.5.2
+
+- **Perfil con foto real de Spotify**: el perfil del artista abre con su retrato
+  a sangre, no con la carátula de un disco. La foto se busca en el perfil público
+  de Spotify (con respaldo de otras fuentes públicas) y se guarda en el teléfono
+  para que también funcione sin conexión.
+- **Álbumes y perfil al estilo de las maquetas**: portada o retrato a sangre que
+  se funde con el fondo, controles y detalles encima, lista de canciones debajo.
+  En el álbum manda la carátula del disco; en el perfil manda la foto del artista.
+  El badge del álbum lleva el logo de XSOUND, nunca la «M» de Spotify.
+- **Inicio con retrato**: la tarjeta del artista más escuchado usa también su foto
+  de perfil. Si no hay conexión, sigue mostrando la portada elegida a mano.
+- **Nuevos controles del perfil**: botón de seguir artista (se guarda en el
+  teléfono), tarjeta de RADIO, reproducción en aleatorio y discografía.
+- **iOS sigue en su propia versión** (1.4.7 / 21). Estos cambios van solo en la
+  APK de Android.
+
 ## Novedades de la 1.5.1
 
 - **Inicio hecho perfil, no reproductor**: desaparece la tarjeta de reproducción
