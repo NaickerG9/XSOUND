@@ -17,17 +17,22 @@ Teléfono (Flutter + just_audio + youtube_explode)  -->  YouTube
 Dispositivo A  -- archivo .json -->  Dispositivo B   (sin red, sin cuenta)
 ```
 
+## Novedades de la 1.6.1
+
+- **Un solo QR para toda la playlist**: se eliminaron las partes. El QR vuelve
+  a ser único incluso en listas importadas de Spotify con cientos de canciones.
+  Para que quepan, el enlace viaja compactado: los IDs de YouTube siempre y,
+  si hay sitio, títulos, artistas, duración y carátula. En las listas grandes
+  los títulos se completan desde YouTube en segundo plano al importar, sin
+  bloquear la app. El dibujo crece con el tamaño del enlace para que los módulos
+  sigan siendo legibles con la cámara.
+- **iOS sigue en su propia versión** (1.4.7 / 21). Solo cambia la APK de Android.
+
 ## Novedades de la 1.6.0
 
 - **Canción sonando con borde blanco**: en álbumes y playlists numeradas, la
   fila activa lleva un rectángulo blanco alrededor para identificarla de un
   vistazo, siga sonando o esté en pausa.
-- **QR de listas grandes**: el enlace de playlists importadas de Spotify o con
-  muchas canciones se parte en varios QRs pequeños y legibles. La hoja muestra
-  «Parte 1 de N» con flechas para pasar de una a otra; el escáner guarda las
-  partes y reconstruye la lista al juntarlas. El enlace copiado sigue siendo
-  el completo.
-- **iOS sigue en su propia versión** (1.4.7 / 21). Solo cambia la APK de Android.
 
 ## Novedades de la 1.5.9
 

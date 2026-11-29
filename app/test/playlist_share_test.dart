@@ -29,7 +29,7 @@ void main() {
     final link = PlaylistShare.encode(original);
     final shared = PlaylistShare.decode('Mira esta lista: $link');
 
-    expect(link.length, lessThan(1000));
+    expect(link.length, lessThan(1500));
     expect(shared, isNotNull);
     expect(shared!.name, original.name);
     expect(shared.isAlbum, isTrue);
@@ -55,7 +55,7 @@ void main() {
     expect(PlaylistShare.decode('${link}recorte'), isNull);
   });
 
-  test('una playlist pequeña cabe en un solo QR', () {
+  test('una playlist pequeña viaja con títulos en un solo QR', () {
     final collection = MusicCollection(
       id: 'x',
       name: 'Cortita',
@@ -70,14 +70,16 @@ void main() {
         ),
       ),
     );
-    final links = PlaylistShare.qrLinks(collection);
-    expect(links.length, 1);
-    expect(PlaylistShare.decode(links.single), isNotNull);
+    final decoded = PlaylistShare.decode(PlaylistShare.encode(collection));
+    expect(decoded, isNotNull);
+    expect(decoded!.count, 5);
+    expect(decoded.tracks.first.title, 'Canción 0');
+    expect(decoded.tracks.first.duration, 120);
   });
 
-  test('una playlist grande se parte en QRs legibles y se recompone', () {
+  test('una playlist grande cabe en un único QR con todas las canciones', () {
     final tracks = List.generate(
-      220,
+      400,
       (i) => Track(
         id: 'video${i.toString().padLeft(3, '0')}',
         title: 'Canción número $i con un título bastante largo',
@@ -93,31 +95,16 @@ void main() {
       tracks: tracks,
     );
 
-    final links = PlaylistShare.qrLinks(original);
-    expect(links.length, greaterThan(1));
-    for (final link in links) {
-      expect(link.length, lessThanOrEqualTo(PlaylistShare.qrMaxChars));
-      expect(PlaylistShare.decode(link), isNull);
-    }
+    final link = PlaylistShare.encode(original);
+    expect(link.length, lessThanOrEqualTo(PlaylistShare.qrMaxChars));
 
-    final collected = <String, List<String?>>{};
-    for (final link in links) {
-      final chunk = PlaylistShare.parseChunk(link);
-      expect(chunk, isNotNull);
-      final parts = collected.putIfAbsent(
-        chunk!.key,
-        () => List<String?>.filled(chunk.total, null),
-      );
-      parts[chunk.part - 1] = chunk.data;
-    }
-
-    final shared = PlaylistShare.decodeCollected(
-      collected,
-      collected.keys.single,
-    );
+    final shared = PlaylistShare.decode(link);
     expect(shared, isNotNull);
     expect(shared!.name, original.name);
     expect(shared.count, tracks.length);
-    expect(shared.tracks.last.title, tracks.last.title);
+    expect(
+      shared.tracks.map((t) => t.id).toList(),
+      tracks.map((t) => t.id).toList(),
+    );
   });
 }

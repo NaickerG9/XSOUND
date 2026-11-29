@@ -6,105 +6,93 @@ import 'package:crypto/crypto.dart';
 import '../models/collection.dart';
 import '../models/track.dart';
 
-/// Enlace que viaja dentro de un QR: un payload autocontenido y comprimido,
+/// Enlace que viaja dentro del QR: un payload autocontenido y comprimido,
 /// firmado con un hash corto para detectar lecturas a medias. No hay cuentas
-/// ni servidor: el mismo QR contiene la playlist (nombre, portada y canciones).
+/// ni servidor: el mismo QR contiene la playlist (nombre y canciones).
 class PlaylistShare {
   PlaylistShare._();
 
   static const prefix = 'https://xsound.app/p#';
   static const _version = 1;
+  static const _compactVersion = 2;
+  static const _sep = '\u001f';
+  static const int qrMaxChars = 2800;
+
+  // Si el nombre y los títulos caben, viajan completos. En listas grandes el
+  // QR guarda los IDs de YouTube (lo único imprescindible para reproducir) y
+  // los títulos se completan desde YouTube al importar.
+  static const int _richMax = 1500;
+  static const int _titledMax = 2000;
   static final GZipCodec _gzip = GZipCodec(level: 9);
 
-  /// Un QR con corrección L aguanta hasta ~2900 bytes, pero a 220 px sus
-  /// módulos quedan demasiado finos para que una cámara lo lea. Partimos el
-  /// enlace en piezas de este tamaño para que cada QR sea grande y legible.
-  static const int qrMaxChars = 900;
-  static const int _qrDataChars = 800;
-
-  static Map<String, dynamic> _trackJson(Track t) => {
-    'i': t.id,
-    't': t.title,
-    'a': t.artist,
-    'd': t.duration,
-  };
-
-  static Track _trackFromJson(Map<String, dynamic> json) => Track(
-    id: '${json['i'] ?? ''}',
-    title: '${json['t'] ?? 'Sin título'}',
-    artist: '${json['a'] ?? ''}',
-    thumbnail: '',
-    duration: (json['d'] as num?)?.toInt() ?? 0,
-  );
-
-  /// Genera el enlace que va dentro del QR y del texto compartido. Comprimir
-  /// el JSON mantiene el QR pequeño incluso con álbumes de 20+ canciones.
-  static String encode(MusicCollection collection) {
-    final body = <String, dynamic>{
-      'v': _version,
-      'n': collection.name,
-      'c': collection.coverUrl,
-      'r': collection.artist,
-      'k': collection.isAlbum ? 1 : 0,
-      't': collection.tracks.map(_trackJson).toList(),
-    };
+  static String _link(Map<String, dynamic> body) {
     final bytes = _gzip.encode(utf8.encode(jsonEncode(body)));
     final hash = sha256.convert(bytes).toString().substring(0, 8);
     return '$prefix$hash.${base64Url.encode(bytes)}';
   }
 
-  /// Enlaces que caben en un QR legible. Las listas pequeñas usan el enlace
-  /// completo; las grandes se reparten en varias partes que el escáner une.
-  static List<String> qrLinks(MusicCollection collection) {
-    final link = encode(collection);
-    if (link.length <= qrMaxChars) return [link];
-    final dot = link.indexOf('.', prefix.length);
-    final hash = link.substring(prefix.length, dot);
-    final data = link.substring(dot + 1);
-    final total = (data.length / _qrDataChars).ceil();
-    final links = <String>[];
-    for (var part = 1; part <= total; part++) {
-      final from = (part - 1) * _qrDataChars;
-      final to = from + _qrDataChars < data.length
-          ? from + _qrDataChars
-          : data.length;
-      links.add('$prefix$hash.$part.$total.${data.substring(from, to)}');
+  /// Genera un único enlace, con toda la información que quepa en un QR
+  /// legible. Siempre incluye los IDs de todas las canciones.
+  static String encode(MusicCollection collection) {
+    final base = <String, dynamic>{
+      'v': _compactVersion,
+      'n': collection.name,
+      'k': collection.isAlbum ? 1 : 0,
+      'i': collection.tracks.map((t) => t.id).join(','),
+    };
+    if (collection.tracks.isEmpty) {
+      return _link(<String, dynamic>{
+        'v': _version,
+        'n': collection.name,
+        'c': collection.coverUrl,
+        'r': collection.artist,
+        'k': collection.isAlbum ? 1 : 0,
+        't': const [],
+      });
     }
-    return links;
+
+    final rich = <String, dynamic>{
+      ...base,
+      'c': collection.coverUrl,
+      'r': collection.artist,
+      't': collection.tracks.map((t) => t.title).join(_sep),
+      'a': collection.tracks.map((t) => t.artist).join(_sep),
+      'd': collection.tracks.map((t) => t.duration).join(','),
+    };
+    final richLink = _link(rich);
+    if (richLink.length <= _richMax) return richLink;
+
+    final titled = <String, dynamic>{
+      ...base,
+      't': collection.tracks.map((t) => t.title).join(_sep),
+    };
+    final titledLink = _link(titled);
+    if (titledLink.length <= _titledMax) return titledLink;
+    return _link(base);
   }
 
-  /// Lee una parte de un QR partido. Devuelve null si no es un QR de XSOUND
-  /// o si es un enlace completo (ese va directo a [decode]).
-  static ({String key, int part, int total, String data})? parseChunk(
-    String input,
-  ) {
-    final raw = input.trim();
-    final at = raw.indexOf(prefix);
-    if (at < 0) return null;
-    var data = raw.substring(at + prefix.length);
-    final end = data.indexOf(RegExp(r'\s'));
-    if (end > 0) data = data.substring(0, end);
-    final pieces = data.split('.');
-    if (pieces.length != 4) return null;
-    final hash = pieces[0];
-    final part = int.tryParse(pieces[1]);
-    final total = int.tryParse(pieces[2]);
-    if (hash.length < 8 || part == null || total == null) return null;
-    if (part < 1 || total < 2 || part > total || pieces[3].isEmpty) {
-      return null;
-    }
-    return (key: '$hash.$total', part: part, total: total, data: pieces[3]);
+  static String? _field(Map<String, dynamic> body, String key, int index) {
+    final value = body[key] as String?;
+    if (value == null || value.isEmpty) return null;
+    final parts = value.split(_sep);
+    if (index >= parts.length || parts[index].isEmpty) return null;
+    return parts[index];
   }
 
-  /// Une todas las partes escaneadas. Devuelve null si falta alguna.
-  static MusicCollection? decodeCollected(
-    Map<String, List<String?>> collected,
-    String key,
-  ) {
-    final parts = collected[key];
-    if (parts == null || parts.any((p) => p == null)) return null;
-    final hash = key.split('.').first;
-    return decode('$prefix$hash.${parts.map((p) => p ?? '').join()}');
+  static Track _compactTrack(String id, int index, Map<String, dynamic> body) {
+    // Las duraciones van separadas por comas, no por _sep (ese separador es
+    // solo para títulos y artistas, que pueden contener comas).
+    final durations = (body['d'] as String?)?.split(',');
+    final rawDuration = durations != null && index < durations.length
+        ? durations[index]
+        : null;
+    return Track(
+      id: id,
+      title: _field(body, 't', index) ?? 'Canción ${index + 1}',
+      artist: _field(body, 'a', index) ?? '',
+      thumbnail: 'https://i.ytimg.com/vi/$id/hq720.jpg',
+      duration: int.tryParse(rawDuration ?? '') ?? 0,
+    );
   }
 
   /// Devuelve null si el enlace no es de XSOUND, está incompleto o el hash
@@ -117,7 +105,6 @@ class PlaylistShare {
     // URL: eso significaría que alguien lo ha modificado.
     if (at > 0 && !RegExp(r'[\s("\[]').hasMatch(raw[at - 1])) return null;
     String data = raw.substring(at + prefix.length);
-    // Acepta también el texto completo compartido con el enlace al final.
     final end = data.indexOf(RegExp(r'\s'));
     if (end > 0) data = data.substring(0, end);
     final dot = data.indexOf('.');
@@ -136,22 +123,45 @@ class PlaylistShare {
     } on Object {
       return null;
     }
-    if ((body['v'] as num?)?.toInt() != _version) return null;
+    final version = (body['v'] as num?)?.toInt();
+    if (version != _version && version != _compactVersion) return null;
     final name = '${body['n'] ?? ''}'.trim();
     if (name.isEmpty) return null;
+
     final tracks = <Track>[];
-    for (final item in (body['t'] as List? ?? const [])) {
-      if (item is! Map) continue;
-      final track = _trackFromJson(Map<String, dynamic>.from(item));
-      if (track.id.isNotEmpty) tracks.add(track);
+    if (version == _compactVersion) {
+      final ids = '${body['i'] ?? ''}'
+          .split(',')
+          .where((id) => id.isNotEmpty)
+          .toList();
+      for (var i = 0; i < ids.length; i++) {
+        tracks.add(_compactTrack(ids[i], i, body));
+      }
+    } else {
+      for (final item in (body['t'] as List? ?? const [])) {
+        if (item is! Map) continue;
+        final json = Map<String, dynamic>.from(item);
+        final track = Track(
+          id: '${json['i'] ?? ''}',
+          title: '${json['t'] ?? 'Sin título'}',
+          artist: '${json['a'] ?? ''}',
+          thumbnail: '',
+          duration: (json['d'] as num?)?.toInt() ?? 0,
+        );
+        if (track.id.isNotEmpty) tracks.add(track);
+      }
     }
     if (tracks.isEmpty) return null;
+
+    final cover = '${body['c'] ?? ''}';
     return MusicCollection(
       id: 'shared-$hash',
       name: name,
       isAlbum: body['k'] == 1,
       artist: '${body['r'] ?? ''}',
-      coverUrl: '${body['c'] ?? ''}',
+      coverUrl: cover.isNotEmpty
+          ? cover
+          : 'https://i.ytimg.com/vi/${tracks.first.id}/hq720.jpg',
       source: 'shared',
       tracks: tracks,
     );

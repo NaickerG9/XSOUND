@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
@@ -10,6 +12,7 @@ import '../../models/collection.dart';
 import '../../models/track.dart';
 import '../../services/library_store.dart';
 import '../../services/playlist_share.dart';
+import '../../services/youtube_service.dart';
 import '../transitions.dart';
 import 'common.dart';
 
@@ -30,26 +33,22 @@ Future<void> showPlaylistShareSheet(
   );
 }
 
-class _ShareSheet extends StatefulWidget {
+class _ShareSheet extends StatelessWidget {
   const _ShareSheet({required this.collection, required this.link});
 
   final MusicCollection collection;
   final String link;
 
   @override
-  State<_ShareSheet> createState() => _ShareSheetState();
-}
-
-class _ShareSheetState extends State<_ShareSheet> {
-  int _page = 0;
-
-  @override
   Widget build(BuildContext context) {
-    final collection = widget.collection;
-    final link = widget.link;
-    final links = PlaylistShare.qrLinks(collection);
-    if (_page >= links.length) _page = 0;
     final bottom = MediaQuery.viewInsetsOf(context).bottom;
+    // Un solo QR. Cuantos más datos, mayor el dibujo para que los módulos
+    // sigan siendo legibles con la cámara del otro móvil.
+    final qrSize = link.length > 2000
+        ? 340.0
+        : link.length > 1400
+        ? 300.0
+        : 240.0;
     return SafeArea(
       child: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(22, 14, 22, 22 + bottom),
@@ -81,14 +80,14 @@ class _ShareSheetState extends State<_ShareSheet> {
             ),
             const SizedBox(height: 18),
             Container(
-              padding: const EdgeInsets.all(18),
+              padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(20),
               ),
               child: QrImageView(
-                data: links[_page],
-                size: links.length > 1 ? 258 : 220,
+                data: link,
+                size: qrSize,
                 backgroundColor: Colors.white,
                 errorCorrectionLevel: QrErrorCorrectLevel.L,
                 eyeStyle: const QrEyeStyle(
@@ -101,48 +100,11 @@ class _ShareSheetState extends State<_ShareSheet> {
                 ),
               ),
             ),
-            if (links.length > 1) ...[
-              const SizedBox(height: 10),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  IconButton(
-                    onPressed: () =>
-                        setState(() => _page = (_page - 1) % links.length),
-                    icon: const Icon(Icons.arrow_back_rounded),
-                    color: Colors.white,
-                    tooltip: 'Parte anterior',
-                  ),
-                  Text(
-                    'Parte ${_page + 1} de ${links.length}',
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  IconButton(
-                    onPressed: () =>
-                        setState(() => _page = (_page + 1) % links.length),
-                    icon: const Icon(Icons.arrow_forward_rounded),
-                    color: Colors.white,
-                    tooltip: 'Parte siguiente',
-                  ),
-                ],
-              ),
-            ],
             const SizedBox(height: 12),
-            Text(
-              links.length > 1
-                  ? 'Lista grande: escanea las ${links.length} partes en orden '
-                        'con el mismo móvil. También puedes copiar el enlace '
-                        'completo.'
-                  : 'Que la otra persona abra XSOUND → Biblioteca → + → Escanear QR.',
+            const Text(
+              'Que la otra persona abra XSOUND → Biblioteca → + → Escanear QR.',
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 11.5,
-                color: XC.textDim,
-                height: 1.45,
-              ),
+              style: TextStyle(fontSize: 11.5, color: XC.textDim, height: 1.45),
             ),
             const SizedBox(height: 16),
             Row(
@@ -209,9 +171,7 @@ class _ScanScreen extends StatefulWidget {
 
 class _ScanScreenState extends State<_ScanScreen> {
   final MobileScannerController _controller = MobileScannerController();
-  final Map<String, List<String?>> _chunks = {};
   bool _handled = false;
-  String? _status;
 
   @override
   void dispose() {
@@ -219,49 +179,13 @@ class _ScanScreenState extends State<_ScanScreen> {
     super.dispose();
   }
 
-  void _finish(MusicCollection collection) {
+  bool _take(String value) {
+    if (_handled) return true;
+    final collection = PlaylistShare.decode(value);
+    if (collection == null) return false;
     _handled = true;
     _controller.stop();
     Navigator.of(context).pop(collection);
-  }
-
-  /// Acepta un enlace completo o una de las partes de un QR partido. Devuelve
-  /// true si el valor era de XSOUND, aunque falten más partes por escanear.
-  bool _take(String value) {
-    if (_handled) return true;
-    final full = PlaylistShare.decode(value);
-    if (full != null) {
-      _finish(full);
-      return true;
-    }
-    final chunk = PlaylistShare.parseChunk(value);
-    if (chunk == null) return false;
-
-    final parts = _chunks.putIfAbsent(
-      chunk.key,
-      () => List<String?>.filled(chunk.total, null),
-    );
-    if (parts.length != chunk.total) return false;
-    if (parts[chunk.part - 1] == chunk.data) return true; // fotograma repetido
-    parts[chunk.part - 1] = chunk.data;
-
-    if (parts.any((p) => p == null)) {
-      setState(
-        () => _status =
-            'Parte ${chunk.part} de ${chunk.total} capturada. Escanea la siguiente.',
-      );
-      return true;
-    }
-    final joined = PlaylistShare.decodeCollected(_chunks, chunk.key);
-    if (joined != null) {
-      _finish(joined);
-      return true;
-    }
-    _chunks.remove(chunk.key);
-    setState(
-      () =>
-          _status = 'No se pudo juntar el QR. Empieza de nuevo por la parte 1.',
-    );
     return true;
   }
 
@@ -309,28 +233,6 @@ class _ScanScreenState extends State<_ScanScreen> {
                     textAlign: TextAlign.center,
                     style: TextStyle(color: Colors.white, fontSize: 13),
                   ),
-                  if (_status != null) ...[
-                    const SizedBox(height: 10),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 9,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Text(
-                        _status!,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ],
                   const SizedBox(height: 12),
                   OutlinedButton.icon(
                     onPressed: () async {
@@ -397,14 +299,57 @@ Future<MusicCollection?> importSharedCollection(
     ),
   );
   if (ok != true) return null;
+  final youtube = context.read<YouTubeService>();
   final existing = library.collectionById(shared.id);
   if (existing == null) {
-    return library.saveCollection(shared);
+    final saved = library.saveCollection(shared);
+    unawaited(_resolveSharedTitles(youtube, library, saved.id));
+    return saved;
   }
   final merged = <String, dynamic>{};
   for (final t in [...existing.tracks, ...shared.tracks]) {
     merged[t.id] = t;
   }
   library.setCollectionTracks(existing.id, List<Track>.from(merged.values));
+  unawaited(_resolveSharedTitles(youtube, library, existing.id));
   return existing;
+}
+
+/// Los QR grandes viajan solo con los IDs. Completa títulos, artista y
+/// duración en segundo plano, de cuatro en cuatro, sin bloquear la interfaz.
+Future<void> _resolveSharedTitles(
+  YouTubeService youtube,
+  LibraryStore library,
+  String collectionId,
+) async {
+  const batchSize = 4;
+  final failed = <String>{};
+  while (true) {
+    final collection = library.collectionById(collectionId);
+    if (collection == null) return;
+    final batch = collection.tracks
+        .where((t) => t.duration == 0 && !failed.contains(t.id))
+        .take(batchSize)
+        .toList();
+    if (batch.isEmpty) return;
+
+    final infos = await Future.wait(
+      batch.map((t) => youtube.trackInfo(t.id).catchError((Object _) => null)),
+    );
+    final current = library.collectionById(collectionId);
+    if (current == null) return;
+    final byId = <String, Track>{for (final t in current.tracks) t.id: t};
+    for (var i = 0; i < batch.length; i++) {
+      final info = infos[i];
+      if (info == null) {
+        failed.add(batch[i].id);
+      } else {
+        byId[info.id] = info;
+      }
+    }
+    library.setCollectionTracks(
+      collectionId,
+      current.tracks.map((t) => byId[t.id] ?? t).toList(),
+    );
+  }
 }
