@@ -54,4 +54,70 @@ void main() {
     expect(PlaylistShare.decode('https://otro-sitio.com/$link'), isNull);
     expect(PlaylistShare.decode('${link}recorte'), isNull);
   });
+
+  test('una playlist pequeña cabe en un solo QR', () {
+    final collection = MusicCollection(
+      id: 'x',
+      name: 'Cortita',
+      tracks: List.generate(
+        5,
+        (i) => Track(
+          id: 'video$i',
+          title: 'Canción $i',
+          artist: 'Artista',
+          thumbnail: '',
+          duration: 120,
+        ),
+      ),
+    );
+    final links = PlaylistShare.qrLinks(collection);
+    expect(links.length, 1);
+    expect(PlaylistShare.decode(links.single), isNotNull);
+  });
+
+  test('una playlist grande se parte en QRs legibles y se recompone', () {
+    final tracks = List.generate(
+      220,
+      (i) => Track(
+        id: 'video${i.toString().padLeft(3, '0')}',
+        title: 'Canción número $i con un título bastante largo',
+        artist: 'Artista de prueba con nombre largo',
+        thumbnail: '',
+        duration: 200 + i,
+      ),
+    );
+    final original = MusicCollection(
+      id: 'spotify',
+      name: 'Playlist importada de Spotify',
+      source: 'spotify',
+      tracks: tracks,
+    );
+
+    final links = PlaylistShare.qrLinks(original);
+    expect(links.length, greaterThan(1));
+    for (final link in links) {
+      expect(link.length, lessThanOrEqualTo(PlaylistShare.qrMaxChars));
+      expect(PlaylistShare.decode(link), isNull);
+    }
+
+    final collected = <String, List<String?>>{};
+    for (final link in links) {
+      final chunk = PlaylistShare.parseChunk(link);
+      expect(chunk, isNotNull);
+      final parts = collected.putIfAbsent(
+        chunk!.key,
+        () => List<String?>.filled(chunk.total, null),
+      );
+      parts[chunk.part - 1] = chunk.data;
+    }
+
+    final shared = PlaylistShare.decodeCollected(
+      collected,
+      collected.keys.single,
+    );
+    expect(shared, isNotNull);
+    expect(shared!.name, original.name);
+    expect(shared.count, tracks.length);
+    expect(shared.tracks.last.title, tracks.last.title);
+  });
 }

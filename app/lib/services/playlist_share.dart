@@ -16,6 +16,12 @@ class PlaylistShare {
   static const _version = 1;
   static final GZipCodec _gzip = GZipCodec(level: 9);
 
+  /// Un QR con corrección L aguanta hasta ~2900 bytes, pero a 220 px sus
+  /// módulos quedan demasiado finos para que una cámara lo lea. Partimos el
+  /// enlace en piezas de este tamaño para que cada QR sea grande y legible.
+  static const int qrMaxChars = 900;
+  static const int _qrDataChars = 800;
+
   static Map<String, dynamic> _trackJson(Track t) => {
     'i': t.id,
     't': t.title,
@@ -45,6 +51,60 @@ class PlaylistShare {
     final bytes = _gzip.encode(utf8.encode(jsonEncode(body)));
     final hash = sha256.convert(bytes).toString().substring(0, 8);
     return '$prefix$hash.${base64Url.encode(bytes)}';
+  }
+
+  /// Enlaces que caben en un QR legible. Las listas pequeñas usan el enlace
+  /// completo; las grandes se reparten en varias partes que el escáner une.
+  static List<String> qrLinks(MusicCollection collection) {
+    final link = encode(collection);
+    if (link.length <= qrMaxChars) return [link];
+    final dot = link.indexOf('.', prefix.length);
+    final hash = link.substring(prefix.length, dot);
+    final data = link.substring(dot + 1);
+    final total = (data.length / _qrDataChars).ceil();
+    final links = <String>[];
+    for (var part = 1; part <= total; part++) {
+      final from = (part - 1) * _qrDataChars;
+      final to = from + _qrDataChars < data.length
+          ? from + _qrDataChars
+          : data.length;
+      links.add('$prefix$hash.$part.$total.${data.substring(from, to)}');
+    }
+    return links;
+  }
+
+  /// Lee una parte de un QR partido. Devuelve null si no es un QR de XSOUND
+  /// o si es un enlace completo (ese va directo a [decode]).
+  static ({String key, int part, int total, String data})? parseChunk(
+    String input,
+  ) {
+    final raw = input.trim();
+    final at = raw.indexOf(prefix);
+    if (at < 0) return null;
+    var data = raw.substring(at + prefix.length);
+    final end = data.indexOf(RegExp(r'\s'));
+    if (end > 0) data = data.substring(0, end);
+    final pieces = data.split('.');
+    if (pieces.length != 4) return null;
+    final hash = pieces[0];
+    final part = int.tryParse(pieces[1]);
+    final total = int.tryParse(pieces[2]);
+    if (hash.length < 8 || part == null || total == null) return null;
+    if (part < 1 || total < 2 || part > total || pieces[3].isEmpty) {
+      return null;
+    }
+    return (key: '$hash.$total', part: part, total: total, data: pieces[3]);
+  }
+
+  /// Une todas las partes escaneadas. Devuelve null si falta alguna.
+  static MusicCollection? decodeCollected(
+    Map<String, List<String?>> collected,
+    String key,
+  ) {
+    final parts = collected[key];
+    if (parts == null || parts.any((p) => p == null)) return null;
+    final hash = key.split('.').first;
+    return decode('$prefix$hash.${parts.map((p) => p ?? '').join()}');
   }
 
   /// Devuelve null si el enlace no es de XSOUND, está incompleto o el hash

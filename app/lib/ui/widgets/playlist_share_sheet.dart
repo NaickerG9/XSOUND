@@ -30,14 +30,25 @@ Future<void> showPlaylistShareSheet(
   );
 }
 
-class _ShareSheet extends StatelessWidget {
+class _ShareSheet extends StatefulWidget {
   const _ShareSheet({required this.collection, required this.link});
 
   final MusicCollection collection;
   final String link;
 
   @override
+  State<_ShareSheet> createState() => _ShareSheetState();
+}
+
+class _ShareSheetState extends State<_ShareSheet> {
+  int _page = 0;
+
+  @override
   Widget build(BuildContext context) {
+    final collection = widget.collection;
+    final link = widget.link;
+    final links = PlaylistShare.qrLinks(collection);
+    if (_page >= links.length) _page = 0;
     final bottom = MediaQuery.viewInsetsOf(context).bottom;
     return SafeArea(
       child: SingleChildScrollView(
@@ -76,8 +87,8 @@ class _ShareSheet extends StatelessWidget {
                 borderRadius: BorderRadius.circular(20),
               ),
               child: QrImageView(
-                data: link,
-                size: 220,
+                data: links[_page],
+                size: links.length > 1 ? 258 : 220,
                 backgroundColor: Colors.white,
                 errorCorrectionLevel: QrErrorCorrectLevel.L,
                 eyeStyle: const QrEyeStyle(
@@ -90,11 +101,48 @@ class _ShareSheet extends StatelessWidget {
                 ),
               ),
             ),
+            if (links.length > 1) ...[
+              const SizedBox(height: 10),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  IconButton(
+                    onPressed: () =>
+                        setState(() => _page = (_page - 1) % links.length),
+                    icon: const Icon(Icons.arrow_back_rounded),
+                    color: Colors.white,
+                    tooltip: 'Parte anterior',
+                  ),
+                  Text(
+                    'Parte ${_page + 1} de ${links.length}',
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () =>
+                        setState(() => _page = (_page + 1) % links.length),
+                    icon: const Icon(Icons.arrow_forward_rounded),
+                    color: Colors.white,
+                    tooltip: 'Parte siguiente',
+                  ),
+                ],
+              ),
+            ],
             const SizedBox(height: 12),
-            const Text(
-              'Que la otra persona abra XSOUND → Biblioteca → + → Escanear QR.',
+            Text(
+              links.length > 1
+                  ? 'Lista grande: escanea las ${links.length} partes en orden '
+                        'con el mismo móvil. También puedes copiar el enlace '
+                        'completo.'
+                  : 'Que la otra persona abra XSOUND → Biblioteca → + → Escanear QR.',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 11.5, color: XC.textDim, height: 1.45),
+              style: const TextStyle(
+                fontSize: 11.5,
+                color: XC.textDim,
+                height: 1.45,
+              ),
             ),
             const SizedBox(height: 16),
             Row(
@@ -161,7 +209,9 @@ class _ScanScreen extends StatefulWidget {
 
 class _ScanScreenState extends State<_ScanScreen> {
   final MobileScannerController _controller = MobileScannerController();
+  final Map<String, List<String?>> _chunks = {};
   bool _handled = false;
+  String? _status;
 
   @override
   void dispose() {
@@ -169,17 +219,58 @@ class _ScanScreenState extends State<_ScanScreen> {
     super.dispose();
   }
 
+  void _finish(MusicCollection collection) {
+    _handled = true;
+    _controller.stop();
+    Navigator.of(context).pop(collection);
+  }
+
+  /// Acepta un enlace completo o una de las partes de un QR partido. Devuelve
+  /// true si el valor era de XSOUND, aunque falten más partes por escanear.
+  bool _take(String value) {
+    if (_handled) return true;
+    final full = PlaylistShare.decode(value);
+    if (full != null) {
+      _finish(full);
+      return true;
+    }
+    final chunk = PlaylistShare.parseChunk(value);
+    if (chunk == null) return false;
+
+    final parts = _chunks.putIfAbsent(
+      chunk.key,
+      () => List<String?>.filled(chunk.total, null),
+    );
+    if (parts.length != chunk.total) return false;
+    if (parts[chunk.part - 1] == chunk.data) return true; // fotograma repetido
+    parts[chunk.part - 1] = chunk.data;
+
+    if (parts.any((p) => p == null)) {
+      setState(
+        () => _status =
+            'Parte ${chunk.part} de ${chunk.total} capturada. Escanea la siguiente.',
+      );
+      return true;
+    }
+    final joined = PlaylistShare.decodeCollected(_chunks, chunk.key);
+    if (joined != null) {
+      _finish(joined);
+      return true;
+    }
+    _chunks.remove(chunk.key);
+    setState(
+      () =>
+          _status = 'No se pudo juntar el QR. Empieza de nuevo por la parte 1.',
+    );
+    return true;
+  }
+
   void _onDetect(BarcodeCapture capture) {
     if (_handled) return;
     for (final barcode in capture.barcodes) {
       final value = barcode.rawValue ?? barcode.displayValue;
       if (value == null || value.isEmpty) continue;
-      final collection = PlaylistShare.decode(value);
-      if (collection == null) continue;
-      _handled = true;
-      _controller.stop();
-      Navigator.of(context).pop(collection);
-      return;
+      if (_take(value)) return;
     }
   }
 
@@ -218,6 +309,28 @@ class _ScanScreenState extends State<_ScanScreen> {
                     textAlign: TextAlign.center,
                     style: TextStyle(color: Colors.white, fontSize: 13),
                   ),
+                  if (_status != null) ...[
+                    const SizedBox(height: 10),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 9,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        _status!,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 12),
                   OutlinedButton.icon(
                     onPressed: () async {
@@ -226,19 +339,13 @@ class _ScanScreenState extends State<_ScanScreen> {
                       );
                       final text = data?.text?.trim();
                       if (!mounted || text == null || text.isEmpty) return;
-                      final collection = PlaylistShare.decode(text);
-                      if (collection == null) {
+                      if (!_take(text) && context.mounted) {
                         showToast(
                           context,
                           'Ese enlace no es de XSOUND',
                           error: true,
                         );
-                        return;
                       }
-                      _handled = true;
-                      _controller.stop();
-                      if (context.mounted)
-                        Navigator.of(context).pop(collection);
                     },
                     icon: const Icon(Icons.content_paste_rounded, size: 17),
                     label: const Text('Pegar enlace'),

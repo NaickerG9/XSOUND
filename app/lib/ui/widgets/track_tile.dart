@@ -129,13 +129,21 @@ class _TrackTileState extends State<TrackTile> {
     );
     final narrow = MediaQuery.sizeOf(context).width < 520;
 
+    // En listas numeradas la canción activa lleva un borde blanco: se ve de
+    // un vistazo cuál está sonando, aunque el número ya esté reseñado.
+    final marked = widget.showIndex && isCurrent;
     final content = AnimatedContainer(
       duration: const Duration(milliseconds: 140),
       decoration: BoxDecoration(
         color: _hover
-            ? Colors.white.withValues(alpha: 0.06)
+            ? Colors.white.withValues(alpha: 0.08)
+            : marked
+            ? Colors.white.withValues(alpha: 0.05)
             : Colors.transparent,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(10),
+        border: marked
+            ? Border.all(color: Colors.white.withValues(alpha: 0.9), width: 1.5)
+            : null,
       ),
       padding: EdgeInsets.symmetric(
         horizontal: widget.dense ? 8 : 12,

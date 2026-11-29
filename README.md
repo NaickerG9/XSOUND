@@ -17,6 +17,18 @@ Teléfono (Flutter + just_audio + youtube_explode)  -->  YouTube
 Dispositivo A  -- archivo .json -->  Dispositivo B   (sin red, sin cuenta)
 ```
 
+## Novedades de la 1.6.0
+
+- **Canción sonando con borde blanco**: en álbumes y playlists numeradas, la
+  fila activa lleva un rectángulo blanco alrededor para identificarla de un
+  vistazo, siga sonando o esté en pausa.
+- **QR de listas grandes**: el enlace de playlists importadas de Spotify o con
+  muchas canciones se parte en varios QRs pequeños y legibles. La hoja muestra
+  «Parte 1 de N» con flechas para pasar de una a otra; el escáner guarda las
+  partes y reconstruye la lista al juntarlas. El enlace copiado sigue siendo
+  el completo.
+- **iOS sigue en su propia versión** (1.4.7 / 21). Solo cambia la APK de Android.
+
 ## Novedades de la 1.5.9
 
 - **Álbum de vuelta al concepto original**: se quitó la portada gigante, los
