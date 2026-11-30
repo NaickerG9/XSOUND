@@ -1,9 +1,9 @@
 {
-  "version": "1.6.2",
-  "build": 33,
+  "version": "1.6.3",
+  "build": 34,
   "notes": "Actualización: corrección de bugs y mejoras, más fluidez. Actualización pequeña al bolsillo, grande a tus oídos.",
   "url": "https://prismatic-madeleine-bcb25b.netlify.app/#descargar",
   "apk": "app.apk",
-  "sha256": "4f38660b53b362b7f25c24f5cc298f1a1e9ca68f508cb28d6791514131239552",
+  "sha256": "3008ab608daef9f75986e3cf3b83c81d29f31e4b620e4b50a9001ee3ba091cd4",
   "size": 73765525
 }

@@ -17,6 +17,18 @@ Teléfono (Flutter + just_audio + youtube_explode)  -->  YouTube
 Dispositivo A  -- archivo .json -->  Dispositivo B   (sin red, sin cuenta)
 ```
 
+## Novedades de la 1.6.3
+
+- **Firma de release configurada**: el build de Android usa configuración de
+  firma por `key.properties` (ignorado por git), con R8/minify/shrink y
+  ofuscación de Dart. Para no romper las actualizaciones de instalaciones ya
+  existentes, la versión publicada mantiene la firma de continuidad compatible;
+  el repositorio deja preparada la plantilla para keystore propia.
+- **Incluye las correcciones de 1.6.2**: persistencia atómica con respaldo,
+  artista más escuchado persistente, crossfade fluido, búsqueda sin filtro
+  oficial duro y Ajustes visible en modo offline.
+- **iOS sigue en su propia versión** (1.4.7 / 21). Solo cambia la APK de Android.
+
 ## Novedades de la 1.6.2
 
 - **Biblioteca protegida ante actualizaciones**: el estado local (likes,
