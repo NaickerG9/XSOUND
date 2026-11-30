@@ -199,12 +199,11 @@ class YouTubeService {
     }
   }
 
-  /// Delegamos en las reglas puras de [TrackRanking]. Si hay resultados del
-  /// canal original, solo se muestran esos; los demás quedan como respaldo.
+  /// Ordena con [TrackRanking]: prioriza coincidencias y canales oficiales,
+  /// pero no oculta resultados válidos. Filtrar en duro hacía que canciones
+  /// reales desaparecieran de la búsqueda.
   List<Track> _rankResults(String query, List<Track> tracks) {
-    final ranked = TrackRanking.rankSearch(query, tracks);
-    final official = ranked.where(TrackRanking.isOfficialTrack).toList();
-    return official.isNotEmpty ? official : ranked;
+    return TrackRanking.rankSearch(query, tracks);
   }
 
   final Map<String, ({int at, List<MusicAlbum> albums})> _albumSearchCache = {};

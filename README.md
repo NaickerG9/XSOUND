@@ -17,6 +17,31 @@ Teléfono (Flutter + just_audio + youtube_explode)  -->  YouTube
 Dispositivo A  -- archivo .json -->  Dispositivo B   (sin red, sin cuenta)
 ```
 
+## Novedades de la 1.6.2
+
+- **Biblioteca protegida ante actualizaciones**: el estado local (likes,
+  playlists, descargas, historial, artista más escuchado y ajustes) ahora se
+  guarda con escritura atómica y copia de respaldo `.bak`. Si un guardado se
+  interrumpe durante una actualización o cierre forzado, la app recupera el
+  respaldo en lugar de arrancar vacía.
+- **Artista más escuchado persistente**: se guarda también la canción de
+  referencia de cada artista, así el perfil de Inicio no desaparece aunque
+  falten metadatos en caché tras reiniciar.
+- **Crossfade más fluido**: el relevo entre canciones silencia la pista
+  principal, pasa la canción saliente al segundo reproductor en la posición
+  actual y solo después carga la nueva. Se elimina el corte y el salto atrás
+  que se oía al cambiar de canción.
+- **Búsquedas sin filtro duro**: los resultados ya no se ocultan cuando no se
+  detectan como “oficiales”; los canales oficiales siguen priorizados, pero
+  también aparecen otras versiones válidas. Se mantiene el perfil de artista.
+- **Ajustes visible sin conexión**: el encabezado de Biblioteca ya no empuja
+  fuera de pantalla el icono de configuración cuando aparece el chip de modo
+  offline.
+- **Auditoría y endurecimiento Android**: backup en nube desactivado, reglas de
+  extracción de datos, `MainActivity` no exportada, R8/minify/shrink activados
+  en release y build con ofuscación de Dart/símbolos separados.
+- **iOS sigue en su propia versión** (1.4.7 / 21). Solo cambia la APK de Android.
+
 ## Novedades de la 1.6.1
 
 - **Un solo QR para toda la playlist**: se eliminaron las partes. El QR vuelve

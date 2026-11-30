@@ -774,19 +774,18 @@ class PlayerService extends ChangeNotifier {
 
     final fromIndex = _index;
     final fromSource = player.audioSource!;
-    final fromPosition = player.position;
     final track = _queue[index];
     final item = _mediaItemFor(track);
     final outgoing = _outgoing ??= AudioPlayer();
 
     try {
-      // Si ya había otro fundido en curso (por ejemplo se pulsó siguiente dos
-      // veces), reutilizamos el reproductor de salida sin solapar tres pistas.
+      // Preparamos la pista saliente sin tocar el reproductor principal: así
+      // la canción actual sigue sonando hasta el momento exacto del relevo.
       await outgoing.pause();
       await outgoing.clearAudioSources();
       await outgoing.setAudioSource(fromSource);
-      await outgoing.seek(fromPosition);
-      // Salimos del volumen que ya tenía la pista, no de un salto al 100%.
+      final handoffPosition = player.position;
+      await outgoing.seek(handoffPosition);
       await outgoing.setVolume((_userVolume * _fade).clamp(0.0, 1.0));
     } catch (_) {
       await _cancelCrossfade(token);
@@ -800,15 +799,19 @@ class PlayerService extends ChangeNotifier {
     notifyListeners();
     _fade = 0;
     try {
+      // Relevo sin corte: silenciamos la principal, arrancamos la saliente en
+      // el mismo punto y solo entonces cargamos la nueva canción en la principal.
       await player.setVolume(0);
+      await outgoing.play();
       await player.setAudioSource(source);
     } catch (e) {
       errorMessage = _friendlyError(e);
+      try {
+        await outgoing.pause();
+      } catch (_) {}
       await _cancelCrossfade(token);
       if (fromIndex >= 0) _index = fromIndex;
       notifyListeners();
-      // Si el reproductor se quedó sin fuente, recargamos la canción anterior
-      // para no dejar la sesión muda.
       if (player.audioSource == null && fromIndex >= 0) {
         unawaited(_loadCurrent());
       }
@@ -819,7 +822,6 @@ class PlayerService extends ChangeNotifier {
     handler?.setItem(item);
     library.addRecent(track);
     _loading = false;
-    unawaited(outgoing.play().catchError((Object _) {}));
     unawaited(player.play().catchError(_handlePlaybackError));
 
     final ms = library.crossfadeSeconds * 1000.0;

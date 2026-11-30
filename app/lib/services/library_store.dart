@@ -57,6 +57,7 @@ class LibraryStore extends ChangeNotifier {
   final Map<String, double> _lyricOffsets = {};
   final Map<String, int> _artistSeconds = {};
   final Map<String, String> _artistNames = {};
+  final Map<String, Track> _artistTracks = {};
   final Map<String, int> _coverVersions = {};
   final Set<String> _customCovers = {};
   final Set<String> _followedArtists = {};
@@ -176,6 +177,7 @@ class LibraryStore extends ChangeNotifier {
     if (key.isEmpty) return;
     _artistSeconds[key] = (_artistSeconds[key] ?? 0) + seconds;
     _artistNames[key] = track.cleanArtist;
+    _artistTracks[key] = track;
     // Guardamos como mucho una vez por minuto: no queremos escribir el JSON
     // cada vez que el contador hace ruido.
     final saveTick = ++_listenTicks % 6 == 0;
@@ -215,15 +217,25 @@ class LibraryStore extends ChangeNotifier {
     }
     final stats = <ArtistStat>[];
     _artistSeconds.forEach((key, seconds) {
-      final track = byKey[key];
-      if (track == null || seconds <= 0) return;
+      final track = byKey[key] ?? _artistTracks[key];
+      if (seconds <= 0) return;
+      final name = _artistNames[key] ?? track?.cleanArtist ?? '';
+      if (name.isEmpty && track == null) return;
       stats.add(
         ArtistStat(
           key: key,
-          name: _artistNames[key] ?? track.cleanArtist,
+          name: name.isNotEmpty ? name : track!.cleanArtist,
           seconds: seconds,
-          track: track,
-          songCount: counts[key] ?? 1,
+          track:
+              track ??
+              Track(
+                id: '',
+                title: name,
+                artist: name,
+                thumbnail: '',
+                duration: 0,
+              ),
+          songCount: counts[key] ?? 0,
         ),
       );
     });
@@ -261,11 +273,10 @@ class LibraryStore extends ChangeNotifier {
     _stateFile = File('${_root!.path}/state.json');
     _collectionsFile = File('${_root!.path}/collections.json');
 
-    if (await _stateFile!.exists()) {
+    final rawState = await _readJsonWithBackup(_stateFile!);
+    if (rawState is Map) {
       try {
-        final data = jsonDecode(
-          await _stateFile!.readAsString(),
-        ) as Map<String, dynamic>;
+        final data = Map<String, dynamic>.from(rawState);
         _autoDownloadOnLike = data['autoDownloadOnLike'] as bool? ?? true;
         _dataSaver = data['dataSaver'] as bool? ?? false;
         _offlineMode = data['offlineMode'] as bool? ?? false;
@@ -296,12 +307,14 @@ class LibraryStore extends ChangeNotifier {
           if (item is String && item.trim().isNotEmpty) _searches.add(item);
         }
         for (final item in (data['liked'] as List? ?? const [])) {
-          if (item is Map)
+          if (item is Map) {
             _liked.add(Track.fromJson(Map<String, dynamic>.from(item)));
+          }
         }
         for (final item in (data['recents'] as List? ?? const [])) {
-          if (item is Map)
+          if (item is Map) {
             _recents.add(Track.fromJson(Map<String, dynamic>.from(item)));
+          }
         }
         final dl = data['downloads'] as Map? ?? const {};
         dl.forEach((key, value) {
@@ -338,6 +351,18 @@ class LibraryStore extends ChangeNotifier {
             if (key is String && value is String) _artistNames[key] = value;
           });
         }
+        final artistTracks = data['artistTracks'];
+        if (artistTracks is Map) {
+          artistTracks.forEach((key, value) {
+            if (key is String && value is Map) {
+              try {
+                _artistTracks[key] = Track.fromJson(
+                  Map<String, dynamic>.from(value),
+                );
+              } catch (_) {}
+            }
+          });
+        }
         final covers = data['customCovers'];
         if (covers is List) {
           for (final value in covers) {
@@ -352,8 +377,8 @@ class LibraryStore extends ChangeNotifier {
             }
           }
         }
-      } catch (_) {
-        // estado corrupto: seguimos con biblioteca vacia
+      } catch (e, st) {
+        debugPrint('No se pudo restaurar el estado local: $e\n$st');
       }
     }
 
@@ -367,10 +392,10 @@ class LibraryStore extends ChangeNotifier {
 
   Future<void> _loadCollections() async {
     final file = _collectionsFile;
-    if (file == null || !await file.exists()) return;
+    if (file == null) return;
+    final raw = await _readJsonWithBackup(file);
+    if (raw is! Map) return;
     try {
-      final raw = jsonDecode(await file.readAsString());
-      if (raw is! Map) return;
       for (final item in (raw['collections'] as List? ?? const [])) {
         if (item is! Map) continue;
         final collection = MusicCollection.fromJson(
@@ -381,8 +406,8 @@ class LibraryStore extends ChangeNotifier {
           _metaCache[t.id] = t;
         }
       }
-    } catch (_) {
-      // archivo corrupto: seguimos sin playlists
+    } catch (e, st) {
+      debugPrint('No se pudieron cargar las colecciones: $e\n$st');
     }
   }
 
@@ -976,18 +1001,86 @@ class LibraryStore extends ChangeNotifier {
   }
 
   // ------------------------------------------------------------- persistencia
+  /// Lee JSON desde [file] y, si está corrupto o incompleto, intenta el backup
+  /// `.bak`. Así una escritura interrumpida (actualización, cierre forzado,
+  /// batería) no borra la biblioteca del usuario.
+  Future<Object?> _readJsonWithBackup(File file) async {
+    Future<Object?> tryRead(File f) async {
+      if (!await f.exists()) return null;
+      final text = await f.readAsString();
+      if (text.trim().isEmpty) return null;
+      return jsonDecode(text);
+    }
+
+    try {
+      final data = await tryRead(file);
+      if (data != null) return data;
+    } catch (e, st) {
+      debugPrint('Estado local corrupto en ${file.path}: $e\n$st');
+      try {
+        final corrupt = File('${file.path}.corrupt');
+        if (await file.exists()) await file.copy(corrupt.path);
+      } catch (_) {}
+    }
+
+    final backup = File('${file.path}.bak');
+    try {
+      final data = await tryRead(backup);
+      if (data != null) {
+        debugPrint('Restaurando estado desde backup: ${backup.path}');
+        try {
+          await backup.copy(file.path);
+        } catch (_) {}
+        return data;
+      }
+    } catch (e, st) {
+      debugPrint('Backup corrupto en ${backup.path}: $e\n$st');
+    }
+    return null;
+  }
+
+  /// Escritura atómica: escribe en un temporal, hace backup del anterior y
+  /// renombra. Evita que un corte a mitad de escritura deje un JSON vacío.
+  Future<void> _atomicWrite(File file, String contents) async {
+    final tmp = File('${file.path}.tmp');
+    final backup = File('${file.path}.bak');
+    try {
+      await tmp.writeAsString(contents, flush: true);
+      if (await file.exists()) {
+        try {
+          await file.rename(backup.path);
+        } catch (_) {
+          try {
+            await file.copy(backup.path);
+          } catch (_) {}
+        }
+      }
+      await tmp.rename(file.path);
+    } catch (e, st) {
+      debugPrint('No se pudo guardar ${file.path}: $e\n$st');
+      try {
+        if (await tmp.exists()) await tmp.delete();
+      } catch (_) {}
+      // Si el archivo principal no quedó, intentamos restaurar el backup.
+      try {
+        if (!await file.exists() && await backup.exists()) {
+          await backup.copy(file.path);
+        }
+      } catch (_) {}
+    }
+  }
+
   void _saveCollections() {
     final file = _collectionsFile;
     if (file == null) return;
-    try {
-      unawaited(
-        file.writeAsString(
-          jsonEncode({
-            'collections': _collections.map((c) => c.toJson()).toList(),
-          }),
-        ),
-      );
-    } catch (_) {}
+    unawaited(
+      _atomicWrite(
+        file,
+        jsonEncode({
+          'collections': _collections.map((c) => c.toJson()).toList(),
+        }),
+      ),
+    );
   }
 
   void _scheduleSave() {
@@ -1017,6 +1110,9 @@ class LibraryStore extends ChangeNotifier {
       'lastNotifiedBuild': _lastNotifiedBuild,
       'artistSeconds': _artistSeconds,
       'artistNames': _artistNames,
+      'artistTracks': {
+        for (final e in _artistTracks.entries) e.key: e.value.toJson(),
+      },
       'customCovers': _customCovers.toList(),
       'followedArtists': _followedArtists.toList(),
       'searches': _searches,
@@ -1032,7 +1128,7 @@ class LibraryStore extends ChangeNotifier {
             },
       },
     };
-    unawaited(file.writeAsString(jsonEncode(data)));
+    unawaited(_atomicWrite(file, jsonEncode(data)));
   }
 
   @override

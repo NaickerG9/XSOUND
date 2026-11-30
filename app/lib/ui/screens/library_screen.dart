@@ -150,17 +150,26 @@ class _LibraryScreenState extends State<LibraryScreen>
               children: [
                 const BrandBadge(size: 38),
                 const SizedBox(width: 12),
-                Text(
-                  'Tu biblioteca',
-                  style: TextStyle(
-                    fontSize: wide ? 32 : 26,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -1,
+                Flexible(
+                  child: Text(
+                    'Tu biblioteca',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: wide ? 32 : 26,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -1,
+                    ),
                   ),
                 ),
                 if (offline) ...[
                   const SizedBox(width: 10),
-                  _OfflineChip(track: context.read<PlayerService>().current),
+                  Flexible(
+                    flex: 0,
+                    child: _OfflineChip(
+                      track: context.read<PlayerService>().current,
+                    ),
+                  ),
                 ],
                 const Spacer(),
                 IconAction(
