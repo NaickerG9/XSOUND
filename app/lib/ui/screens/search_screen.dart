@@ -820,6 +820,7 @@ class _SearchScreenState extends State<SearchScreen>
     final top = _topArtist;
     final topTrack = _results.isNotEmpty ? _results.first : null;
     final showArtists = _artists
+        .where((a) => !_looksLikeSongQuery(a))
         .where((a) => top == null || a.normalized != top.normalized)
         .take(8)
         .toList();
@@ -1062,27 +1063,28 @@ class _SearchScreenState extends State<SearchScreen>
 
   Widget _artistList(BuildContext context) {
     if (_loading) return const _SongSkeleton();
+    final visibleArtists = _artists
+        .where((a) => !_looksLikeSongQuery(a))
+        .toList();
 
-    if (_artists.isEmpty) {
+    if (visibleArtists.isEmpty) {
       return EmptyState(
         icon: Icons.person_search_rounded,
         title: 'Sin artistas',
-        subtitle: 'No encontramos artistas para "$_query".',
+        subtitle: 'No encontramos artistas claros para "$_query".',
       );
     }
 
+    final top = _topArtist;
     return ListView(
       padding: const EdgeInsets.fromLTRB(14, 6, 14, 168),
       children: [
-        if (_topArtist != null)
+        if (top != null)
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 2, 4, 14),
-            child: _TopArtistCard(
-              artist: _topArtist!,
-              onTap: () => _openArtist(_topArtist!),
-            ),
+            child: _TopArtistCard(artist: top, onTap: () => _openArtist(top)),
           ),
-        for (final artist in _artists)
+        for (final artist in visibleArtists)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
             child: _ArtistRow(artist: artist, onTap: () => _openArtist(artist)),
@@ -1091,15 +1093,36 @@ class _SearchScreenState extends State<SearchScreen>
     );
   }
 
+  bool _looksLikeSongQuery(_ArtistHit artist) {
+    final q = KnownArtists.normalize(_query);
+    if (q.isEmpty) return false;
+    final name = artist.normalized;
+    final sameAsQuery =
+        name == q || (q.length >= 3 && name.contains(q) && q.contains(name));
+    if (!sameAsQuery || artist.verified || artist.tracks.length >= 2)
+      return false;
+    final topTrack = _results.isNotEmpty ? _results.first : null;
+    if (topTrack == null) return false;
+    final title = KnownArtists.normalize(topTrack.title);
+    return title == q || (q.length >= 3 && title.contains(q));
+  }
+
   _ArtistHit? get _topArtist {
     final q = KnownArtists.normalize(_query);
     if (q.isEmpty || _artists.isEmpty) return null;
     final first = _artists.first;
     final name = first.normalized;
     if (name.isEmpty) return null;
-    final match =
-        name == q || name.contains(q) || (q.length > 2 && q.contains(name));
-    return match ? first : null;
+
+    final exact = name == q;
+    final nameHasQuery = q.length >= 3 && name.contains(q);
+    final queryHasName = name.length >= 4 && q.contains(name);
+    final strongArtist =
+        exact ||
+        (nameHasQuery && (first.verified || first.tracks.length >= 2)) ||
+        (queryHasName && (first.verified || first.tracks.length >= 2));
+    if (!strongArtist || _looksLikeSongQuery(first)) return null;
+    return first;
   }
 
   void _openArtist(_ArtistHit artist) {

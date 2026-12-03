@@ -17,6 +17,16 @@ Teléfono (Flutter + just_audio + youtube_explode)  -->  YouTube
 Dispositivo A  -- archivo .json -->  Dispositivo B   (sin red, sin cuenta)
 ```
 
+## Novedades de la 1.6.5
+
+- **Búsqueda: artista correcto**: si la consulta coincide con el nombre de una
+  canción y los metadatos no identifican claramente al dueño, la búsqueda ya no
+  muestra ese título como “artista”; prioriza la canción y oculta artistas
+  ambiguos.
+- **Incluye mejoras de 1.6.4**: vista de búsqueda ordenada (Todo/canciones/
+  artistas/álbumes), búsqueda más resistente y gestión de álbumes guardados.
+- **iOS sigue en su propia versión** (1.4.7 / 21). Solo cambia la APK de Android.
+
 ## Novedades de la 1.6.4
 
 - **Búsqueda más ordenada y resistente**: la pantalla de búsqueda ahora tiene
