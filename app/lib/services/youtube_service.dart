@@ -119,50 +119,96 @@ class YouTubeService {
     }
 
     final sw = Stopwatch()..start();
+    final raw = <Track>[];
+    final seenIds = <String>{};
+    void addAll(Iterable<Track> tracks) {
+      for (final t in tracks) {
+        if (t.id.isEmpty || !seenIds.add(t.id)) continue;
+        raw.add(t);
+      }
+    }
+
     Object? error;
     try {
       final items = await _vision.search(q, limit: limit);
-      var raw = items.map(_fromSearch).toList();
-      raw = await _withOriginalChannel(q, raw, limit);
-      final tracks = _rankResults(q, raw);
-      _latencyMs = sw.elapsedMilliseconds;
-      _online = true;
-      _searchCache[key] = tracks;
-      _searchTime[key] = DateTime.now().millisecondsSinceEpoch;
-      return tracks;
+      addAll(items.map(_fromSearch));
     } catch (e) {
       error = e;
     }
 
-    // Respaldo: la libreria clasica, por si YouTube cambia algo.
-    try {
-      final results = await _yt.search.search(q);
-      var tracks = <Track>[];
-      for (final video in results.take(limit)) {
-        if (video.isLive) continue;
-        tracks.add(_toTrack(video));
+    // Si la búsqueda principal devolvió poco o nada, probamos respaldo
+    // y una variante simple para no perder canciones por redacción.
+    if (raw.length < 5) {
+      try {
+        final results = await _yt.search.search(q);
+        addAll(results.take(limit).where((v) => !v.isLive).map(_toTrack));
+      } catch (e) {
+        error ??= e;
       }
-      tracks = await _withOriginalChannel(
-        q,
-        tracks,
-        limit,
-        classicFallback: true,
-      );
-      final ranked = _rankResults(q, tracks);
-      if (ranked.isEmpty) {
-        throw YouTubeException('No encontramos canciones para esa búsqueda.');
+    }
+
+    if (raw.isNotEmpty && !_hasStrongMatch(q, raw)) {
+      try {
+        final alt = await _vision.search('$q audio', limit: 12);
+        addAll(alt.map(_fromSearch));
+      } catch (_) {}
+    }
+
+    var merged = await _withOriginalChannel(q, raw, limit);
+    var tracks = _rankResults(q, merged);
+
+    // Último intento: consulta clásica si seguimos sin nada útil.
+    if (tracks.isEmpty) {
+      try {
+        final results = await _yt.search.search(q);
+        final fallback = results
+            .take(limit)
+            .where((v) => !v.isLive)
+            .map(_toTrack)
+            .toList();
+        merged = await _withOriginalChannel(
+          q,
+          fallback,
+          limit,
+          classicFallback: true,
+        );
+        tracks = _rankResults(q, merged);
+      } catch (e) {
+        error ??= e;
       }
-      _latencyMs = sw.elapsedMilliseconds;
-      _online = true;
-      _searchCache[key] = ranked;
-      _searchTime[key] = DateTime.now().millisecondsSinceEpoch;
-      return ranked;
-    } catch (_) {
+    }
+
+    if (tracks.isEmpty) {
       _online = false;
       throw YouTubeException(
-        _friendly(error, fallback: 'No se pudo buscar en YouTube.'),
+        _friendly(
+          error,
+          fallback: 'No encontramos canciones para esa búsqueda.',
+        ),
       );
     }
+
+    _latencyMs = sw.elapsedMilliseconds;
+    _online = true;
+    _searchCache[key] = tracks;
+    _searchTime[key] = DateTime.now().millisecondsSinceEpoch;
+    return tracks;
+  }
+
+  bool _hasStrongMatch(String query, List<Track> tracks) {
+    final q = TrackRanking.normalize(query);
+    if (q.isEmpty) return false;
+    final tokens = q.split(' ').where((t) => t.length > 1).toList();
+    for (final t in tracks.take(8)) {
+      final title = TrackRanking.normalize(t.title);
+      final artist = TrackRanking.normalize(t.cleanArtist);
+      final haystack = '$title $artist';
+      if (haystack.contains(q)) return true;
+      if (tokens.isNotEmpty && tokens.every((tok) => haystack.contains(tok))) {
+        return true;
+      }
+    }
+    return false;
   }
 
   /// Si la primera tanda no trae nada del canal original, repite la búsqueda
@@ -565,7 +611,7 @@ class YouTubeService {
   static String fallbackThumbUrl(String id) =>
       'https://i.ytimg.com/vi/$id/mqdefault.jpg';
 
-  String _friendly(Object e, {required String fallback}) {
+  String _friendly(Object? e, {required String fallback}) {
     final text = e.toString().toLowerCase();
     if (text.contains('socket') ||
         text.contains('connection') ||

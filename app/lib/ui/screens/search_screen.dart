@@ -736,35 +736,221 @@ class _SearchScreenState extends State<SearchScreen>
           child: Row(
             children: [
               _ModeTab(
-                label: 'Canciones',
-                count: _loading ? null : _results.length,
+                label: 'Todo',
+                count: null,
                 selected: _mode == 0,
                 onTap: () => setState(() => _mode = 0),
               ),
               const SizedBox(width: 8),
               _ModeTab(
-                label: 'Artistas',
-                count: _loading ? null : _artists.length,
+                label: 'Canciones',
+                count: _loading ? null : _results.length,
                 selected: _mode == 1,
                 onTap: () => setState(() => _mode = 1),
               ),
               const SizedBox(width: 8),
               _ModeTab(
-                label: 'Álbumes',
-                count: _albumsLoading ? null : _albums.length,
+                label: 'Artistas',
+                count: _loading ? null : _artists.length,
                 selected: _mode == 2,
                 onTap: () => setState(() => _mode = 2),
+              ),
+              const SizedBox(width: 8),
+              _ModeTab(
+                label: 'Álbumes',
+                count: _albumsLoading ? null : _albums.length,
+                selected: _mode == 3,
+                onTap: () => setState(() => _mode = 3),
               ),
             ],
           ),
         ),
         Expanded(
           child: switch (_mode) {
-            0 => _songs(context),
-            1 => _artistList(context),
+            0 => _allResults(context),
+            1 => _songs(context),
+            2 => _artistList(context),
             _ => _albumGrid(context),
           },
         ),
+      ],
+    );
+  }
+
+  Widget _allResults(BuildContext context) {
+    if (_loading && _results.isEmpty) return const _SongSkeleton();
+    if (_error != null &&
+        _results.isEmpty &&
+        _artists.isEmpty &&
+        _albums.isEmpty) {
+      return EmptyState(
+        icon: Icons.wifi_off_rounded,
+        title: 'No se pudo buscar',
+        subtitle: _error,
+        action: FilledButton(
+          onPressed: () => _runSearch(_query),
+          style: FilledButton.styleFrom(
+            backgroundColor: XC.accent,
+            foregroundColor: Colors.black,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(999),
+            ),
+          ),
+          child: const Text(
+            'Reintentar',
+            style: TextStyle(fontWeight: FontWeight.w800),
+          ),
+        ),
+      );
+    }
+    if (!_loading &&
+        !_albumsLoading &&
+        _results.isEmpty &&
+        _artists.isEmpty &&
+        _albums.isEmpty) {
+      return EmptyState(
+        icon: Icons.search_off_rounded,
+        title: 'Sin resultados',
+        subtitle:
+            'No encontramos resultados para "$_query". Prueba con otro nombre o artista.',
+      );
+    }
+
+    final player = context.read<PlayerService>();
+    final top = _topArtist;
+    final topTrack = _results.isNotEmpty ? _results.first : null;
+    final showArtists = _artists
+        .where((a) => top == null || a.normalized != top.normalized)
+        .take(8)
+        .toList();
+    final songPreview = _results.take(8).toList();
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(14, 4, 14, 168),
+      children: [
+        if (top != null) ...[
+          const _SectionTitle('Mejor resultado'),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 2, 4, 14),
+            child: _TopArtistCard(artist: top, onTap: () => _openArtist(top)),
+          ),
+        ] else if (topTrack != null) ...[
+          const _SectionTitle('Mejor resultado'),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(2, 2, 2, 14),
+            child: TrackTile(
+              track: topTrack,
+              queueContext: _results,
+              contextLabel: 'Búsqueda: $_query',
+              onTap: () => player.playTrack(
+                topTrack,
+                contextLabel: 'Radio · ${topTrack.cleanArtist}',
+              ),
+              onArtistTap: () => ArtistPage.open(
+                context,
+                name: topTrack.artist,
+                channelId: topTrack.channelId,
+                verified: topTrack.isVerified,
+              ),
+              onMore: () => showTrackMenu(
+                context,
+                topTrack,
+                queue: _results,
+                contextLabel: 'Búsqueda: $_query',
+              ),
+            ),
+          ),
+        ],
+        if (showArtists.isNotEmpty) ...[
+          _SectionHeader(
+            title: 'Artistas',
+            action: _artists.length > showArtists.length ? 'Ver todos' : null,
+            onAction: () => setState(() => _mode = 2),
+          ),
+          SizedBox(
+            height: 132,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              itemCount: showArtists.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 12),
+              itemBuilder: (context, i) => _ArtistMini(
+                artist: showArtists[i],
+                onTap: () => _openArtist(showArtists[i]),
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+        ],
+        if (songPreview.isNotEmpty) ...[
+          _SectionHeader(
+            title: 'Canciones',
+            action: _results.length > songPreview.length ? 'Ver todas' : null,
+            onAction: () => setState(() => _mode = 1),
+          ),
+          for (var i = 0; i < songPreview.length; i++)
+            TrackTile(
+              track: songPreview[i],
+              queueContext: _results,
+              contextLabel: 'Radio · ${songPreview[i].cleanArtist}',
+              onTap: () => player.playTrack(
+                songPreview[i],
+                contextLabel: 'Radio · ${songPreview[i].cleanArtist}',
+              ),
+              onArtistTap: () => ArtistPage.open(
+                context,
+                name: songPreview[i].artist,
+                channelId: songPreview[i].channelId,
+                verified: songPreview[i].isVerified,
+              ),
+              onMore: () => showTrackMenu(
+                context,
+                songPreview[i],
+                queue: _results,
+                contextLabel: 'Búsqueda: $_query',
+              ),
+            ),
+          const SizedBox(height: 14),
+        ],
+        if (_albumsLoading && _albums.isEmpty)
+          const Padding(
+            padding: EdgeInsets.all(18),
+            child: ShimmerBox(height: 120, radius: 16),
+          )
+        else if (_albums.isNotEmpty) ...[
+          _SectionHeader(
+            title: 'Álbumes',
+            action: _albums.length > 6 ? 'Ver todos' : null,
+            onAction: () => setState(() => _mode = 3),
+          ),
+          SizedBox(
+            height: 210,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              itemCount: _albums.take(10).length,
+              separatorBuilder: (_, __) => const SizedBox(width: 12),
+              itemBuilder: (context, i) {
+                final album = _albums[i];
+                return SizedBox(
+                  width: 140,
+                  child: _AlbumCard(
+                    album: album,
+                    onTap: () => AlbumPage.open(context, album),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+        if (_error != null && _results.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Text(
+              'Algunas canciones no se pudieron cargar: $_error',
+              style: const TextStyle(fontSize: 11.5, color: XC.textDim),
+            ),
+          ),
       ],
     );
   }
@@ -994,6 +1180,125 @@ class _SearchScreenState extends State<SearchScreen>
       mainAxisSpacing: 18,
       crossAxisSpacing: 14,
       childAspectRatio: 0.72,
+    );
+  }
+}
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.title);
+  final String title;
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(6, 4, 6, 10),
+      child: Text(
+        title,
+        style: const TextStyle(
+          fontSize: 18,
+          fontWeight: FontWeight.w800,
+          letterSpacing: -0.3,
+        ),
+      ),
+    );
+  }
+}
+
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({required this.title, this.action, this.onAction});
+  final String title;
+  final String? action;
+  final VoidCallback? onAction;
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(6, 2, 2, 8),
+      child: Row(
+        children: [
+          Text(
+            title,
+            style: const TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.3,
+            ),
+          ),
+          const Spacer(),
+          if (action != null)
+            TextButton(
+              onPressed: onAction,
+              style: TextButton.styleFrom(
+                foregroundColor: XC.textDim,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+              ),
+              child: Text(
+                action!,
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ArtistMini extends StatelessWidget {
+  const _ArtistMini({required this.artist, required this.onTap});
+  final _ArtistHit artist;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: SizedBox(
+        width: 92,
+        child: Column(
+          children: [
+            ClipOval(
+              child: artist.cover.isEmpty
+                  ? Container(
+                      width: 78,
+                      height: 78,
+                      color: XC.bgSoft,
+                      child: const Icon(
+                        Icons.person_rounded,
+                        color: XC.textDim,
+                      ),
+                    )
+                  : Image.network(
+                      artist.cover,
+                      width: 78,
+                      height: 78,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => Container(
+                        width: 78,
+                        height: 78,
+                        color: XC.bgSoft,
+                        child: const Icon(
+                          Icons.person_rounded,
+                          color: XC.textDim,
+                        ),
+                      ),
+                    ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              artist.name,
+              maxLines: 2,
+              textAlign: TextAlign.center,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                height: 1.25,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

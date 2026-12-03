@@ -14,6 +14,7 @@ import '../widgets/ambient.dart';
 import '../widgets/common.dart';
 import '../widgets/mini_player.dart';
 import '../widgets/playlist_share_sheet.dart';
+import '../widgets/track_menu.dart';
 import '../widgets/track_tile.dart';
 import '../transitions.dart';
 
@@ -189,6 +190,134 @@ class _AlbumPageState extends State<AlbumPage> {
     await showPlaylistShareSheet(context, collection);
   }
 
+  Future<void> _showAlbumMenu() async {
+    final saved = _saved;
+    if (saved == null || !mounted) return;
+    final library = context.read<LibraryStore>();
+    final downloads = context.read<DownloadManager>();
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: XC.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 10),
+            Container(
+              width: 36,
+              height: 4,
+              decoration: BoxDecoration(
+                color: Colors.white24,
+                borderRadius: BorderRadius.circular(4),
+              ),
+            ),
+            ListTile(
+              leading: const Icon(Icons.edit_rounded),
+              title: const Text('Renombrar álbum'),
+              onTap: () => Navigator.of(ctx).pop('rename'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.playlist_remove_rounded),
+              title: const Text('Eliminar descargas del álbum'),
+              onTap: () => Navigator.of(ctx).pop('clear'),
+            ),
+            ListTile(
+              leading: const Icon(
+                Icons.delete_outline_rounded,
+                color: XC.danger,
+              ),
+              title: const Text(
+                'Eliminar de la biblioteca',
+                style: TextStyle(color: XC.danger),
+              ),
+              onTap: () => Navigator.of(ctx).pop('delete'),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || action == null) return;
+    switch (action) {
+      case 'rename':
+        final controller = TextEditingController(text: saved.name);
+        final name = await showDialog<String>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('Renombrar álbum'),
+            content: TextField(
+              controller: controller,
+              autofocus: true,
+              decoration: const InputDecoration(hintText: 'Nombre'),
+              onSubmitted: (v) => Navigator.of(ctx).pop(v),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(),
+                child: const Text('Cancelar'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.of(ctx).pop(controller.text),
+                style: FilledButton.styleFrom(
+                  backgroundColor: XC.accent,
+                  foregroundColor: Colors.black,
+                ),
+                child: const Text('Guardar'),
+              ),
+            ],
+          ),
+        );
+        if (name != null && mounted) {
+          library.renameCollection(saved.id, name);
+          setState(() {
+            _album = MusicAlbum(
+              browseId: _album.browseId,
+              name: name.trim().isEmpty ? _album.name : name.trim(),
+              artist: _album.artist,
+              coverUrl: _album.coverUrl,
+              year: _album.year,
+              tracks: _album.tracks,
+            );
+          });
+        }
+      case 'clear':
+        for (final t in saved.tracks) {
+          if (library.isDownloaded(t.id)) {
+            await downloads.remove(t);
+          }
+        }
+        if (mounted) showToast(context, 'Descargas del álbum eliminadas');
+      case 'delete':
+        final ok = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('¿Eliminar álbum?'),
+            content: const Text(
+              'Se quita de tu biblioteca. Las canciones descargadas se quedan en Descargas.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(false),
+                child: const Text('Cancelar'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.of(ctx).pop(true),
+                style: FilledButton.styleFrom(backgroundColor: XC.danger),
+                child: const Text('Eliminar'),
+              ),
+            ],
+          ),
+        );
+        if (ok == true && mounted) {
+          library.deleteCollection(saved.id);
+          Navigator.of(context).maybePop();
+        }
+    }
+  }
+
   Future<void> _downloadAll() async {
     if (_baseTracks.isEmpty) return;
     final downloads = context.read<DownloadManager>();
@@ -287,6 +416,7 @@ class _AlbumPageState extends State<AlbumPage> {
                       onToggleSearch: () =>
                           setState(() => _searching = !_searching),
                       onSave: _save,
+                      onMore: _showAlbumMenu,
                     ),
                   ),
                 ),
@@ -453,6 +583,13 @@ class _AlbumPageState extends State<AlbumPage> {
                             animatedCovers: true,
                             showIndex: true,
                             index: i,
+                            onMore: () => showTrackMenu(
+                              context,
+                              track,
+                              queue: total,
+                              contextLabel: 'Álbum · ${_album.name}',
+                              collectionId: saved?.id,
+                            ),
                           ),
                         );
                       },
@@ -607,6 +744,7 @@ class _Controls extends StatelessWidget {
     required this.searching,
     required this.onToggleSearch,
     required this.onSave,
+    required this.onMore,
   });
 
   final MusicAlbum album;
@@ -616,6 +754,7 @@ class _Controls extends StatelessWidget {
   final bool searching;
   final VoidCallback onToggleSearch;
   final VoidCallback onSave;
+  final VoidCallback? onMore;
 
   @override
   Widget build(BuildContext context) {
@@ -678,6 +817,13 @@ class _Controls extends StatelessWidget {
           tooltip: 'Buscar en el álbum',
           onPressed: onToggleSearch,
         ),
+        if (saved != null)
+          IconButton(
+            icon: const Icon(Icons.more_horiz_rounded, size: 22),
+            color: XC.textSoft,
+            tooltip: 'Opciones del álbum',
+            onPressed: loading ? null : onMore,
+          ),
       ],
     );
   }

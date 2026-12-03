@@ -17,6 +17,22 @@ Teléfono (Flutter + just_audio + youtube_explode)  -->  YouTube
 Dispositivo A  -- archivo .json -->  Dispositivo B   (sin red, sin cuenta)
 ```
 
+## Novedades de la 1.6.4
+
+- **Búsqueda más ordenada y resistente**: la pantalla de búsqueda ahora tiene
+  vista "Todo" con secciones de mejor resultado, artistas, canciones y álbumes,
+  además de las pestañas por tipo. La búsqueda combina fuentes de YouTube,
+  reintenta con respaldo cuando hay pocos resultados y evita perder canciones
+  válidas por coincidencias estrictas.
+- **Gestión de álbumes en biblioteca**: desde la página de un álbum guardado se
+  puede renombrar, eliminar de la biblioteca y borrar sus descargas. Las
+  canciones del álbum muestran el menú contextual para quitarlas de la lista u
+  otras acciones.
+- **Nota sobre versiones de audio**: XSOUND usa fuentes de YouTube; puede
+  priorizar y mostrar mejor las versiones disponibles en YouTube, pero no puede
+  reemplazar el audio por una versión exclusiva de Spotify.
+- **iOS sigue en su propia versión** (1.4.7 / 21). Solo cambia la APK de Android.
+
 ## Novedades de la 1.6.3
 
 - **Firma de release configurada**: el build de Android usa configuración de
