@@ -17,6 +17,14 @@ Teléfono (Flutter + just_audio + youtube_explode)  -->  YouTube
 Dispositivo A  -- archivo .json -->  Dispositivo B   (sin red, sin cuenta)
 ```
 
+## Novedades de la 1.6.6
+
+- **Búsqueda sin artistas falsos**: cuando la consulta parece ser una canción,
+  XSOUND ya no muestra nombres de canciones como artistas ni rellena la sección
+  de artistas con coincidencias ambiguas. La sección de artistas solo aparece
+  cuando la búsqueda parece ser por artista.
+- **iOS sigue en su propia versión** (1.4.7 / 21). Solo cambia la APK de Android.
+
 ## Novedades de la 1.6.5
 
 - **Búsqueda: artista correcto**: si la consulta coincide con el nombre de una

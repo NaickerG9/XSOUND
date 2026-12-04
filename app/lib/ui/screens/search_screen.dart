@@ -862,7 +862,7 @@ class _SearchScreenState extends State<SearchScreen>
             ),
           ),
         ],
-        if (showArtists.isNotEmpty) ...[
+        if (_queryLooksLikeArtist && showArtists.isNotEmpty) ...[
           _SectionHeader(
             title: 'Artistas',
             action: _artists.length > showArtists.length ? 'Ver todos' : null,
@@ -1067,11 +1067,11 @@ class _SearchScreenState extends State<SearchScreen>
         .where((a) => !_looksLikeSongQuery(a))
         .toList();
 
-    if (visibleArtists.isEmpty) {
+    if (!_queryLooksLikeArtist || visibleArtists.isEmpty) {
       return EmptyState(
         icon: Icons.person_search_rounded,
-        title: 'Sin artistas',
-        subtitle: 'No encontramos artistas claros para "$_query".',
+        title: 'Sin artistas claros',
+        subtitle: 'Si buscas una canción, verás los resultados en Canciones. Busca el nombre de un artista para ver su perfil.',
       );
     }
 
@@ -1099,30 +1099,49 @@ class _SearchScreenState extends State<SearchScreen>
     final name = artist.normalized;
     final sameAsQuery =
         name == q || (q.length >= 3 && name.contains(q) && q.contains(name));
-    if (!sameAsQuery || artist.verified || artist.tracks.length >= 2)
+    if (!sameAsQuery || artist.verified || artist.tracks.length >= 2) {
       return false;
+    }
     final topTrack = _results.isNotEmpty ? _results.first : null;
     if (topTrack == null) return false;
     final title = KnownArtists.normalize(topTrack.title);
     return title == q || (q.length >= 3 && title.contains(q));
   }
 
-  _ArtistHit? get _topArtist {
+  bool get _queryLooksLikeArtist {
     final q = KnownArtists.normalize(_query);
-    if (q.isEmpty || _artists.isEmpty) return null;
-    final first = _artists.first;
-    final name = first.normalized;
-    if (name.isEmpty) return null;
+    if (q.isEmpty) return false;
+    for (final a in _artists) {
+      if (_looksLikeSongQuery(a)) continue;
+      final name = a.normalized;
+      final exact = name == q;
+      final nameHasQuery = q.length >= 3 && name.contains(q);
+      final queryHasName = name.length >= 4 && q.contains(name);
+      final strong =
+          exact ||
+          (nameHasQuery && (a.verified || a.tracks.length >= 2)) ||
+          (queryHasName && (a.verified || a.tracks.length >= 2));
+      if (strong) return true;
+    }
+    return false;
+  }
 
-    final exact = name == q;
-    final nameHasQuery = q.length >= 3 && name.contains(q);
-    final queryHasName = name.length >= 4 && q.contains(name);
-    final strongArtist =
-        exact ||
-        (nameHasQuery && (first.verified || first.tracks.length >= 2)) ||
-        (queryHasName && (first.verified || first.tracks.length >= 2));
-    if (!strongArtist || _looksLikeSongQuery(first)) return null;
-    return first;
+  _ArtistHit? get _topArtist {
+    if (!_queryLooksLikeArtist) return null;
+    final q = KnownArtists.normalize(_query);
+    for (final a in _artists) {
+      if (_looksLikeSongQuery(a)) continue;
+      final name = a.normalized;
+      final exact = name == q;
+      final nameHasQuery = q.length >= 3 && name.contains(q);
+      final queryHasName = name.length >= 4 && q.contains(name);
+      final strong =
+          exact ||
+          (nameHasQuery && (a.verified || a.tracks.length >= 2)) ||
+          (queryHasName && (a.verified || a.tracks.length >= 2));
+      if (strong) return a;
+    }
+    return null;
   }
 
   void _openArtist(_ArtistHit artist) {
