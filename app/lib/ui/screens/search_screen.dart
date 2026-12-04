@@ -847,12 +847,14 @@ class _SearchScreenState extends State<SearchScreen>
                 topTrack,
                 contextLabel: 'Radio · ${topTrack.cleanArtist}',
               ),
-              onArtistTap: () => ArtistPage.open(
-                context,
-                name: topTrack.artist,
-                channelId: topTrack.channelId,
-                verified: topTrack.isVerified,
-              ),
+              onArtistTap: topTrack.cleanArtist.isEmpty
+                  ? null
+                  : () => ArtistPage.open(
+                      context,
+                      name: topTrack.cleanArtist,
+                      channelId: topTrack.channelId,
+                      verified: topTrack.isVerified,
+                    ),
               onMore: () => showTrackMenu(
                 context,
                 topTrack,
@@ -898,12 +900,14 @@ class _SearchScreenState extends State<SearchScreen>
                 songPreview[i],
                 contextLabel: 'Radio · ${songPreview[i].cleanArtist}',
               ),
-              onArtistTap: () => ArtistPage.open(
-                context,
-                name: songPreview[i].artist,
-                channelId: songPreview[i].channelId,
-                verified: songPreview[i].isVerified,
-              ),
+              onArtistTap: songPreview[i].cleanArtist.isEmpty
+                  ? null
+                  : () => ArtistPage.open(
+                      context,
+                      name: songPreview[i].cleanArtist,
+                      channelId: songPreview[i].channelId,
+                      verified: songPreview[i].isVerified,
+                    ),
               onMore: () => showTrackMenu(
                 context,
                 songPreview[i],
@@ -1044,12 +1048,14 @@ class _SearchScreenState extends State<SearchScreen>
               contextLabel: 'Radio · ${_results[i].cleanArtist}',
             ),
             // Tocar el artista abre su perfil con álbumes y últimos estrenos.
-            onArtistTap: () => ArtistPage.open(
-              context,
-              name: _results[i].artist,
-              channelId: _results[i].channelId,
-              verified: _results[i].isVerified,
-            ),
+            onArtistTap: _results[i].cleanArtist.isEmpty
+                ? null
+                : () => ArtistPage.open(
+                    context,
+                    name: _results[i].cleanArtist,
+                    channelId: _results[i].channelId,
+                    verified: _results[i].isVerified,
+                  ),
             onMore: () => showTrackMenu(
               context,
               _results[i],
@@ -1099,11 +1105,11 @@ class _SearchScreenState extends State<SearchScreen>
     final name = artist.normalized;
     final sameAsQuery =
         name == q || (q.length >= 3 && name.contains(q) && q.contains(name));
-    if (!sameAsQuery || artist.verified || artist.tracks.length >= 2) {
-      return false;
-    }
+    if (!sameAsQuery || artist.verified) return false;
     final topTrack = _results.isNotEmpty ? _results.first : null;
     if (topTrack == null) return false;
+    // Si el título del resultado contiene lo que escribiste, es más probable
+    // que hayas buscado una canción y no el nombre de un artista desconocido.
     final title = KnownArtists.normalize(topTrack.title);
     return title == q || (q.length >= 3 && title.contains(q));
   }

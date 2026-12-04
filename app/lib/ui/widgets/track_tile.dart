@@ -192,7 +192,7 @@ class _TrackTileState extends State<TrackTile> {
                   children: [
                     Flexible(
                       child: Text(
-                        widget.track.title,
+                        widget.track.displayTitle,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -205,37 +205,39 @@ class _TrackTileState extends State<TrackTile> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 2),
-                GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: widget.onArtistTap,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Flexible(
-                        child: Text(
-                          widget.track.cleanArtist,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: widget.dense ? 12.5 : 13,
-                            fontWeight: FontWeight.w500,
-                            color: XC.textDim,
+                if (widget.track.cleanArtist.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: widget.onArtistTap,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            widget.track.cleanArtist,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: widget.dense ? 12.5 : 13,
+                              fontWeight: FontWeight.w500,
+                              color: XC.textDim,
+                            ),
                           ),
                         ),
-                      ),
-                      if (widget.track.isVerified) ...[
-                        const SizedBox(width: 5),
-                        Icon(
-                          Icons.verified_rounded,
-                          size: 11,
-                          color: XC.accent,
-                        ),
+                        if (widget.track.isVerified) ...[
+                          const SizedBox(width: 5),
+                          Icon(
+                            Icons.verified_rounded,
+                            size: 11,
+                            color: XC.accent,
+                          ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
-                ),
+                ],
               ],
             ),
           ),

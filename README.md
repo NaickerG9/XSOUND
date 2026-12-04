@@ -17,6 +17,19 @@ Teléfono (Flutter + just_audio + youtube_explode)  -->  YouTube
 Dispositivo A  -- archivo .json -->  Dispositivo B   (sin red, sin cuenta)
 ```
 
+## Novedades de la 1.6.7
+
+- **Artista correcto en la búsqueda**: si YouTube pone el título de la canción
+  como si fuera el artista, XSOUND deduce el dueño real desde el título (por
+  ejemplo, “Perreo Pesau - Rauw Alejandro” se muestra como canción “Perreo
+  Pesau” de Rauw Alejandro). Si no puede identificar un artista claro, deja el
+  campo de artista vacío en vez de inventarlo.
+- **Títulos limpios**: la lista de canciones quita el nombre del artista del
+  título para mostrar solo la canción.
+- **Sección de artistas solo cuando aplica**: si buscas una canción, no aparece
+  la sección de artistas con resultados ambiguos.
+- **iOS sigue en su propia versión** (1.4.7 / 21). Solo cambia la APK de Android.
+
 ## Novedades de la 1.6.6
 
 - **Búsqueda sin artistas falsos**: cuando la consulta parece ser una canción,

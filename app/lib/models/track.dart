@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../core/artists.dart';
+
 /// Modelo de una canción. Inmutable: el estado (me gusta, descarga) vive
 /// en el LibraryStore usando el id como clave.
 class Track {
@@ -61,14 +63,77 @@ class Track {
   String get sourceUrl => 'https://www.youtube.com/watch?v=$id';
 
   /// "Daft Punk - Get Lucky" -> artista/título mas limpios para mostrar.
+  ///
+  /// Si YouTube da como autor el título de la canción y el artista real está
+  /// en el otro lado del guion, preferimos el nombre del artista. Si no hay
+  /// forma de identificar al dueño, no inventamos uno.
   String get cleanArtist {
-    final separators = [' - ', ' – ', ' | ', ' — '];
+    final parts = _titleParts;
+    final who = artist.trim();
+    final whoName = KnownArtists.normalize(who);
+
+    if (parts != null) {
+      final left = parts.$1;
+      final right = parts.$2;
+      final leftName = KnownArtists.normalize(left);
+      final rightName = KnownArtists.normalize(right);
+      final leftKnown = KnownArtists.isVerified(left);
+      final rightKnown = KnownArtists.isVerified(right);
+
+      if (whoName.isNotEmpty && whoName != 'youtube') {
+        if (leftName == whoName) {
+          if (rightKnown && !leftKnown) return right;
+          return left;
+        }
+        if (rightName == whoName) {
+          if (leftKnown && !rightKnown) return left;
+          return right;
+        }
+        // El autor no coincide con ningún lado: suele ser el canal.
+        if (leftKnown && !rightKnown) return left;
+        if (rightKnown && !leftKnown) return right;
+        return who;
+      }
+
+      if (leftKnown && !rightKnown) return left;
+      if (rightKnown && !leftKnown) return right;
+      return left;
+    }
+
+    if (who.isNotEmpty && whoName != 'youtube') return who;
+    return '';
+  }
+
+  /// Título para mostrar: quita el nombre del artista que a veces YouTube
+  /// antepone o añade con un guion. "Perreo Pesau - Rauw Alejandro" -> "Perreo Pesau".
+  String get displayTitle {
+    final parts = _titleParts;
+    if (parts == null) return title;
+    final left = parts.$1;
+    final right = parts.$2;
+    final who = cleanArtist.trim();
+    final whoName = KnownArtists.normalize(who);
+    final leftName = KnownArtists.normalize(left);
+    final rightName = KnownArtists.normalize(right);
+
+    if (whoName.isNotEmpty) {
+      if (leftName == whoName && right.isNotEmpty) return right;
+      if (rightName == whoName && left.isNotEmpty) return left;
+    }
+    return title;
+  }
+
+  (String, String)? get _titleParts {
+    const separators = [' - ', ' – ', ' | ', ' — '];
     for (final sep in separators) {
       final i = title.indexOf(sep);
-      if (i > 0 && i < 50) return title.substring(0, i).trim();
+      if (i > 0 && i < 80) {
+        final left = title.substring(0, i).trim();
+        final right = title.substring(i + sep.length).trim();
+        if (left.isNotEmpty && right.isNotEmpty) return (left, right);
+      }
     }
-    if (artist.isNotEmpty) return artist;
-    return 'YouTube';
+    return null;
   }
 
   /// Artista y título "limpios" (sin "Official Video", "ft.", corchetes...).
