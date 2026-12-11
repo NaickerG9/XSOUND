@@ -17,6 +17,29 @@ Teléfono (Flutter + just_audio + youtube_explode)  -->  YouTube
 Dispositivo A  -- archivo .json -->  Dispositivo B   (sin red, sin cuenta)
 ```
 
+## Novedades de la 1.7.0
+
+- **Cabeceras que se quedan arriba**: Inicio, Biblioteca, álbum, artista y
+  listas mantienen su cabecera visible mientras pasas las canciones. En el
+  álbum, la carátula y el nombre se compactan en una barra al bajar, y las
+  canciones pasan por debajo.
+- **Sin choques con el notch**: las cabeceras respetan la barra de estado;
+  al hacer scroll, el texto ya no tapa la hora ni la batería.
+- **Biblioteca**: ahora dice «Completa tu biblioteca» en la cabecera y en el
+  estado vacío.
+- **Inicio**: la barra superior muestra el nombre completo «XSOUND» junto al
+  logo y la etiqueta BETA.
+- **Carátula del álbum sin conexión**: la portada original se guarda en el
+  teléfono y se usa también offline, en la cabecera y en el fondo.
+- **Monedas XSOUND**: Ajustes estrena un monedero local que empieza en 0, con
+  la X en el centro de una moneda. Todavía no se gastan.
+- **Regalo de Navidad**: desde el 25 de diciembre, al abrir la app aparece una
+  animación con nieve y un regalo que hay que desenvolver. Al abrirlo se suman
+  365 monedas, una sola vez al año.
+- **Web más ligera**: secciones que no se ven no se renderizan, animaciones más
+  económicas y la nueva sección de monedas con demostración del regalo.
+- **iOS sigue en su propia versión** (1.4.7 / 21). Solo cambia la APK de Android.
+
 ## Novedades de la 1.6.7
 
 - **Artista correcto en la búsqueda**: si YouTube pone el título de la canción

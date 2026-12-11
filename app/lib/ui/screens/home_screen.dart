@@ -13,6 +13,7 @@ import '../widgets/artist_portrait.dart';
 import '../widgets/common.dart';
 import '../widgets/cover_picker.dart';
 import '../widgets/media_card.dart';
+import '../widgets/pinned_header.dart';
 import '../widgets/recommendation_shelf.dart';
 import 'artist_page.dart';
 import 'collection_screen.dart';
@@ -89,10 +90,14 @@ class _HomeScreenState extends State<HomeScreen>
           child: CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
-              SliverToBoxAdapter(
-                child: _Header(
+              PinnedHeader(
+                minExtent: MediaQuery.paddingOf(context).top + 54,
+                maxExtent:
+                    MediaQuery.paddingOf(context).top + (wide ? 158 : 142),
+                builder: (context, openness) => _Header(
                   greeting: _greeting,
                   wide: wide,
+                  openness: openness,
                   onOpenDownloads: widget.onOpenDownloads,
                 ),
               ),
@@ -258,32 +263,44 @@ class _Header extends StatelessWidget {
   const _Header({
     required this.greeting,
     required this.wide,
+    required this.openness,
     required this.onOpenDownloads,
   });
 
   final String greeting;
   final bool wide;
+
+  /// 1 con la cabecera completa, 0 cuando solo queda la barra superior.
+  final double openness;
   final VoidCallback onOpenDownloads;
 
   @override
   Widget build(BuildContext context) {
     final topInset = MediaQuery.paddingOf(context).top;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        wide ? 32 : 20,
-        (wide ? 30 : 18) + topInset,
-        wide ? 32 : 20,
-        0,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+    final edge = wide ? 32.0 : 20.0;
+    return Stack(
+      clipBehavior: Clip.hardEdge,
+      children: [
+        // Barra fija: logo, nombre completo y estado. Siempre visible.
+        Positioned(
+          left: edge,
+          right: edge,
+          top: topInset + 9,
+          child: Row(
             children: [
-              const BrandBadge(size: 32),
-              const SizedBox(width: 9),
+              const BrandBadge(size: 30),
+              const SizedBox(width: 8),
+              const Text(
+                'XSOUND',
+                style: TextStyle(
+                  fontSize: 19,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.1,
+                ),
+              ),
+              const SizedBox(width: 8),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                 decoration: BoxDecoration(
                   color: Colors.white.withValues(alpha: 0.10),
                   borderRadius: BorderRadius.circular(999),
@@ -302,8 +319,8 @@ class _Header extends StatelessWidget {
                         color: XC.accent,
                       ),
                     ),
-                    SizedBox(width: 5),
-                    Text(
+                    const SizedBox(width: 4),
+                    const Text(
                       'BETA',
                       style: TextStyle(
                         fontSize: 9,
@@ -323,27 +340,46 @@ class _Header extends StatelessWidget {
               ),
             ],
           ),
-          SizedBox(height: wide ? 24 : 18),
-          Text(
-            greeting,
-            style: TextStyle(
-              fontSize: wide ? 36 : 29,
-              height: 1.02,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -1.3,
+        ),
+        // Saludo: se desvanece al compactar la cabecera para no ocupar sitio.
+        Positioned(
+          left: edge,
+          right: edge,
+          top: topInset + 54,
+          child: IgnorePointer(
+            ignoring: openness < 0.35,
+            child: Opacity(
+              opacity: openness,
+              child: Transform.translate(
+                offset: Offset(0, (1 - openness) * 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      greeting,
+                      style: TextStyle(
+                        fontSize: wide ? 36 : 29,
+                        height: 1.02,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -1.3,
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      'Tu música, sin límites.',
+                      style: TextStyle(
+                        fontSize: wide ? 15 : 13.5,
+                        fontWeight: FontWeight.w500,
+                        color: XC.textSoft,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
-          const SizedBox(height: 5),
-          Text(
-            'Tu música, sin límites.',
-            style: TextStyle(
-              fontSize: wide ? 15 : 13.5,
-              fontWeight: FontWeight.w500,
-              color: XC.textSoft,
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

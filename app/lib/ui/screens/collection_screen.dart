@@ -75,10 +75,12 @@ class CollectionScreen extends StatelessWidget {
             child: CustomScrollView(
               slivers: [
                 SliverAppBar(
-                  pinned: false,
-                  floating: true,
-                  backgroundColor: Colors.transparent,
+                  pinned: true,
+                  floating: false,
+                  backgroundColor: XC.bg.withValues(alpha: 0.96),
                   surfaceTintColor: Colors.transparent,
+                  elevation: 0,
+                  scrolledUnderElevation: 0,
                   leading: IconButton(
                     icon: const Icon(Icons.arrow_back_rounded),
                     onPressed: () => Navigator.of(context).maybePop(),
@@ -459,22 +461,20 @@ class _Cover extends StatelessWidget {
       ),
     );
 
-    Widget content;
-    if (collection.coverUrl.isNotEmpty) {
-      content = Image.network(
-        collection.coverUrl,
-        fit: BoxFit.cover,
-        // Sin internet, la portada de Spotify no carga: usamos la de la
-        // primera canción, que sí está descargada en el teléfono.
-        errorBuilder: (_, _, _) => collection.tracks.isNotEmpty
-            ? Artwork(track: collection.tracks.first, size: size, radius: 0)
-            : fallback(),
-      );
-    } else if (collection.tracks.isNotEmpty) {
-      content = Artwork(track: collection.tracks.first, size: size, radius: 0);
-    } else {
-      content = fallback();
-    }
+    // La carátula original guardada en el teléfono manda: así la playlist o
+    // el álbum se ve igual sin conexión. Si no existe, se usa la URL y, como
+    // último recurso, la portada de la primera canción.
+    final content = collection.coverUrl.isEmpty && collection.tracks.isEmpty
+        ? fallback()
+        : AlbumArtwork(
+            albumId: collection.id,
+            url: collection.coverUrl,
+            track: collection.tracks.isNotEmpty
+                ? collection.tracks.first
+                : null,
+            size: size,
+            radius: 0,
+          );
 
     return Container(
       width: size,

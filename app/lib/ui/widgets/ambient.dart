@@ -184,7 +184,12 @@ class _AmbientBackgroundState extends State<AmbientBackground> {
 
     final library = context.read<LibraryStore>();
     final track = widget.track;
-    final cover = track == null ? null : library.coverFileOf(track.id);
+    // La carátula del álbum guardada en el teléfono vale tanto como la de la
+    // canción: así el fondo y la cabecera se ven bien sin conexión.
+    final albumKey = widget.imageKey;
+    final cover = track != null
+        ? library.coverFileOf(track.id)
+        : (albumKey == null ? null : library.albumCoverFileOf(albumKey));
     // Ojo: una URL vacía no debe tapar la carátula de la canción.
     final explicitUrl = widget.imageUrl;
     final url = (explicitUrl != null && explicitUrl.isNotEmpty)

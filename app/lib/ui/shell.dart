@@ -17,6 +17,7 @@ import 'screens/home_screen.dart';
 import 'screens/library_screen.dart';
 import 'screens/search_screen.dart';
 import 'widgets/ambient.dart';
+import 'widgets/christmas_gift.dart';
 import 'widgets/common.dart';
 import 'widgets/mini_player.dart';
 import 'widgets/update_sheet.dart';
@@ -91,6 +92,9 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   /// El aviso de versión nueva se muestra una sola vez por sesión.
   bool _updateShown = false;
 
+  /// El regalo navideño se intenta mostrar una sola vez por sesión.
+  bool _giftShown = false;
+
   /// Las tres pestañas se crean una sola vez por build: al cambiar de pestaña
   /// no hay que reconstruir Inicio, Buscar y Biblioteca enteros, y el PageView
   /// conserva su estado y su posición de scroll. `TickerMode` pausa las
@@ -139,7 +143,23 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       _player = context.read<PlayerService>()..addListener(_onPlayerChanged);
       _watcher = context.read<OnlineWatcher>()..addListener(_onOnlineChanged);
       unawaited(_bootConnectivity());
+      unawaited(_maybeShowChristmasGift());
     });
+  }
+
+  /// A partir del 25 de diciembre, al abrir la app, se muestra una animación
+  /// con un regalo que hay que desenvolver. Se entrega una vez por año.
+  Future<void> _maybeShowChristmasGift() async {
+    final now = DateTime.now();
+    if (now.month != 12 || now.day < 25) return;
+    if (_giftShown) return;
+    final library = context.read<LibraryStore>();
+    if (library.christmasGiftClaimed(now.year)) return;
+    _giftShown = true;
+    // Dejamos que termine la transición de arranque antes de tapar la app.
+    await Future<void>.delayed(const Duration(milliseconds: 1200));
+    if (!mounted) return;
+    await showChristmasGift(context, year: now.year, amount: 365);
   }
 
   /// Al abrir la app comprobamos la red de inmediato (DNS). Sin conexión nos

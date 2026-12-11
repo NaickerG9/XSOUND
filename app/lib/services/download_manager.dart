@@ -213,9 +213,57 @@ class DownloadManager extends ChangeNotifier {
           changed = true;
         }
       }
+
+      // La carátula del álbum se guarda aparte: es la que se ve en la cabecera
+      // del álbum y debe seguir ahí cuando no hay internet.
+      for (final collection in library.collections) {
+        if (collection.coverUrl.isEmpty) continue;
+        if (library.albumCoverFileOf(collection.id) != null) continue;
+        if (work >= limit) break;
+        work++;
+        if (await cacheAlbumCover(collection.id, collection.coverUrl)) {
+          changed = true;
+        }
+      }
     } finally {
       _backfilling = false;
       if (changed) library.notifyCoversChanged();
+    }
+  }
+
+  /// Guarda la portada original de un álbum/playlist. Se usa al abrir el
+  /// álbum y al rellenar portadas al arrancar. No vuelve a descargarla si ya
+  /// existe en el teléfono.
+  final Set<String> _albumCoversInFlight = {};
+
+  Future<bool> cacheAlbumCover(String id, String url) async {
+    if (id.isEmpty || url.isEmpty) return false;
+    if (library.albumCoverFileOf(id) != null) return true;
+    if (!_albumCoversInFlight.add(id)) return false;
+    final target = library.albumCoverPath(id);
+    final tmp = '$target.part';
+    try {
+      await youtube.downloadCover(id, url, tmp);
+      final file = File(tmp);
+      if (!await file.exists() || await file.length() < 512) {
+        if (await file.exists()) await file.delete();
+        return false;
+      }
+      final out = File(target);
+      if (await out.exists()) await out.delete();
+      await file.rename(target);
+      library.notifyAlbumCoverChanged(id);
+      return true;
+    } catch (_) {
+      final file = File(tmp);
+      if (await file.exists()) {
+        try {
+          await file.delete();
+        } catch (_) {}
+      }
+      return false;
+    } finally {
+      _albumCoversInFlight.remove(id);
     }
   }
 

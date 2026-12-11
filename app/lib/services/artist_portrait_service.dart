@@ -19,7 +19,7 @@ class ArtistPortraitService {
     BaseOptions(
       connectTimeout: const Duration(seconds: 6),
       receiveTimeout: const Duration(seconds: 14),
-      headers: const {'User-Agent': 'XSOUND/1.6.7 (naickerpr23@gmail.com)'},
+      headers: const {'User-Agent': 'XSOUND/1.7.0 (naickerpr23@gmail.com)'},
     ),
   );
 

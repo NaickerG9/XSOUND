@@ -152,6 +152,67 @@
     });
   }
 
+  /* ---------- Monedero y regalo de Navidad (demostración) ---------- */
+  var giftModal = document.getElementById("giftModal");
+  var giftBox = document.querySelector("[data-gift-box]");
+  var giftCoins = document.querySelector("[data-gift-coins]");
+  var giftCopy = document.querySelector("[data-gift-copy]");
+  var coinsValue = document.querySelector("[data-coins]");
+  var coinsBalance = document.querySelector(".coins-balance strong");
+
+  function resetGift() {
+    if (giftBox) giftBox.classList.remove("open");
+    if (giftCoins) giftCoins.hidden = true;
+    if (giftCopy) giftCopy.textContent = "Toca la caja para desenvolverla. En la app, dentro hay 365 monedas.";
+    if (coinsValue) coinsValue.textContent = "0";
+    if (coinsBalance) coinsBalance.classList.remove("is-bumped");
+  }
+
+  function openGift() {
+    if (!giftModal) return;
+    resetGift();
+    giftModal.hidden = false;
+    document.body.style.overflow = "hidden";
+    var close = giftModal.querySelector("[data-gift-close]");
+    if (close) close.focus();
+  }
+
+  function closeGift() {
+    if (!giftModal) return;
+    giftModal.hidden = true;
+    document.body.style.overflow = "";
+    resetGift();
+  }
+
+  document.querySelectorAll("[data-gift-open]").forEach(function (btn) {
+    btn.addEventListener("click", openGift);
+  });
+  if (giftBox) {
+    giftBox.addEventListener("click", function () {
+      if (giftBox.classList.contains("open")) return;
+      giftBox.classList.add("open");
+      if (giftCoins) giftCoins.hidden = false;
+      if (giftCopy) giftCopy.textContent = "¡Dentro hay 365 monedas! En la app se suman a tu monedero local.";
+      if (coinsValue) coinsValue.textContent = "365";
+      if (coinsBalance) {
+        coinsBalance.classList.remove("is-bumped");
+        void coinsBalance.offsetWidth;
+        coinsBalance.classList.add("is-bumped");
+      }
+    });
+  }
+  if (giftModal) {
+    giftModal.querySelectorAll("[data-gift-close]").forEach(function (btn) {
+      btn.addEventListener("click", closeGift);
+    });
+    giftModal.addEventListener("click", function (e) {
+      if (e.target === giftModal) closeGift();
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && !giftModal.hidden) closeGift();
+    });
+  }
+
   /* ---------- Año del pie ---------- */
   var year = document.querySelector("[data-year]");
   if (year) year.textContent = new Date().getFullYear();

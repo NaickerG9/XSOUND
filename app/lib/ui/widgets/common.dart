@@ -260,6 +260,96 @@ class BrandMark extends StatelessWidget {
   }
 }
 
+/// Portada de un álbum o playlist. Prioriza la copia original guardada en el
+/// teléfono (funciona sin conexión) y, si no existe, usa la URL de YouTube.
+class AlbumArtwork extends StatelessWidget {
+  const AlbumArtwork({
+    super.key,
+    required this.albumId,
+    required this.url,
+    this.track,
+    this.size,
+    this.radius = 8,
+    this.fit = BoxFit.cover,
+  });
+
+  final String albumId;
+  final String url;
+  final Track? track;
+  final double? size;
+  final double radius;
+  final BoxFit fit;
+
+  @override
+  Widget build(BuildContext context) {
+    final local = context.select<LibraryStore, File?>(
+      (library) => library.albumCoverFileOf(albumId),
+    );
+    final version = context.select<LibraryStore, int>(
+      (library) => library.albumCoverVersion(albumId),
+    );
+    final radiusValue = BorderRadius.circular(radius);
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+
+    Widget fallback() {
+      final t = track;
+      if (t != null) {
+        return Artwork(track: t, size: size, radius: radius, fit: fit);
+      }
+      return Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          color: const Color(0xFF24242C),
+          borderRadius: radiusValue,
+        ),
+        child: Icon(
+          Icons.album_rounded,
+          size: (size ?? 64) * 0.34,
+          color: XC.textSoft,
+        ),
+      );
+    }
+
+    Widget image;
+    if (local != null) {
+      final decodeWidth = size == null ? null : (size! * dpr).round();
+      image = Image(
+        image: ResizeImage.resizeIfNeeded(
+          decodeWidth,
+          null,
+          _VersionedFileImage(local, version),
+        ),
+        fit: fit,
+        gaplessPlayback: true,
+        key: ValueKey('album-cover-$albumId-$version'),
+        errorBuilder: (_, __, ___) => fallback(),
+      );
+    } else if (url.isNotEmpty) {
+      final decodeWidth = size == null ? null : (size! * dpr).round();
+      image = Image.network(
+        url,
+        fit: fit,
+        gaplessPlayback: true,
+        cacheWidth: decodeWidth,
+        errorBuilder: (_, __, ___) => fallback(),
+        loadingBuilder: (context, child, progress) =>
+            progress == null ? child : fallback(),
+      );
+    } else {
+      image = fallback();
+    }
+
+    return RepaintBoundary(
+      child: SizedBox(
+        width: size,
+        height: size,
+        child: ClipRRect(borderRadius: radiusValue, child: image),
+      ),
+    );
+  }
+}
+
 /// Solo la X blanca de XSOUND: ni círculo ni fondo negro. El archivo ya trae
 /// el recorte transparente, así que se ve igual sobre cualquier pantalla.
 class BrandBadge extends StatelessWidget {

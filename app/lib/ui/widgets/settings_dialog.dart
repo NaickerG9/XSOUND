@@ -105,6 +105,8 @@ class _SettingsDialogState extends State<SettingsDialog> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      _CoinBanner(coins: library.coins),
+                      const SizedBox(height: 22),
                       const _SectionLabel('APARIENCIA'),
                       const SizedBox(height: 10),
                       _IconPicker(
@@ -250,6 +252,136 @@ class _SettingsDialogState extends State<SettingsDialog> {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Monedero de XSOUND. De momento solo muestra el saldo local; más adelante
+/// servirá para desbloquear cosas sin cuentas ni nube.
+class _CoinBanner extends StatelessWidget {
+  const _CoinBanner({required this.coins});
+
+  final int coins;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(15, 14, 16, 14),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF2B2410), Color(0xFF141109)],
+        ),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: const Color(0xFFFFD76A).withValues(alpha: 0.28),
+        ),
+      ),
+      child: Row(
+        children: [
+          const _Coin(size: 52),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Monedas XSOUND',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFFFFE8A8),
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  coins == 0
+                      ? 'Tu saldo empieza en 0. Muy pronto servirán para desbloquear cosas.'
+                      : 'Tu saldo se guarda en este teléfono, sin cuentas ni nube.',
+                  style: const TextStyle(
+                    fontSize: 11,
+                    height: 1.35,
+                    color: XC.textDim,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                '$coins',
+                style: const TextStyle(
+                  fontSize: 26,
+                  height: 1,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFFFFE8A8),
+                  letterSpacing: -1,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                coins == 1 ? 'moneda' : 'monedas',
+                style: const TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w600,
+                  color: XC.textDim,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Moneda dorada con la X de XSOUND en el centro.
+class _Coin extends StatelessWidget {
+  const _Coin({required this.size});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: const RadialGradient(
+          center: Alignment(-0.35, -0.4),
+          radius: 0.9,
+          colors: [Color(0xFFFFF1B8), Color(0xFFF5B92E), Color(0xFF9A6508)],
+          stops: [0, 0.62, 1],
+        ),
+        border: Border.all(color: const Color(0xFFFFF3C4), width: 1.2),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFFF5B92E).withValues(alpha: 0.28),
+            blurRadius: 16,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Center(
+        child: Container(
+          width: size * 0.64,
+          height: size * 0.64,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: Colors.black.withValues(alpha: 0.13),
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.34),
+              width: 0.9,
+            ),
+          ),
+          child: Center(child: BrandBadge(size: size * 0.36)),
         ),
       ),
     );

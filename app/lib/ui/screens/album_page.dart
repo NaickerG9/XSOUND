@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:provider/provider.dart';
@@ -77,6 +79,11 @@ class _AlbumPageState extends State<AlbumPage> {
         _loading = false;
         _error = null;
       });
+      _cacheCover(
+        widget.album.coverUrl.isEmpty
+            ? widget.collection!.coverUrl
+            : widget.album.coverUrl,
+      );
       return;
     }
     final youtube = context.read<YouTubeService>();
@@ -88,6 +95,7 @@ class _AlbumPageState extends State<AlbumPage> {
         _loading = false;
         _error = null;
       });
+      _cacheCover(full.coverUrl);
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -95,6 +103,15 @@ class _AlbumPageState extends State<AlbumPage> {
         _error = e.toString();
       });
     }
+  }
+
+  /// Guarda la carátula original en el teléfono para que el álbum se vea
+  /// igual cuando no hay conexión. Se hace en segundo plano y no bloquea.
+  void _cacheCover(String url) {
+    if (url.isEmpty || !mounted) return;
+    unawaited(
+      context.read<DownloadManager>().cacheAlbumCover(_album.collectionId, url),
+    );
   }
 
   MusicCollection? get _saved {
@@ -117,7 +134,7 @@ class _AlbumPageState extends State<AlbumPage> {
     final existing = _saved;
     if (existing != null) return existing;
     final library = context.read<LibraryStore>();
-    return library.saveCollection(
+    final saved = library.saveCollection(
       MusicCollection(
         id: _album.collectionId,
         name: _album.name,
@@ -128,6 +145,8 @@ class _AlbumPageState extends State<AlbumPage> {
         tracks: [..._album.tracks],
       ),
     );
+    _cacheCover(_album.coverUrl);
+    return saved;
   }
 
   List<Track> get _baseTracks {
@@ -363,40 +382,97 @@ class _AlbumPageState extends State<AlbumPage> {
           Positioned.fill(
             child: CustomScrollView(
               slivers: [
-                // Bloque fijo y sencillo: la cabecera baja entera con el scroll.
-                // Sin appbar flotante, paralaje ni capas con blur que se
-                // despeguen: las canciones nunca se meten sobre la carátula.
-                SliverToBoxAdapter(
-                  child: SizedBox(
-                    height: wide ? 360 : 330,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        _AlbumHero(album: _album, coverUrl: coverUrl),
-                        Positioned(
-                          top: MediaQuery.paddingOf(context).top + 8,
-                          left: 12,
-                          child: Container(
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: Colors.black.withValues(alpha: 0.38),
-                              border: Border.all(
-                                color: Colors.white.withValues(alpha: 0.16),
+                // Cabecera anclada: la carátula y el nombre quedan arriba y
+                // las canciones pasan por debajo. Al bajar se compacta en una
+                // barra con el nombre del álbum y el botón de volver.
+                SliverAppBar(
+                  pinned: true,
+                  primary: false,
+                  expandedHeight:
+                      (wide ? 360.0 : 330.0) +
+                      MediaQuery.paddingOf(context).top,
+                  toolbarHeight: 56 + MediaQuery.paddingOf(context).top,
+                  backgroundColor: XC.bg.withValues(alpha: 0.96),
+                  surfaceTintColor: Colors.transparent,
+                  elevation: 0,
+                  scrolledUnderElevation: 0,
+                  automaticallyImplyLeading: false,
+                  flexibleSpace: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final topInset = MediaQuery.paddingOf(context).top;
+                      final heroHeight = (wide ? 360.0 : 330.0) + topInset;
+                      final collapsedHeight = 56.0 + topInset;
+                      final openness =
+                          ((constraints.maxHeight - collapsedHeight) /
+                                  (heroHeight - collapsedHeight))
+                              .clamp(0.0, 1.0);
+                      return Stack(
+                        clipBehavior: Clip.hardEdge,
+                        children: [
+                          Positioned(
+                            left: 0,
+                            right: 0,
+                            top: 0,
+                            height: heroHeight,
+                            child: Opacity(
+                              opacity: openness,
+                              child: _AlbumHero(
+                                album: _album,
+                                coverUrl: coverUrl,
                               ),
-                            ),
-                            child: IconButton(
-                              icon: const Icon(
-                                Icons.arrow_back_rounded,
-                                size: 21,
-                              ),
-                              color: Colors.white,
-                              tooltip: 'Volver',
-                              onPressed: () => Navigator.of(context).maybePop(),
                             ),
                           ),
-                        ),
-                      ],
-                    ),
+                          Positioned(
+                            top: topInset + 8,
+                            left: 12,
+                            child: Container(
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: Colors.black.withValues(alpha: 0.42),
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.16),
+                                ),
+                              ),
+                              child: IconButton(
+                                icon: const Icon(
+                                  Icons.arrow_back_rounded,
+                                  size: 21,
+                                ),
+                                color: Colors.white,
+                                tooltip: 'Volver',
+                                onPressed: () =>
+                                    Navigator.of(context).maybePop(),
+                              ),
+                            ),
+                          ),
+                          Positioned(
+                            top: topInset + 8,
+                            left: 58,
+                            right: 58,
+                            height: 44,
+                            child: IgnorePointer(
+                              ignoring: openness > 0.45,
+                              child: Opacity(
+                                opacity: (1 - openness * 1.6).clamp(0.0, 1.0),
+                                child: Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(
+                                    _album.name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: -0.3,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      );
+                    },
                   ),
                 ),
                 SliverToBoxAdapter(
@@ -644,7 +720,11 @@ class _AlbumHero extends StatelessWidget {
             ),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(14),
-              child: _AlbumCover(coverUrl: coverUrl),
+              child: _AlbumCover(
+                albumId: album.collectionId,
+                coverUrl: coverUrl,
+                track: album.tracks.isNotEmpty ? album.tracks.first : null,
+              ),
             ),
           ),
           const SizedBox(width: 18),
@@ -712,24 +792,24 @@ class _AlbumHero extends StatelessWidget {
 }
 
 class _AlbumCover extends StatelessWidget {
-  const _AlbumCover({required this.coverUrl});
+  const _AlbumCover({
+    required this.albumId,
+    required this.coverUrl,
+    this.track,
+  });
 
+  final String albumId;
   final String coverUrl;
+  final Track? track;
 
   @override
   Widget build(BuildContext context) {
-    final fallback = ColoredBox(
-      color: Color(0xFF24242C),
-      child: Icon(Icons.album_rounded, size: 48, color: XC.textSoft),
-    );
-    if (coverUrl.isEmpty) return fallback;
-    return Image.network(
-      coverUrl,
+    return AlbumArtwork(
+      albumId: albumId,
+      url: coverUrl,
+      track: track,
       fit: BoxFit.cover,
-      gaplessPlayback: true,
-      errorBuilder: (_, __, ___) => fallback,
-      loadingBuilder: (context, child, progress) =>
-          progress == null ? child : fallback,
+      radius: 0,
     );
   }
 }

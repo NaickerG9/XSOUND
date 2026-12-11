@@ -101,6 +101,7 @@ p{margin:0}
 .eyebrow::before{content:"";width:22px;height:1px;background:currentColor;opacity:.8}
 
 section{position:relative;scroll-margin-top:calc(var(--nav-h) + 16px)}
+.section,.download{content-visibility:auto;contain-intrinsic-size:auto 820px}
 
 /* ============================================================
    Marca
@@ -619,14 +620,88 @@ section{position:relative;scroll-margin-top:calc(var(--nav-h) + 16px)}
 }
 
 /* ============================================================
+   Monedas y regalo de Navidad
+   ============================================================ */
+.coins-panel{
+  display:grid;grid-template-columns:auto 1fr;gap:clamp(20px,4vw,40px);
+  align-items:center;padding:clamp(22px,4vw,40px);
+  border-radius:28px;border:1px solid rgba(255,255,255,.10);
+  background:linear-gradient(135deg,rgba(255,215,106,.10),rgba(255,255,255,.025));
+}
+.coin{
+  position:relative;display:grid;place-items:center;border-radius:50%;
+  background:radial-gradient(circle at 32% 28%,#fff4c9 0%,#f7c23a 44%,#b47a0a 100%);
+  border:1px solid rgba(255,246,205,.75);
+  box-shadow:0 18px 44px -18px rgba(247,194,58,.65),inset 0 2px 8px rgba(255,255,255,.45);
+}
+.coin::before{content:"";position:absolute;inset:11%;border-radius:50%;border:1px dashed rgba(126,78,0,.38)}
+.coin img{width:42%;height:42%;object-fit:contain;filter:drop-shadow(0 2px 4px rgba(74,42,0,.35))}
+.coin--xl{width:clamp(100px,15vw,138px);aspect-ratio:1}
+.coins-copy h3{font-size:clamp(1.5rem,3vw,2.2rem);margin:12px 0 10px}
+.coins-copy p{color:var(--soft);max-width:52ch}
+.coins-balance{display:flex;align-items:baseline;gap:10px;margin:18px 0 16px}
+.coins-balance strong{display:inline-block;font-size:clamp(2.6rem,6vw,4rem);line-height:.9;letter-spacing:-.06em;color:#ffe8a8}
+.coins-balance strong.is-bumped{animation:coinPop .55s var(--ease-out)}
+@keyframes coinPop{0%{transform:scale(1)}45%{transform:scale(1.18)}100%{transform:scale(1)}}
+.coins-balance span{font-size:.72rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
+.coins-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.coins-hint{font-size:.72rem;color:var(--dim)}
+
+.gift-modal{
+  position:fixed;inset:0;z-index:120;display:grid;place-items:center;padding:20px;
+  background:rgba(0,0,0,.78);backdrop-filter:blur(6px);
+}
+.gift-modal[hidden]{display:none}
+.gift-card{
+  position:relative;width:min(420px,100%);padding:28px 24px 24px;border-radius:28px;
+  border:1px solid rgba(255,255,255,.12);
+  background:linear-gradient(145deg,#13251a,#090d0a 55%,#160b0b);
+  text-align:center;box-shadow:0 40px 100px -20px #000;
+  animation:giftPop .35s var(--ease-out) both;
+}
+.gift-card small{font-size:.68rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
+.gift-card h3{font-size:1.8rem;margin:12px 0 8px}
+.gift-card p{color:var(--soft);font-size:.9rem;margin-bottom:18px}
+.gift-close{
+  position:absolute;top:10px;right:10px;width:34px;height:34px;border-radius:50%;
+  display:grid;place-items:center;background:rgba(255,255,255,.07);
+  transition:background .25s;
+}
+.gift-close:hover{background:rgba(255,255,255,.14)}
+.gift-close svg{width:16px;height:16px}
+.gift-box-demo{
+  position:relative;display:block;width:190px;height:180px;margin:0 auto 20px;
+  transform-origin:50% 100%;transition:transform .35s var(--ease-out);
+}
+.gift-box-demo:hover{transform:translateY(-4px)}
+.gift-box-demo__glow{position:absolute;left:15px;right:15px;bottom:4px;height:20px;border-radius:50%;background:rgba(255,107,94,.35);filter:blur(16px)}
+.gift-box-demo__body{position:absolute;left:29px;right:29px;bottom:8px;height:104px;border-radius:12px;background:linear-gradient(145deg,#e94b4b,#9e2028);border:1px solid rgba(255,255,255,.16)}
+.gift-box-demo__lid{position:absolute;left:20px;right:20px;top:38px;height:36px;border-radius:10px;background:linear-gradient(#f25e5e,#b72a33);border:1px solid rgba(255,255,255,.18);transition:transform .6s var(--ease-out)}
+.gift-box-demo__ribbon{position:absolute;left:86px;top:38px;bottom:8px;width:18px;background:#ffd86b}
+.gift-box-demo__bow{position:absolute;left:58px;top:10px;width:74px;height:26px}
+.gift-box-demo__bow::before,.gift-box-demo__bow::after{content:"";position:absolute;top:0;width:38px;height:24px;border-radius:14px;background:#ffd86b}
+.gift-box-demo__bow::before{left:0;transform:rotate(-22deg)}
+.gift-box-demo__bow::after{right:0;transform:rotate(22deg)}
+.gift-box-demo__coins{
+  position:absolute;left:50%;top:44%;transform:translate(-50%,-50%) scale(.5);
+  opacity:0;font-weight:800;color:#ffe8a8;font-size:1.5rem;
+  text-shadow:0 4px 18px rgba(0,0,0,.6);
+  transition:opacity .4s,transform .5s var(--ease-out);
+}
+.gift-box-demo.open .gift-box-demo__lid{transform:translateY(-74px) rotate(-14deg)}
+.gift-box-demo.open .gift-box-demo__coins{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.gift-box-demo.open{transform:translateY(-6px) scale(1.03)}
+@keyframes giftPop{from{opacity:0;transform:translateY(18px) scale(.96)}to{opacity:1;transform:none}}
+
+/* ============================================================
    Animaciones de entrada
    ============================================================ */
 [data-reveal]{
   opacity:0;
   transform:translateY(26px);
   transition:opacity .8s var(--ease-out),transform .8s var(--ease-out);
-  will-change:opacity,transform;
 }
+[data-reveal]:not(.is-in){will-change:opacity,transform}
 [data-reveal].is-in{opacity:1;transform:none}
 
 /* ============================================================
@@ -640,6 +715,7 @@ section{position:relative;scroll-margin-top:calc(var(--nav-h) + 16px)}
   .stats{grid-template-columns:repeat(2,1fr)}
 }
 @media(max-width:900px){
+  .nav{backdrop-filter:none;background:rgba(8,8,10,.93)}
   .nav__links{display:none}
   .nav__burger{display:flex}
   .nav--open .nav__links{
@@ -682,6 +758,10 @@ section{position:relative;scroll-margin-top:calc(var(--nav-h) + 16px)}
   .stat div strong{font-size:1.32rem}
   .stat div span{font-size:.62rem;letter-spacing:.04em}
   .footer__bottom{flex-direction:column}
+  .coins-panel{grid-template-columns:1fr;text-align:center}
+  .coin--xl{margin:0 auto}
+  .coins-copy p{margin-inline:auto}
+  .coins-actions{justify-content:center}
 }
 @media(max-width:420px){
   .wrap{width:calc(100% - 32px)}

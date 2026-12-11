@@ -62,6 +62,8 @@ class LibraryStore extends ChangeNotifier {
   final Set<String> _customCovers = {};
   final Set<String> _followedArtists = {};
   int _listenTicks = 0;
+  int _coins = 0;
+  int _christmasGiftYear = 0;
 
   bool _ready = false;
   bool _autoDownloadOnLike = true;
@@ -100,6 +102,35 @@ class LibraryStore extends ChangeNotifier {
 
   /// Último build por el que ya se avisó, para no repetir la notificación.
   int get lastNotifiedBuild => _lastNotifiedBuild;
+
+  /// Monedas locales de XSOUND. Empiezan en 0 y todavía no se gastan: el
+  /// regalo de Navidad y las futuras recompensas se guardan aquí.
+  int get coins => _coins;
+
+  /// Año en el que ya se reclamó el regalo navideño.
+  int get christmasGiftYear => _christmasGiftYear;
+
+  bool christmasGiftClaimed(int year) => _christmasGiftYear >= year;
+
+  /// Suma monedas y guarda el cambio. Devuelve el saldo nuevo.
+  int addCoins(int amount) {
+    if (amount == 0) return _coins;
+    _coins = (_coins + amount).clamp(0, 1 << 30);
+    _scheduleSave();
+    notifyListeners();
+    return _coins;
+  }
+
+  /// Entrega el regalo de Navidad una sola vez por año. Devuelve false si ya
+  /// estaba reclamado, para no duplicar monedas al reabrir la app.
+  bool claimChristmasGift(int year, {int amount = 365}) {
+    if (_christmasGiftYear >= year) return false;
+    _christmasGiftYear = year;
+    _coins = (_coins + amount).clamp(0, 1 << 30);
+    _scheduleSave();
+    notifyListeners();
+    return true;
+  }
 
   List<double> get eqGains => List.unmodifiable(_eqGains);
 
@@ -299,6 +330,8 @@ class LibraryStore extends ChangeNotifier {
         _matteMode = data['matteMode'] as bool? ?? false;
         _audioRoute = data['audioRoute'] as String? ?? 'auto';
         _lastNotifiedBuild = (data['lastNotifiedBuild'] as num?)?.toInt() ?? 0;
+        _coins = (data['coins'] as num?)?.toInt() ?? 0;
+        _christmasGiftYear = (data['christmasGiftYear'] as num?)?.toInt() ?? 0;
         final gains = data['eqGains'];
         if (gains is List && gains.isNotEmpty) {
           _eqGains = gains.map((g) => (g as num).toDouble()).toList();
@@ -595,6 +628,38 @@ class LibraryStore extends ChangeNotifier {
     if (root == null) return null;
     final f = File('${root.path}/covers/$id.jpg');
     return f.existsSync() ? f : null;
+  }
+
+  /// Carátula original del álbum, guardada aparte de las miniaturas de las
+  /// canciones. Así el álbum se ve igual con y sin internet.
+  File? albumCoverFileOf(String id) {
+    final root = _root;
+    if (root == null) return null;
+    final f = File('${root.path}/covers/album_${_safeCoverId(id)}.jpg');
+    return f.existsSync() ? f : null;
+  }
+
+  String albumCoverPath(String id) =>
+      '${_root!.path}/covers/album_${_safeCoverId(id)}.jpg';
+
+  int albumCoverVersion(String id) => _coverVersions['album:$id'] ?? 0;
+
+  void notifyAlbumCoverChanged(String id) {
+    if (id.isEmpty) return;
+    _coverVersions['album:$id'] = albumCoverVersion(id) + 1;
+    final file = albumCoverFileOf(id);
+    if (file != null) imageCache.evict(FileImage(file));
+    notifyListeners();
+  }
+
+  static String _safeCoverId(String id) {
+    final safe = id.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
+    var hash = 17;
+    for (final unit in id.codeUnits) {
+      hash = (hash * 31 + unit) & 0x7fffffff;
+    }
+    final base = safe.length > 44 ? safe.substring(0, 44) : safe;
+    return '${base}_$hash';
   }
 
   /// Preview animado guardado al descargar (si YouTube lo ofrecía).
@@ -1108,6 +1173,8 @@ class LibraryStore extends ChangeNotifier {
       'matteMode': _matteMode,
       'audioRoute': _audioRoute,
       'lastNotifiedBuild': _lastNotifiedBuild,
+      'coins': _coins,
+      'christmasGiftYear': _christmasGiftYear,
       'artistSeconds': _artistSeconds,
       'artistNames': _artistNames,
       'artistTracks': {

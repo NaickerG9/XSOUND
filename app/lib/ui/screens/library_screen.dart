@@ -11,6 +11,7 @@ import '../../services/player_service.dart';
 import '../widgets/ambient.dart';
 import '../widgets/common.dart';
 import '../widgets/import_sheet.dart';
+import '../widgets/pinned_header.dart';
 import '../widgets/playlist_share_sheet.dart';
 
 import '../widgets/settings_dialog.dart';
@@ -138,32 +139,33 @@ class _LibraryScreenState extends State<LibraryScreen>
 
     return CustomScrollView(
       slivers: [
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(
-              edge,
-              (wide ? 32 : 18) + topInset,
-              wide ? 26 : 12,
-              4,
-            ),
+        PinnedHeader(
+          minExtent: topInset + 56,
+          maxExtent: topInset + (wide ? 86 : 76),
+          builder: (context, openness) => Padding(
+            padding: EdgeInsets.fromLTRB(edge, topInset + 9, wide ? 26 : 10, 0),
             child: Row(
               children: [
-                const BrandBadge(size: 38),
-                const SizedBox(width: 12),
+                if (wide) ...[
+                  const BrandBadge(size: 36),
+                  const SizedBox(width: 10),
+                ],
                 Flexible(
                   child: Text(
-                    'Tu biblioteca',
-                    maxLines: 1,
+                    'Completa tu biblioteca',
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: wide ? 32 : 26,
+                      fontSize:
+                          (wide ? 32 : 21) - (wide ? 10 : 4) * (1 - openness),
+                      height: 1.02,
                       fontWeight: FontWeight.w800,
                       letterSpacing: -1,
                     ),
                   ),
                 ),
                 if (offline) ...[
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 8),
                   Flexible(
                     flex: 0,
                     child: _OfflineChip(
@@ -211,7 +213,7 @@ class _LibraryScreenState extends State<LibraryScreen>
               padding: const EdgeInsets.only(top: 46),
               child: EmptyState(
                 icon: Icons.library_music_outlined,
-                title: 'Tu biblioteca está vacía',
+                title: 'Completa tu biblioteca',
                 subtitle: offline
                     ? 'No hay música descargada. Vuelve a conectarte para buscar y guardar canciones.'
                     : 'Busca una canción, dale al corazón y se guardará aquí y sin conexión.',
@@ -476,20 +478,19 @@ class _CollectionRowState extends State<_CollectionRow> {
       ),
     );
 
-    Widget cover;
-    if (collection.coverUrl.isNotEmpty) {
-      cover = Image.network(
-        collection.coverUrl,
-        fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) => collection.tracks.isNotEmpty
-            ? Artwork(track: collection.tracks.first, size: 58, radius: 0)
-            : fallback(),
-      );
-    } else if (collection.tracks.isNotEmpty) {
-      cover = Artwork(track: collection.tracks.first, size: 58, radius: 0);
-    } else {
-      cover = fallback();
-    }
+    // Prioriza la carátula original guardada en el teléfono; sin internet
+    // sigue viéndose la portada del álbum en vez de un hueco gris.
+    final cover = collection.coverUrl.isEmpty && collection.tracks.isEmpty
+        ? fallback()
+        : AlbumArtwork(
+            albumId: collection.id,
+            url: collection.coverUrl,
+            track: collection.tracks.isNotEmpty
+                ? collection.tracks.first
+                : null,
+            size: 58,
+            radius: 0,
+          );
 
     return _RowShell(
       hover: _hover,
@@ -623,60 +624,59 @@ class _SongListView extends StatelessWidget {
 
     return CustomScrollView(
       slivers: [
+        // Barra fija: volver y el nombre de la lista siempre visibles, para
+        // que el contenido no tape la barra de estado al bajar.
+        PinnedHeader(
+          minExtent: topInset + 56,
+          maxExtent: topInset + 56,
+          builder: (context, _) => Padding(
+            padding: EdgeInsets.fromLTRB(
+              wide ? 34 : 18,
+              topInset + 8,
+              wide ? 34 : 10,
+              0,
+            ),
+            child: Row(
+              children: [
+                IconAction(
+                  icon: Icons.arrow_back_rounded,
+                  tooltip: 'Volver',
+                  size: 22,
+                  color: Colors.white,
+                  onPressed: onBack,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                if (tracks.isNotEmpty)
+                  IconAction(
+                    icon: Icons.play_arrow_rounded,
+                    tooltip: 'Reproducir',
+                    size: 23,
+                    color: Colors.white,
+                    onPressed: () =>
+                        player.playQueue(tracks, contextLabel: label),
+                  ),
+              ],
+            ),
+          ),
+        ),
         SliverToBoxAdapter(
           child: Container(
             // Sin velos locales: el blur ambiental global es el único fondo.
-            padding: EdgeInsets.fromLTRB(
-              wide ? 34 : 18,
-              (wide ? 34 : 20) + topInset,
-              wide ? 34 : 18,
-              18,
-            ),
+            padding: EdgeInsets.fromLTRB(wide ? 34 : 18, 8, wide ? 34 : 18, 18),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Botón grande y visible: el usuario pidió poder volver siempre
-                // desde Descargas y Me gusta, también con el gesto de Android.
-                Row(
-                  children: [
-                    Container(
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.10),
-                        borderRadius: BorderRadius.circular(999),
-                        border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.14),
-                        ),
-                      ),
-                      child: IconAction(
-                        icon: Icons.arrow_back_rounded,
-                        tooltip: 'Volver',
-                        size: 22,
-                        color: Colors.white,
-                        padding: 11,
-                        onPressed: onBack,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    TextButton(
-                      onPressed: onBack,
-                      style: TextButton.styleFrom(
-                        foregroundColor: XC.text,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
-                        ),
-                      ),
-                      child: const Text(
-                        'Volver',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [

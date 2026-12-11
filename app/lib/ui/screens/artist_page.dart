@@ -162,10 +162,10 @@ class _ArtistPageState extends State<ArtistPage> {
               physics: const BouncingScrollPhysics(),
               slivers: [
                 SliverAppBar(
-                  pinned: false,
-                  floating: true,
+                  pinned: true,
+                  floating: false,
                   expandedHeight: wide ? 520 : 460,
-                  backgroundColor: Colors.transparent,
+                  backgroundColor: XC.bg.withValues(alpha: 0.96),
                   surfaceTintColor: Colors.transparent,
                   elevation: 0,
                   scrolledUnderElevation: 0,

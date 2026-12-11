@@ -41,6 +41,7 @@
       <a href="#funciones">Funciones</a>
       <a href="#capturas">Capturas</a>
       <a href="#ambiente">Ambiente</a>
+      <a href="#monedas">Monedas</a>
       <a href="#faq">Dudas</a>
     </nav>
 
@@ -58,7 +59,7 @@
 <section class="hero" id="inicio">
   <div class="wrap">
     <div class="hero__badge" data-reveal>
-      <i>v1.6.7 · Beta</i> Android 7+
+      <i>v1.7.0 · Beta</i> Android 7+
     </div>
 
     <h1 data-reveal data-delay="60">Toda tu música,<br><em>a tu manera.</em></h1>
@@ -91,17 +92,17 @@
       <div class="hero__phones">
         <div class="phone phone--l">
           <div class="phone__screen">
-            <img src="assets/screens/home.webp" alt="Pantalla de inicio de XSOUND con la sección Reproducir" width="540" height="1200" fetchpriority="high">
+            <img src="assets/screens/home.webp" alt="Pantalla de inicio de XSOUND con la sección Reproducir" width="540" height="1200" fetchpriority="high" decoding="async">
           </div>
         </div>
         <div class="phone">
           <div class="phone__screen">
-            <img src="assets/screens/player.webp" alt="Reproductor completo de XSOUND con la carátula del álbum" width="540" height="1200" fetchpriority="high">
+            <img src="assets/screens/player.webp" alt="Reproductor completo de XSOUND con la carátula del álbum" width="540" height="1200" fetchpriority="high" decoding="async">
           </div>
         </div>
         <div class="phone phone--r">
           <div class="phone__screen">
-            <img src="assets/screens/library.webp" alt="Biblioteca de XSOUND con álbumes y listas" width="540" height="1200" fetchpriority="high">
+            <img src="assets/screens/library.webp" alt="Biblioteca de XSOUND con álbumes y listas" width="540" height="1200" fetchpriority="high" decoding="async">
           </div>
         </div>
       </div>
@@ -222,6 +223,26 @@
         <span class="card__tag">Se apaga sin sustos</span>
       </article>
 
+      <article class="card" data-reveal>
+        <div class="card__icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v10"/><path d="m8 9 4-2 4 2"/><path d="m8 15 4 2 4-2"/></svg>
+        </div>
+        <h3>Monedas XSOUND</h3>
+        <p>Tu monedero empieza en 0 y se queda en este teléfono. Muy pronto
+          servirán para desbloquear detalles sin cuentas ni nube.</p>
+        <span class="card__tag">Sin registro</span>
+      </article>
+
+      <article class="card" data-reveal>
+        <div class="card__icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-7"/><path d="M2 7h20v5H2z"/><path d="M12 22V7"/><path d="M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7Z"/><path d="M12 7h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7Z"/></svg>
+        </div>
+        <h3>Regalo de Navidad</h3>
+        <p>El 25 de diciembre, al abrir la app después de medianoche, hay una
+          animación y un regalo que desenvolver. Dentro: <b>365 monedas</b>.</p>
+        <span class="card__tag">Solo una vez al año</span>
+      </article>
+
       <article class="card card--wide" data-reveal>
         <div class="card__body">
           <div class="card__icon">
@@ -270,7 +291,7 @@
     <article class="showcase">
       <div class="showcase__media" data-reveal>
         <div class="showcase__frame">
-          <img src="assets/screens/album.webp" alt="Página de álbum de XSOUND con portada, lista de canciones y botón de descarga" width="540" height="1200" loading="lazy">
+          <img src="assets/screens/album.webp" alt="Página de álbum de XSOUND con portada, lista de canciones y botón de descarga" width="540" height="1200" loading="lazy" decoding="async">
         </div>
       </div>
       <div class="showcase__text" data-reveal data-delay="80">
@@ -291,7 +312,7 @@
     <article class="showcase">
       <div class="showcase__media" data-reveal>
         <div class="showcase__frame">
-          <img src="assets/screens/lyrics.webp" alt="Letras sincronizadas en XSOUND" width="540" height="1200" loading="lazy">
+          <img src="assets/screens/lyrics.webp" alt="Letras sincronizadas en XSOUND" width="540" height="1200" loading="lazy" decoding="async">
         </div>
       </div>
       <div class="showcase__text" data-reveal data-delay="80">
@@ -311,7 +332,7 @@
     <article class="showcase">
       <div class="showcase__media" data-reveal>
         <div class="showcase__frame">
-          <img src="assets/screens/downloads.webp" alt="Pantalla de descargas de XSOUND con canciones disponibles sin conexión" width="540" height="1200" loading="lazy">
+          <img src="assets/screens/downloads.webp" alt="Pantalla de descargas de XSOUND con canciones disponibles sin conexión" width="540" height="1200" loading="lazy" decoding="async">
         </div>
       </div>
       <div class="showcase__text" data-reveal data-delay="80">
@@ -342,35 +363,35 @@
 
     <div class="gallery" role="list">
       <figure class="shot" role="listitem" data-reveal>
-        <div class="shot__frame"><img src="assets/screens/home.webp" alt="Inicio de XSOUND" width="540" height="1200" loading="lazy" data-full="assets/screens/home.webp"></div>
+        <div class="shot__frame"><img src="assets/screens/home.webp" alt="Inicio de XSOUND" width="540" height="1200" loading="lazy" decoding="async" data-full="assets/screens/home.webp"></div>
         <figcaption>Inicio</figcaption>
       </figure>
       <figure class="shot" role="listitem" data-reveal>
-        <div class="shot__frame"><img src="assets/screens/player.webp" alt="Reproductor de XSOUND" width="540" height="1200" loading="lazy" data-full="assets/screens/player.webp"></div>
+        <div class="shot__frame"><img src="assets/screens/player.webp" alt="Reproductor de XSOUND" width="540" height="1200" loading="lazy" decoding="async" data-full="assets/screens/player.webp"></div>
         <figcaption>Reproductor</figcaption>
       </figure>
       <figure class="shot" role="listitem" data-reveal>
-        <div class="shot__frame"><img src="assets/screens/lyrics.webp" alt="Letras sincronizadas" width="540" height="1200" loading="lazy" data-full="assets/screens/lyrics.webp"></div>
+        <div class="shot__frame"><img src="assets/screens/lyrics.webp" alt="Letras sincronizadas" width="540" height="1200" loading="lazy" decoding="async" data-full="assets/screens/lyrics.webp"></div>
         <figcaption>Letras</figcaption>
       </figure>
       <figure class="shot" role="listitem" data-reveal>
-        <div class="shot__frame"><img src="assets/screens/library.webp" alt="Biblioteca de XSOUND" width="540" height="1200" loading="lazy" data-full="assets/screens/library.webp"></div>
+        <div class="shot__frame"><img src="assets/screens/library.webp" alt="Biblioteca de XSOUND" width="540" height="1200" loading="lazy" decoding="async" data-full="assets/screens/library.webp"></div>
         <figcaption>Biblioteca</figcaption>
       </figure>
       <figure class="shot" role="listitem" data-reveal>
-        <div class="shot__frame"><img src="assets/screens/album.webp" alt="Álbum en XSOUND" width="540" height="1200" loading="lazy" data-full="assets/screens/album.webp"></div>
+        <div class="shot__frame"><img src="assets/screens/album.webp" alt="Álbum en XSOUND" width="540" height="1200" loading="lazy" decoding="async" data-full="assets/screens/album.webp"></div>
         <figcaption>Álbum</figcaption>
       </figure>
       <figure class="shot" role="listitem" data-reveal>
-        <div class="shot__frame"><img src="assets/screens/playlist.webp" alt="Lista de reproducción en XSOUND" width="540" height="1200" loading="lazy" data-full="assets/screens/playlist.webp"></div>
+        <div class="shot__frame"><img src="assets/screens/playlist.webp" alt="Lista de reproducción en XSOUND" width="540" height="1200" loading="lazy" decoding="async" data-full="assets/screens/playlist.webp"></div>
         <figcaption>Lista</figcaption>
       </figure>
       <figure class="shot" role="listitem" data-reveal>
-        <div class="shot__frame"><img src="assets/screens/downloads.webp" alt="Descargas de XSOUND" width="540" height="1200" loading="lazy" data-full="assets/screens/downloads.webp"></div>
+        <div class="shot__frame"><img src="assets/screens/downloads.webp" alt="Descargas de XSOUND" width="540" height="1200" loading="lazy" decoding="async" data-full="assets/screens/downloads.webp"></div>
         <figcaption>Descargas</figcaption>
       </figure>
       <figure class="shot" role="listitem" data-reveal>
-        <div class="shot__frame"><img src="assets/screens/search.webp" alt="Búsqueda en XSOUND" width="540" height="1200" loading="lazy" data-full="assets/screens/search.webp"></div>
+        <div class="shot__frame"><img src="assets/screens/search.webp" alt="Búsqueda en XSOUND" width="540" height="1200" loading="lazy" decoding="async" data-full="assets/screens/search.webp"></div>
         <figcaption>Búsqueda</figcaption>
       </figure>
     </div>
@@ -398,19 +419,19 @@
                   data-c1="209,120,63" data-c2="120,55,28"
                   data-img="covers/britney.webp"
                   data-title="Britney Spears" data-artist="Ámbar cálido" aria-label="Britney Spears">
-            <img src="assets/covers/britney.webp" alt="" width="60" height="60" loading="lazy">
+            <img src="assets/covers/britney.webp" alt="" width="60" height="60" loading="lazy" decoding="async">
           </button>
           <button class="cover" type="button" aria-pressed="false"
                   data-c1="62,118,186" data-c2="214,138,68"
                   data-img="covers/scorpion-kingdom.webp"
                   data-title="Abuti Wa Di Voroso" data-artist="Azul desierto" aria-label="Scorpion Kingdom">
-            <img src="assets/covers/scorpion-kingdom.webp" alt="" width="60" height="60" loading="lazy">
+            <img src="assets/covers/scorpion-kingdom.webp" alt="" width="60" height="60" loading="lazy" decoding="async">
           </button>
           <button class="cover" type="button" aria-pressed="false"
                   data-c1="150,104,66" data-c2="74,52,38"
                   data-img="covers/drake.webp"
                   data-title="Drake" data-artist="Tierra profunda" aria-label="Scorpion, de Drake">
-            <img src="assets/covers/drake.webp" alt="" width="60" height="60" loading="lazy">
+            <img src="assets/covers/drake.webp" alt="" width="60" height="60" loading="lazy" decoding="async">
           </button>
         </div>
       </div>
@@ -424,6 +445,39 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
           Toca una carátula y observa el cambio de ambiente en toda la página.
         </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== Monedas y regalo ===================== -->
+<section class="section" id="monedas">
+  <div class="wrap">
+    <div class="section__head" data-reveal>
+      <span class="eyebrow">Nuevo en la 1.7.0</span>
+      <h2>Monedas en el bolsillo.<br>Un regalo en Navidad.</h2>
+      <p>XSOUND estrena un monedero local, sin cuentas ni nube. Empieza en 0 y
+        todavía no se gasta: primero queremos que lo pruebes y que el regalo de
+        Navidad te acompañe el 25 de diciembre.</p>
+    </div>
+
+    <div class="coins-panel" data-reveal>
+      <div class="coin coin--xl" aria-hidden="true">
+        <img src="assets/logo.png" alt="" width="54" height="54" loading="lazy" decoding="async">
+      </div>
+      <div class="coins-copy">
+        <span class="eyebrow">Monedero local</span>
+        <h3>Tu saldo empieza en 0</h3>
+        <p>La X de XSOUND vive en el centro de cada moneda. El saldo se guarda
+          en el teléfono y viaja con tu biblioteca, sin iniciar sesión.</p>
+        <div class="coins-balance"><strong data-coins>0</strong><span>monedas</span></div>
+        <div class="coins-actions">
+          <button class="btn btn--ghost" type="button" data-gift-open>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-7"/><path d="M2 7h20v5H2z"/><path d="M12 22V7"/><path d="M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7Z"/><path d="M12 7h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7Z"/></svg>
+            Ver el regalo de Navidad
+          </button>
+          <span class="coins-hint">Demostración · en la app se entrega de verdad</span>
+        </div>
       </div>
     </div>
   </div>
@@ -448,7 +502,7 @@
       </div>
 
       <div class="download__meta">
-        <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg> Versión <b>1.6.7</b> <em class="beta">Beta</em></span>
+        <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg> Versión <b>1.7.0</b> <em class="beta">Beta</em></span>
         <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg> Android <b>7+</b></span>
         <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16v12H4z"/><path d="M4 7V5h16v2"/><path d="M8 11h8"/></svg> Peso <b>74 MB</b></span>
         <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M2 12h20"/><path d="M12 3a15 15 0 0 0 0 18 15 15 0 0 0 0-18Z"/></svg> Español</span>
@@ -465,12 +519,14 @@
         A partir de la <b>1.4.3</b> no tendrás que repetir esto: cuando haya una
         versión nueva, XSOUND te avisa, la descarga dentro de la app, comprueba
         su SHA-256 y abre el instalador. Al terminar, la app se reabre sola.
-        La <b>1.6.7</b> corrige los nombres en la búsqueda: cuando YouTube pone el
-        título de la canción como si fuera el artista, XSOUND deduce el artista
-        real desde el título (por ejemplo, Perreo Pesau → Rauw Alejandro) y limpia
-        el título para mostrar solo la canción. Si no hay artista claro, no se
-        muestra ninguno. El aviso de actualización dice: corrección de bugs y
-        mejoras, más fluidez; pequeña al bolsillo, grande a tus oídos.
+        La <b>1.7.0</b> pule la experiencia: las cabeceras de Inicio, Biblioteca y
+        álbum se quedan arriba mientras pasas las canciones, el texto ya no choca
+        con el notch ni con la barra de estado, la biblioteca dice «Completa tu
+        biblioteca», la carátula del álbum se guarda para verse igual sin
+        conexión, Ajustes estrena el monedero de monedas y el 25 de diciembre la
+        app abre con una animación y un regalo de <b>365 monedas</b>. El aviso de
+        actualización dice: corrección de bugs y mejoras, más fluidez;
+        pequeña al bolsillo, grande a tus oídos.
         La <b>1.5.9</b> devolvió el álbum a su concepto original: carátula
         pequeña, nombre y artista sobre el fondo ambiental, sin rayas ni
         descuadres al bajar.
@@ -660,10 +716,30 @@
 
     <div class="footer__bottom">
       <span>© <span data-year>2026</span> XSOUND · Reproductor de música para Android.</span>
-      <span>Versión 1.6.7 Beta · 74 MB · Android 7+</span>
+      <span>Versión 1.7.0 Beta · 74 MB · Android 7+</span>
     </div>
   </div>
 </footer>
+
+<div class="gift-modal" id="giftModal" hidden>
+  <div class="gift-card" role="dialog" aria-modal="true" aria-labelledby="giftTitle">
+    <button class="gift-close" type="button" aria-label="Cerrar" data-gift-close>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+    <small>25 DE DICIEMBRE</small>
+    <h3 id="giftTitle">Tienes un regalo</h3>
+    <p data-gift-copy>Toca la caja para desenvolverla. En la app, dentro hay 365 monedas.</p>
+    <button class="gift-box-demo" type="button" data-gift-box aria-label="Desenvolver el regalo">
+      <span class="gift-box-demo__glow" aria-hidden="true"></span>
+      <span class="gift-box-demo__body" aria-hidden="true"></span>
+      <span class="gift-box-demo__lid" aria-hidden="true"></span>
+      <span class="gift-box-demo__ribbon" aria-hidden="true"></span>
+      <span class="gift-box-demo__bow" aria-hidden="true"></span>
+      <span class="gift-box-demo__coins" data-gift-coins hidden>+365 monedas</span>
+    </button>
+    <button class="btn btn--primary" type="button" data-gift-close>Volver a la página</button>
+  </div>
+</div>
 
 <div class="viewer" role="dialog" aria-label="Vista ampliada de la captura">
   <button class="viewer__close" aria-label="Cerrar">
