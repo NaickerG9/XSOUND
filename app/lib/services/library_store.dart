@@ -38,6 +38,20 @@ class ArtistStat {
   }
 }
 
+/// Punto de escucha guardado de una canción. Sirve para la memoria de
+/// escucha: al volver a una canción, sigue donde la dejaste.
+class ResumePoint {
+  const ResumePoint({
+    required this.track,
+    required this.seconds,
+    required this.updatedAt,
+  });
+
+  final Track track;
+  final int seconds;
+  final int updatedAt;
+}
+
 /// Guarda en disco: me gusta, descargas, historial y ajustes.
 /// Todo en JSON para que sea simple, rapido y funcione en Android y Linux.
 class LibraryStore extends ChangeNotifier {
@@ -64,6 +78,8 @@ class LibraryStore extends ChangeNotifier {
   int _listenTicks = 0;
   int _coins = 0;
   int _christmasGiftYear = 0;
+  bool _resumeEnabled = true;
+  final Map<String, ResumePoint> _resume = {};
 
   bool _ready = false;
   bool _autoDownloadOnLike = true;
@@ -130,6 +146,68 @@ class LibraryStore extends ChangeNotifier {
     _scheduleSave();
     notifyListeners();
     return true;
+  }
+
+  // ------------------------------------------------------ memoria de escucha
+  /// Recuerda el punto exacto de cada canción para retomarla luego. Se puede
+  /// desactivar: al apagarla se olvidan los puntos guardados.
+  bool get resumeEnabled => _resumeEnabled;
+
+  void setResumeEnabled(bool value) {
+    if (_resumeEnabled == value) return;
+    _resumeEnabled = value;
+    if (!value) _resume.clear();
+    _scheduleSave();
+    notifyListeners();
+  }
+
+  int? resumeSecondsFor(String id) => _resume[id]?.seconds;
+
+  bool hasResume(String id) => _resume.containsKey(id);
+
+  /// Puntos ordenados del más reciente al más antiguo, para la estantería de
+  /// Inicio. Se limita a 20 para que el estado local no crezca sin control.
+  List<ResumePoint> get resumePoints {
+    final list = _resume.values.toList()
+      ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+    return List.unmodifiable(list);
+  }
+
+  /// Guarda el punto de escucha. No avisa a la interfaz por defecto: esto se
+  /// llama cada pocos segundos mientras suena la música y reconstruir toda la
+  /// app en cada tick haría daño en equipos viejos.
+  void saveResumePoint(Track track, int seconds, {bool notify = false}) {
+    if (!_resumeEnabled || track.id.isEmpty || seconds < 10) return;
+    final previous = _resume[track.id];
+    if (previous != null &&
+        previous.seconds == seconds &&
+        previous.track.title == track.title) {
+      return;
+    }
+    final isNew = previous == null;
+    _resume[track.id] = ResumePoint(
+      track: track,
+      seconds: seconds,
+      updatedAt: DateTime.now().millisecondsSinceEpoch,
+    );
+    _metaCache[track.id] = track;
+    if (_resume.length > 20) {
+      final oldest = _resume.entries.reduce(
+        (a, b) => a.value.updatedAt <= b.value.updatedAt ? a : b,
+      );
+      _resume.remove(oldest.key);
+    }
+    _scheduleSave();
+    // La primera vez sí avisamos para que la estantería de Inicio aparezca;
+    // las actualizaciones periódicas se guardan en silencio.
+    if (notify || isNew) notifyListeners();
+  }
+
+  void clearResumePoint(String id, {bool notify = false}) {
+    final removed = _resume.remove(id) != null;
+    if (!removed) return;
+    _scheduleSave();
+    if (notify) notifyListeners();
   }
 
   List<double> get eqGains => List.unmodifiable(_eqGains);
@@ -332,6 +410,25 @@ class LibraryStore extends ChangeNotifier {
         _lastNotifiedBuild = (data['lastNotifiedBuild'] as num?)?.toInt() ?? 0;
         _coins = (data['coins'] as num?)?.toInt() ?? 0;
         _christmasGiftYear = (data['christmasGiftYear'] as num?)?.toInt() ?? 0;
+        _resumeEnabled = data['resumeEnabled'] as bool? ?? true;
+        final resume = data['resume'];
+        if (resume is Map) {
+          resume.forEach((key, value) {
+            if (key is! String || value is! Map) return;
+            final meta = value['track'];
+            final seconds = (value['seconds'] as num?)?.toInt() ?? 0;
+            if (meta is! Map || seconds < 10) return;
+            try {
+              final track = Track.fromJson(Map<String, dynamic>.from(meta));
+              _resume[key] = ResumePoint(
+                track: track,
+                seconds: seconds,
+                updatedAt: (value['at'] as num?)?.toInt() ?? 0,
+              );
+              _metaCache[key] = track;
+            } catch (_) {}
+          });
+        }
         final gains = data['eqGains'];
         if (gains is List && gains.isNotEmpty) {
           _eqGains = gains.map((g) => (g as num).toDouble()).toList();
@@ -1175,6 +1272,15 @@ class LibraryStore extends ChangeNotifier {
       'lastNotifiedBuild': _lastNotifiedBuild,
       'coins': _coins,
       'christmasGiftYear': _christmasGiftYear,
+      'resumeEnabled': _resumeEnabled,
+      'resume': {
+        for (final e in _resume.entries)
+          e.key: {
+            'seconds': e.value.seconds,
+            'at': e.value.updatedAt,
+            'track': e.value.track.toJson(),
+          },
+      },
       'artistSeconds': _artistSeconds,
       'artistNames': _artistNames,
       'artistTracks': {

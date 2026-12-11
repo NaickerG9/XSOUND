@@ -191,9 +191,9 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     unawaited(_checkUpdates());
   }
 
-  /// Consulta `version.json` en Netlify y, si hay un build nuevo, avisa.
+  /// Consulta `version.json` en GitHub y, si hay un build nuevo, avisa.
   Future<void> _checkUpdates({bool force = false}) async {
-    // Solo móviles: el aviso se basa en el build publicado en la web. En iPhone
+    // Solo móviles: el aviso se basa en el build publicado en GitHub. En iPhone
     // abre la página con las instrucciones para compilar y firmar el IPA.
     if (!Platform.isAndroid && !Platform.isIOS) return;
     if (_updateShown) return;

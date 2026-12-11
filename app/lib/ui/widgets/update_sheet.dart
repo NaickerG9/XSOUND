@@ -6,7 +6,7 @@ import '../../core/theme.dart';
 import '../../services/update_service.dart';
 
 /// Aviso de versión nueva. Se muestra al abrir la app (y al volver del
-/// segundo plano) cuando Netlify ya tiene un `build` más alto.
+/// segundo plano) cuando GitHub ya tiene un `build` más alto.
 Future<void> showUpdateSheet(
   BuildContext context,
   AppUpdate update,
@@ -328,7 +328,7 @@ class _UpdateSheetState extends State<_UpdateSheet> {
                           ),
                         ),
                         child: const Text(
-                          'Abrir la web si falla la instalación',
+                          'Abrir GitHub si falla la instalación',
                         ),
                       ),
                     ],

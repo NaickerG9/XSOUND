@@ -165,7 +165,7 @@ class _ArtistPageState extends State<ArtistPage> {
                   pinned: true,
                   floating: false,
                   expandedHeight: wide ? 520 : 460,
-                  backgroundColor: XC.bg.withValues(alpha: 0.96),
+                  backgroundColor: Colors.transparent,
                   surfaceTintColor: Colors.transparent,
                   elevation: 0,
                   scrolledUnderElevation: 0,

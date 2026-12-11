@@ -51,6 +51,10 @@ class PlayerService extends ChangeNotifier {
       final track = current;
       if (track != null && player.playing) {
         library.addListeningTime(track, 10);
+        // La memoria de escucha se guarda cada 30 s: suficiente para no
+        // perder el punto si el teléfono cierra la app y barato en disco.
+        _resumeTicks++;
+        if (_resumeTicks % 3 == 0) _saveResumePoint();
       }
     });
 
@@ -114,6 +118,7 @@ class PlayerService extends ChangeNotifier {
   bool _loading = false;
   Timer? _watchdog;
   Timer? _listenTimer;
+  int _resumeTicks = 0;
   String? _retriedTrackId;
 
   List<Track> get queue => List.unmodifiable(_queue);
@@ -137,6 +142,21 @@ class PlayerService extends ChangeNotifier {
 
   bool isCurrent(Track track) => current?.id == track.id;
 
+  /// Guarda (o borra, si está al principio o al final) el punto de escucha de
+  /// la canción actual. Es la base de la memoria de escucha.
+  void _saveResumePoint({bool notify = false}) {
+    final track = current;
+    if (track == null || track.id.isEmpty) return;
+    final position = player.position.inSeconds;
+    final total = player.duration?.inSeconds ?? track.duration;
+    final nearEnd = total > 0 && position >= total - 20;
+    if (position < 15 || nearEnd) {
+      library.clearResumePoint(track.id, notify: notify);
+      return;
+    }
+    library.saveResumePoint(track, position, notify: notify);
+  }
+
   // -------------------------------------------------------------- reproducción
   Future<void> playTrack(
     Track track, {
@@ -159,6 +179,8 @@ class PlayerService extends ChangeNotifier {
     String? contextLabel,
   }) async {
     if (tracks.isEmpty) return;
+    // Guardamos dónde iba la canción anterior antes de cambiar de cola.
+    _saveResumePoint();
     final prevQueue = List<Track>.of(_queue);
     final prevIndex = _index;
     final prevHistory = List<int>.of(_history);
@@ -198,7 +220,10 @@ class PlayerService extends ChangeNotifier {
   }
 
   /// Carga la canción actual. Devuelve false si no se pudo.
-  Future<bool> _loadCurrent({bool autoplay = true}) async {
+  Future<bool> _loadCurrent({
+    bool autoplay = true,
+    bool allowResume = true,
+  }) async {
     final track = current;
     if (track == null) return false;
     if (_crossfading) await _abortCrossfade();
@@ -237,6 +262,19 @@ class PlayerService extends ChangeNotifier {
       await player.setAudioSource(source);
       if (token != _loadToken) return false;
       handler?.setItem(item);
+      // Memoria de escucha: si esta canción se quedó a medias, seguimos desde
+      // ese punto. Al avanzar de canción automáticamente no se reanuda.
+      if (allowResume && library.resumeEnabled) {
+        final saved = library.resumeSecondsFor(track.id);
+        if (saved != null && saved >= 15) {
+          final total = player.duration?.inSeconds ?? track.duration;
+          if (total <= 0 || saved < total - 15) {
+            await player.seek(Duration(seconds: saved));
+          } else {
+            library.clearResumePoint(track.id);
+          }
+        }
+      }
       _startFadeIn();
       library.addRecent(track);
       if (autoplay) {
@@ -308,6 +346,7 @@ class PlayerService extends ChangeNotifier {
       // Si se pausa en mitad de un fundido, lo cerramos: dejar el temporizador
       // corriendo en segundo plano cambiaba el volumen y la canción "actual"
       // mientras estaba en pausa.
+      _saveResumePoint(notify: true);
       await _abortCrossfade();
       await player.pause();
       await _outgoing?.pause();
@@ -338,11 +377,13 @@ class PlayerService extends ChangeNotifier {
   }
 
   Future<void> pause() async {
+    _saveResumePoint(notify: true);
     await player.pause();
     notifyListeners();
   }
 
   Future<void> stop() async {
+    _saveResumePoint(notify: true);
     await _abortCrossfade();
     await player.stop();
     await _outgoing?.pause();
@@ -399,6 +440,7 @@ class PlayerService extends ChangeNotifier {
   /// que viene en vez de quedarse muda o volver a la anterior.
   Future<void> next({bool userInitiated = true}) async {
     if (_queue.isEmpty || _switching) return;
+    _saveResumePoint();
     _switching = true;
     try {
       if (_loop == LoopMode.one && !userInitiated) {
@@ -457,7 +499,7 @@ class PlayerService extends ChangeNotifier {
     final prev = _index;
     _index = index;
     notifyListeners();
-    final ok = await _loadCurrent();
+    final ok = await _loadCurrent(allowResume: false);
     if (!ok) {
       _index = prev;
       notifyListeners();
@@ -492,6 +534,7 @@ class PlayerService extends ChangeNotifier {
 
   Future<void> previous() async {
     if (_queue.isEmpty || _switching) return;
+    _saveResumePoint();
     if (player.position.inSeconds > 3) {
       await player.seek(Duration.zero);
       return;
@@ -1077,6 +1120,11 @@ class PlayerService extends ChangeNotifier {
       return;
     }
     _advancing = true;
+    // La canción terminó: ya no hay nada que retomar de ella.
+    final finished = current;
+    if (finished != null) {
+      library.clearResumePoint(finished.id, notify: true);
+    }
     // Cortamos cualquier fundido pendiente: la siguiente debe sonar ya.
     _fadeTimer?.cancel();
     _fadeTimer = null;
@@ -1167,6 +1215,7 @@ class PlayerService extends ChangeNotifier {
 
   @override
   void dispose() {
+    _saveResumePoint();
     _watchdog?.cancel();
     _listenTimer?.cancel();
     _fadeTimer?.cancel();

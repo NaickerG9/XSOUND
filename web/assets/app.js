@@ -144,7 +144,7 @@
   var dlStatus = document.querySelector("[data-download-status]");
   if (dlBtn && dlStatus) {
     dlBtn.addEventListener("click", function () {
-      dlStatus.textContent = "Descarga iniciada · 59 MB";
+      dlStatus.textContent = "Descarga iniciada · 74 MB";
       dlStatus.classList.add("show");
       window.setTimeout(function () {
         dlStatus.classList.remove("show");

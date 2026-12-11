@@ -13,7 +13,6 @@ import '../widgets/artist_portrait.dart';
 import '../widgets/common.dart';
 import '../widgets/cover_picker.dart';
 import '../widgets/media_card.dart';
-import '../widgets/pinned_header.dart';
 import '../widgets/recommendation_shelf.dart';
 import 'artist_page.dart';
 import 'collection_screen.dart';
@@ -83,128 +82,149 @@ class _HomeScreenState extends State<HomeScreen>
           height: 420,
           child: RepaintBoundary(child: _HomeGlow(tint: _tint)),
         ),
-        RefreshIndicator(
-          onRefresh: () async {},
-          color: Colors.black,
-          backgroundColor: Colors.white.withValues(alpha: 0.85),
-          child: CustomScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            slivers: [
-              PinnedHeader(
-                minExtent: MediaQuery.paddingOf(context).top + 54,
-                maxExtent:
-                    MediaQuery.paddingOf(context).top + (wide ? 158 : 142),
-                builder: (context, openness) => _Header(
-                  greeting: _greeting,
-                  wide: wide,
-                  openness: openness,
-                  onOpenDownloads: widget.onOpenDownloads,
-                ),
-              ),
-              if (library.offlineMode)
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      wide ? 32 : 18,
-                      4,
-                      wide ? 32 : 18,
-                      8,
-                    ),
-                    child: Container(
-                      padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
-                      decoration: BoxDecoration(
-                        color: _tint.withValues(alpha: 0.08),
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color: _tint.withValues(alpha: 0.20),
+        Column(
+          children: [
+            _Header(
+              greeting: _greeting,
+              wide: wide,
+              onOpenDownloads: widget.onOpenDownloads,
+            ),
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: () async {},
+                color: Colors.black,
+                backgroundColor: Colors.white.withValues(alpha: 0.85),
+                child: CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    if (library.offlineMode)
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: EdgeInsets.fromLTRB(
+                            wide ? 32 : 18,
+                            4,
+                            wide ? 32 : 18,
+                            8,
+                          ),
+                          child: Container(
+                            padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
+                            decoration: BoxDecoration(
+                              color: _tint.withValues(alpha: 0.08),
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: _tint.withValues(alpha: 0.20),
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.cloud_off_rounded,
+                                  size: 18,
+                                  color: _tint,
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    'Modo sin conexión · ${plural(library.downloadsCount, 'canción disponible', 'canciones disponibles')}',
+                                    style: const TextStyle(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                                TextButton(
+                                  onPressed: () =>
+                                      library.setOfflineMode(false),
+                                  style: TextButton.styleFrom(
+                                    foregroundColor: _tint,
+                                  ),
+                                  child: const Text('Conectar'),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
                       ),
-                      child: Row(
-                        children: [
-                          Icon(Icons.cloud_off_rounded, size: 18, color: _tint),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              'Modo sin conexión · ${plural(library.downloadsCount, 'canción disponible', 'canciones disponibles')}',
-                              style: const TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w600,
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(
+                          wide ? 32 : 18,
+                          8,
+                          wide ? 32 : 18,
+                          0,
+                        ),
+                        child: _TopArtistCard(
+                          stat: top,
+                          wide: wide,
+                          tint: _tint,
+                        ),
+                      ),
+                    ),
+                    if (library.resumePoints.isNotEmpty)
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.only(top: 26),
+                          child: _ResumeShelf(wide: wide),
+                        ),
+                      ),
+                    SliverToBoxAdapter(child: RecommendationShelf(wide: wide)),
+                    if (library.offlineMode &&
+                        library.downloadedTracks.isNotEmpty)
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.only(top: 26),
+                          child: _Shelf(
+                            title: 'Disponible sin conexión',
+                            onSeeAll: widget.onOpenDownloads,
+                            horizontalPadding: wide ? 32 : 18,
+                            child: _TrackShelf(
+                              tracks: library.downloadedTracks,
+                              label: 'Descargas',
+                              width: wide ? 172 : 152,
+                              padding: wide ? 32 : 18,
+                            ),
+                          ),
+                        ),
+                      ),
+                    if (!library.offlineMode && library.collections.isNotEmpty)
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.only(top: 26),
+                          child: _Shelf(
+                            title: 'Tu música guardada',
+                            onSeeAll: () => widget.onOpenLibrary(0),
+                            horizontalPadding: wide ? 32 : 18,
+                            child: SizedBox(
+                              height: 206,
+                              child: ListView.separated(
+                                scrollDirection: Axis.horizontal,
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: wide ? 32 : 18,
+                                ),
+                                itemCount: library.collections.take(12).length,
+                                separatorBuilder: (_, __) =>
+                                    const SizedBox(width: 12),
+                                itemBuilder: (context, i) {
+                                  final collection = library.collections[i];
+                                  return _CollectionCard(
+                                    collection: collection,
+                                    onTap: () => CollectionScreen.open(
+                                      context,
+                                      collection.id,
+                                    ),
+                                  );
+                                },
                               ),
                             ),
                           ),
-                          TextButton(
-                            onPressed: () => library.setOfflineMode(false),
-                            style: TextButton.styleFrom(foregroundColor: _tint),
-                            child: const Text('Conectar'),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    wide ? 32 : 18,
-                    8,
-                    wide ? 32 : 18,
-                    0,
-                  ),
-                  child: _TopArtistCard(stat: top, wide: wide, tint: _tint),
-                ),
-              ),
-              SliverToBoxAdapter(child: RecommendationShelf(wide: wide)),
-              if (library.offlineMode && library.downloadedTracks.isNotEmpty)
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 26),
-                    child: _Shelf(
-                      title: 'Disponible sin conexión',
-                      onSeeAll: widget.onOpenDownloads,
-                      horizontalPadding: wide ? 32 : 18,
-                      child: _TrackShelf(
-                        tracks: library.downloadedTracks,
-                        label: 'Descargas',
-                        width: wide ? 172 : 152,
-                        padding: wide ? 32 : 18,
-                      ),
-                    ),
-                  ),
-                ),
-              if (!library.offlineMode && library.collections.isNotEmpty)
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 26),
-                    child: _Shelf(
-                      title: 'Tu música guardada',
-                      onSeeAll: () => widget.onOpenLibrary(0),
-                      horizontalPadding: wide ? 32 : 18,
-                      child: SizedBox(
-                        height: 206,
-                        child: ListView.separated(
-                          scrollDirection: Axis.horizontal,
-                          padding: EdgeInsets.symmetric(
-                            horizontal: wide ? 32 : 18,
-                          ),
-                          itemCount: library.collections.take(12).length,
-                          separatorBuilder: (_, __) =>
-                              const SizedBox(width: 12),
-                          itemBuilder: (context, i) {
-                            final collection = library.collections[i];
-                            return _CollectionCard(
-                              collection: collection,
-                              onTap: () =>
-                                  CollectionScreen.open(context, collection.id),
-                            );
-                          },
                         ),
                       ),
-                    ),
-                  ),
+                    const SliverToBoxAdapter(child: SizedBox(height: 168)),
+                  ],
                 ),
-              const SliverToBoxAdapter(child: SizedBox(height: 168)),
-            ],
-          ),
+              ),
+            ),
+          ],
         ),
       ],
     );
@@ -263,30 +283,25 @@ class _Header extends StatelessWidget {
   const _Header({
     required this.greeting,
     required this.wide,
-    required this.openness,
     required this.onOpenDownloads,
   });
 
   final String greeting;
   final bool wide;
-
-  /// 1 con la cabecera completa, 0 cuando solo queda la barra superior.
-  final double openness;
   final VoidCallback onOpenDownloads;
 
   @override
   Widget build(BuildContext context) {
     final topInset = MediaQuery.paddingOf(context).top;
     final edge = wide ? 32.0 : 20.0;
-    return Stack(
-      clipBehavior: Clip.hardEdge,
-      children: [
-        // Barra fija: logo, nombre completo y estado. Siempre visible.
-        Positioned(
-          left: edge,
-          right: edge,
-          top: topInset + 9,
-          child: Row(
+    // Sin fondo propio: la cabecera es una capa transparente sobre el mismo
+    // blur ambiental. Así no aparece la banda de otro color al hacer scroll.
+    return Padding(
+      padding: EdgeInsets.fromLTRB(edge, topInset + 9, edge, wide ? 14 : 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
               const BrandBadge(size: 30),
               const SizedBox(width: 8),
@@ -340,46 +355,34 @@ class _Header extends StatelessWidget {
               ),
             ],
           ),
-        ),
-        // Saludo: se desvanece al compactar la cabecera para no ocupar sitio.
-        Positioned(
-          left: edge,
-          right: edge,
-          top: topInset + 54,
-          child: IgnorePointer(
-            ignoring: openness < 0.35,
-            child: Opacity(
-              opacity: openness,
-              child: Transform.translate(
-                offset: Offset(0, (1 - openness) * 8),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      greeting,
-                      style: TextStyle(
-                        fontSize: wide ? 36 : 29,
-                        height: 1.02,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -1.3,
-                      ),
-                    ),
-                    const SizedBox(height: 5),
-                    Text(
-                      'Tu música, sin límites.',
-                      style: TextStyle(
-                        fontSize: wide ? 15 : 13.5,
-                        fontWeight: FontWeight.w500,
-                        color: XC.textSoft,
-                      ),
-                    ),
-                  ],
+          SizedBox(height: wide ? 18 : 14),
+          Text(
+            greeting,
+            style: TextStyle(
+              fontSize: wide ? 34 : 27,
+              height: 1.02,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -1.2,
+              shadows: const [
+                Shadow(
+                  color: Colors.black54,
+                  blurRadius: 16,
+                  offset: Offset(0, 2),
                 ),
-              ),
+              ],
             ),
           ),
-        ),
-      ],
+          const SizedBox(height: 4),
+          Text(
+            'Tu música, sin límites.',
+            style: TextStyle(
+              fontSize: wide ? 15 : 13.5,
+              fontWeight: FontWeight.w500,
+              color: XC.textSoft,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -722,6 +725,173 @@ class _Shelf extends StatelessWidget {
         ),
         child,
       ],
+    );
+  }
+}
+
+/// Estantería de la memoria de escucha: las canciones que quedaron a medias,
+/// con su progreso. Un toque vuelve exactamente al punto guardado.
+class _ResumeShelf extends StatelessWidget {
+  const _ResumeShelf({required this.wide});
+
+  final bool wide;
+
+  @override
+  Widget build(BuildContext context) {
+    final library = context.watch<LibraryStore>();
+    final points = library.resumePoints.take(8).toList();
+    if (points.isEmpty) return const SizedBox.shrink();
+    final width = wide ? 168.0 : 146.0;
+    return _Shelf(
+      title: 'Continúa donde lo dejaste',
+      horizontalPadding: wide ? 32 : 18,
+      child: SizedBox(
+        height: width + 92,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          padding: EdgeInsets.symmetric(horizontal: wide ? 32 : 18),
+          itemCount: points.length,
+          separatorBuilder: (_, __) => const SizedBox(width: 12),
+          itemBuilder: (context, i) =>
+              _ResumeCard(point: points[i], width: width),
+        ),
+      ),
+    );
+  }
+}
+
+class _ResumeCard extends StatelessWidget {
+  const _ResumeCard({required this.point, required this.width});
+
+  final ResumePoint point;
+  final double width;
+
+  @override
+  Widget build(BuildContext context) {
+    final track = point.track;
+    final player = context.read<PlayerService>();
+    final total = track.duration > 0 ? track.duration : 0;
+    final progress = total <= 0 ? 0.0 : (point.seconds / total).clamp(0.0, 1.0);
+    final left = formatDuration(Duration(seconds: point.seconds));
+
+    return SizedBox(
+      width: width,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              GestureDetector(
+                onTap: () => player.playTrack(
+                  track,
+                  contextLabel: 'Continúa donde lo dejaste',
+                ),
+                child: MouseRegion(
+                  cursor: SystemMouseCursors.click,
+                  child: Container(
+                    width: width,
+                    height: width,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(12),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Colors.black45,
+                          blurRadius: 16,
+                          offset: Offset(0, 8),
+                        ),
+                      ],
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          Artwork(track: track, size: width, radius: 0),
+                          Positioned(
+                            left: 0,
+                            right: 0,
+                            bottom: 0,
+                            child: Container(
+                              height: 4,
+                              color: Colors.black.withValues(alpha: 0.5),
+                              alignment: Alignment.centerLeft,
+                              child: FractionallySizedBox(
+                                widthFactor: progress,
+                                child: ColoredBox(color: XC.accent),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                top: 4,
+                right: 4,
+                child: GestureDetector(
+                  onTap: () {
+                    context.read<LibraryStore>().clearResumePoint(
+                      track.id,
+                      notify: true,
+                    );
+                    showToast(context, 'Quitada de Continúa');
+                  },
+                  child: Container(
+                    width: 26,
+                    height: 26,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.black.withValues(alpha: 0.55),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.2),
+                      ),
+                    ),
+                    child: const Icon(
+                      Icons.close_rounded,
+                      size: 15,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 9),
+          Text(
+            track.displayTitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800),
+          ),
+          if (track.cleanArtist.isNotEmpty)
+            Text(
+              track.cleanArtist,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w500,
+                color: XC.textDim,
+              ),
+            ),
+          const SizedBox(height: 2),
+          Text(
+            total > 0
+                ? '$left de ${formatDuration(Duration(seconds: total))}'
+                : left,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w600,
+              color: XC.textSoft,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

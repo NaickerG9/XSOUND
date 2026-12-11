@@ -77,7 +77,7 @@ class CollectionScreen extends StatelessWidget {
                 SliverAppBar(
                   pinned: true,
                   floating: false,
-                  backgroundColor: XC.bg.withValues(alpha: 0.96),
+                  backgroundColor: Colors.transparent,
                   surfaceTintColor: Colors.transparent,
                   elevation: 0,
                   scrolledUnderElevation: 0,

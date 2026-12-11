@@ -1,12 +1,15 @@
 XSOUND · web de descarga (beta)
 ================================
 
-Qué subir al hosting (todo junto, manteniendo las carpetas):
+SITIO WEB (opcional)
+--------------------
+La web es solo una página informativa. Las actualizaciones de la app ya NO
+dependen de Netlify ni de ningún hosting: se leen directamente de GitHub.
+
+Para publicar la página donde quieras, sube todo junto manteniendo carpetas:
 
   index.html
-  app.apk
-  version.json      (última versión publicada: la app lo consulta sola)
-  _headers          (Netlify: evita cachear version.json)
+  version.json
   assets/
     mark.png          (logo X de XSOUND)
     logo.png
@@ -17,28 +20,39 @@ Qué subir al hosting (todo junto, manteniendo las carpetas):
     fonts/     (Manrope en woff2)
     screens/   (capturas reales de la app)
 
-No hace falta servidor ni base de datos: es HTML, CSS y JavaScript estáticos.
+El botón de descarga apunta directamente al APK publicado en GitHub. No hace
+falta subir ningún APK al hosting de la web.
 
-El botón de descarga apunta a "app.apk" con el atributo download. El nombre del
-archivo no se muestra en la página: para el usuario es simplemente XSOUND.
+ACTUALIZACIONES DESDE GITHUB
+----------------------------
+Repositorio: https://github.com/NaickerG9/XSOUND
+Rama: main
+Manifiesto: https://raw.githubusercontent.com/NaickerG9/XSOUND/main/web/version.json
+APK:        https://raw.githubusercontent.com/NaickerG9/XSOUND/main/XSOUND-1.7.1.apk
+
+La app consulta ese `version.json` al arrancar, al volver del segundo plano y
+al recuperar la conexión. Si el `build` remoto es mayor que el instalado,
+avisa, descarga el APK desde GitHub, comprueba su SHA-256 y abre el instalador
+de Android. También puedes buscar actualizaciones desde Ajustes.
+
+IMPORTANTE: el repositorio debe ser PÚBLICO. GitHub no sirve archivos de
+repositorios privados sin iniciar sesión, así que `raw.githubusercontent.com`
+devolvería 404 y el teléfono no podría actualizarse. Cambia la visibilidad en
+GitHub: Settings → General → Danger Zone → Change visibility → Public.
+
+Para publicar una versión nueva:
+1. Sube `version` y `build` en `app/pubspec.yaml`.
+2. Compila el APK y cópialo a la raíz como `XSOUND-<versión>.apk`.
+3. Actualiza `web/version.json`: `version`, `build`, `notes` (texto exacto),
+   `apk`, `sha256` y `size`.
+4. Commit y push a `main`.
 
 Contacto: naickerpr23@gmail.com
 
-Versión publicada: 1.7.0 beta (versionCode 39) · 74 MB aprox.
-SHA-256 de app.apk:
-  d88ed18fb39d71ba0b0f930b82bce87c69f63a3d7e1bc89380fb026620fb6e20
+Versión publicada: 1.7.1 beta (versionCode 40) · 74 MB aprox.
+SHA-256 de XSOUND-1.7.1.apk:
+  9db51303eff4f7b0c835b32dd0f5f3269be70405a53ed02f4c663a2cafd03a38
 
-El paquete XSOUND-web-1.7.0.zip en la raíz del proyecto contiene esta carpeta
-completa, lista para arrastrar a Netlify.
-
-Actualizaciones: sube también `version.json` y `_headers` a la raíz del sitio.
-Cuando publiques un APK nuevo, cambia en `version.json` el `version`, el
-`build` (debe ser mayor que el del teléfono), las `notes`, el `apk`, el
-`sha256` y el `size`. Desde la 1.4.3 la app descarga e instala el APK dentro de
-ella misma y se reabre al terminar. Las versiones anteriores a la 1.3.3 no
-pueden avisar porque no incluyen el comprobador.
-
-IMPORTANTE: el sitio en vivo puede seguir mostrando una versión anterior.
-Hay que subir esta carpeta `web/` completa a Netlify (raíz del sitio) para que
-la descarga y el aviso de actualización funcionen. `version.json` y `_headers`
-deben quedar en la raíz, no dentro de otra carpeta.
+El paquete XSOUND-web-1.7.1.zip en la raíz del proyecto contiene esta carpeta
+completa, lista para subir a cualquier hosting estático si quieres la web.
+Recuerda que la actualización de la app no depende de ese hosting.

@@ -12,18 +12,6 @@ class UpdateNotifier {
 
   static const MethodChannel _channel = MethodChannel('xsound/update');
 
-  /// Tamaño del APK instalado, para detectar versiones nuevas aunque la web
-  /// todavía no publique `version.json`.
-  static Future<int?> apkSize() async {
-    if (kIsWeb || !Platform.isAndroid) return null;
-    try {
-      final size = await _channel.invokeMethod<int>('apkSize');
-      return (size == null || size <= 0) ? null : size;
-    } catch (_) {
-      return null;
-    }
-  }
-
   static Future<bool> show({
     required String title,
     required String body,

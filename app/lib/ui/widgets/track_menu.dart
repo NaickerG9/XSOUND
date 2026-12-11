@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -149,6 +151,22 @@ Future<void> showTrackMenu(
                       queue,
                       startIndex: queue.indexWhere((t) => t.id == track.id),
                       contextLabel: contextLabel,
+                    );
+                  },
+                ),
+              if (library.hasResume(track.id))
+                _Item(
+                  icon: Icons.replay_rounded,
+                  label: 'Empezar esta canción de cero',
+                  onTap: () {
+                    library.clearResumePoint(track.id, notify: true);
+                    if (player.current?.id == track.id) {
+                      unawaited(player.seek(Duration.zero));
+                    }
+                    close();
+                    showToast(
+                      context,
+                      'La canción empezará desde el principio',
                     );
                   },
                 ),

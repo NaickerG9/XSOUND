@@ -12,7 +12,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../core/update_config.dart';
 import '../core/update_notifier.dart';
 
-/// Versión nueva publicada en la web.
+/// Versión nueva publicada en GitHub.
 class AppUpdate {
   const AppUpdate({
     required this.version,
@@ -40,11 +40,12 @@ class AppUpdate {
 /// Resultado de lanzar el instalador de Android.
 enum InstallResult { started, permission, missing, error }
 
-/// Comprueba si hay una versión nueva en Netlify.
+/// Comprueba si hay una versión nueva en GitHub.
 ///
-/// No hay servidor ni notificaciones push: la app lee un `version.json`
-/// pequeñito al arrancar y al volver del segundo plano. Si el `build` remoto
-/// es mayor que el instalado, avisa y abre la página de descarga.
+/// No hay servidor ni notificaciones push: la app lee el `version.json`
+/// publicado en el repositorio al arrancar y al volver del segundo plano. Si
+/// el `build` remoto es mayor que el instalado, avisa y descarga el APK desde
+/// el mismo repositorio.
 class UpdateService extends ChangeNotifier {
   UpdateService({Dio? dio})
     : _dio =
@@ -81,13 +82,13 @@ class UpdateService extends ChangeNotifier {
   File? get downloadedFile => _downloadedFile;
   bool get updateReady => _downloadedFile?.existsSync() ?? false;
 
-  /// Evita golpear la web en cada vuelta a la app.
+  /// Evita golpear GitHub en cada vuelta a la app.
   static const _minInterval = Duration(minutes: 30);
 
   Future<AppUpdate?> check({bool force = false}) async {
     if (_checking) return _available;
 
-    // La versión instalada se lee siempre, aunque no toque consultar la web:
+    // La versión instalada se lee siempre, aunque no toque consultar GitHub:
     // así Ajustes puede mostrarla sin esperar a la red.
     if (_currentVersion.isEmpty) {
       try {
@@ -111,8 +112,8 @@ class UpdateService extends ChangeNotifier {
       _currentVersion = info.version;
       _currentBuild = int.tryParse(info.buildNumber) ?? 0;
 
-      // 1) Manifiesto version.json en Netlify. El parámetro `t` evita copias
-      // viejas en la caché después de publicar una actualización.
+      // Manifiesto version.json en GitHub. El parámetro `t` evita copias
+      // viejas en la caché de raw.githubusercontent tras publicar.
       try {
         final res = await _dio.get<String>(
           kUpdateManifestUrl,
@@ -152,15 +153,13 @@ class UpdateService extends ChangeNotifier {
           return _available;
         }
       } catch (_) {
-        // El manifiesto todavía no está publicado (o no hay red). Probamos
-        // el respaldo antes de rendirnos.
+        // Sin red o sin acceso al manifiesto (por ejemplo, si el repositorio
+        // todavía es privado). La app sigue funcionando con lo instalado.
+        _error = 'No se pudo leer version.json desde GitHub.';
+        _available = null;
       }
-
-      // 2) Respaldo sin manifiesto: si el APK de la web es más grande que el
-      // instalado, hay una versión nueva aunque la web no tenga version.json.
-      await _checkByApkSize(now);
     } catch (e) {
-      // Sin internet o con Netlify caído la app sigue funcionando igual.
+      // Sin internet o con GitHub inaccesible la app sigue funcionando igual.
       _error = e.toString();
       _available = null;
     } finally {
@@ -171,51 +170,14 @@ class UpdateService extends ChangeNotifier {
     return _available;
   }
 
-  /// Acepta tanto `app.apk` como una URL completa en `version.json`.
+  /// Acepta tanto `XSOUND-1.7.1.apk` como una URL completa en `version.json`.
   String _absolute(String value, String fallback) {
     final raw = value.trim();
     if (raw.isEmpty) return fallback;
     final uri = Uri.tryParse(raw);
     if (uri == null) return fallback;
     if (uri.hasScheme) return raw;
-    return Uri.parse(kSiteUrl).resolve(raw).toString();
-  }
-
-  /// Segunda vía de detección: compara el tamaño del APK publicado con el
-  /// instalado. Solo avisa si el remoto es MAYOR, para no proponer una
-  /// versión más antigua cuando la web esté desactualizada.
-  Future<void> _checkByApkSize(DateTime now) async {
-    try {
-      final res = await _dio.head<void>(
-        kUpdateApkUrl,
-        queryParameters: {'t': now.millisecondsSinceEpoch.toString()},
-        options: Options(
-          followRedirects: true,
-          headers: {'Cache-Control': 'no-cache'},
-          validateStatus: (code) => code != null && code < 500,
-        ),
-      );
-      final remoteSize = int.tryParse(
-        res.headers.value('content-length') ?? '',
-      );
-      final localSize = await UpdateNotifier.apkSize();
-      if (remoteSize != null && localSize != null && remoteSize > localSize) {
-        _available = AppUpdate(
-          version: 'nueva',
-          build: remoteSize,
-          notes:
-              'Actualización: corrección de bugs y mejoras, más fluidez. '
-              'Actualización pequeña al bolsillo, grande a tus oídos.',
-          url: kDownloadPageUrl,
-        );
-        _error = null;
-      } else {
-        _available = null;
-      }
-    } catch (e) {
-      _error = e.toString();
-      _available = null;
-    }
+    return Uri.parse(kRawBase).resolve(raw).toString();
   }
 
   /// Descarga el APK dentro de la app y lo deja listo para instalar.
@@ -343,7 +305,7 @@ class UpdateService extends ChangeNotifier {
     };
   }
 
-  /// Abre la web de descarga en el navegador del teléfono.
+  /// Abre la página del proyecto en el navegador del teléfono.
   Future<bool> openDownloadPage(AppUpdate update) async {
     final uri = Uri.tryParse(update.url);
     if (uri == null) return false;

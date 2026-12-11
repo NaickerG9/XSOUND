@@ -17,6 +17,29 @@ Teléfono (Flutter + just_audio + youtube_explode)  -->  YouTube
 Dispositivo A  -- archivo .json -->  Dispositivo B   (sin red, sin cuenta)
 ```
 
+## Novedades de la 1.7.1
+
+- **El mismo blur en toda la app**: las cabeceras ya no llevan una capa opaca
+  encima. Son transparentes sobre el fondo difuminado, así que Inicio,
+  Biblioteca, artista, listas y álbum comparten el mismo ambiente sin bandas
+  de otro color.
+- **Biblioteca vuelve a decir «Tu biblioteca»**, tanto en la cabecera como en
+  el estado vacío.
+- **Álbum con cabecera fija de verdad**: la carátula, el nombre y todas las
+  opciones se quedan arriba. Solo la lista de canciones se desplaza por debajo,
+  en su propia capa.
+- **Memoria de escucha**, la función nueva: XSOUND recuerda el punto exacto de
+  cada canción y lo retoma al volver a ella, incluso después de cerrar la app.
+  Inicio estrena la estantería «Continúa donde lo dejaste» con el progreso de
+  cada canción. Se puede desactivar en Ajustes o reiniciar una canción desde su
+  menú. Ninguna de las apps de música habituales guarda la posición de cada
+  tema.
+- **iOS sigue en su propia versión** (1.4.7 / 21). Solo cambia la APK de Android.
+- **Actualizaciones desde GitHub**: la app ya no depende de Netlify. Lee
+  `web/version.json` del repositorio y descarga el APK desde GitHub; si el
+  repositorio sigue privado, raw devuelve 404 y el móvil no puede actualizarse
+  sin cuenta.
+
 ## Novedades de la 1.7.0
 
 - **Cabeceras que se quedan arriba**: Inicio, Biblioteca, álbum, artista y
@@ -437,8 +460,9 @@ Dispositivo A  -- archivo .json -->  Dispositivo B   (sin red, sin cuenta)
 
 ## Novedades de la 1.3.3
 
-- **Actualizaciones desde la web**: la app consulta `version.json` en
-  Netlify al arrancar, al volver del segundo plano y al recuperar la conexión.
+- **Actualizaciones internas**: la app consulta `version.json` en GitHub
+  (desde la 1.7.1; antes se alojaba en Netlify) al arrancar, al volver del
+  segundo plano y al recuperar la conexión.
   Si hay un APK más nuevo, muestra un aviso con las novedades y abre la página
   de descarga. También puedes buscar actualizaciones desde *Ajustes*.
 - **“Hecho para ti” en Inicio**: las recomendaciones calculadas con tus gustos
@@ -536,7 +560,7 @@ Dispositivo A  -- archivo .json -->  Dispositivo B   (sin red, sin cuenta)
 El APK ya compilado está en la raíz del proyecto:
 
 ```
-XSOUND-1.4.6.apk
+XSOUND-1.7.1.apk
 ```
 
 1. Copia el `.apk` al teléfono (cable, Telegram, Drive…).
@@ -545,6 +569,12 @@ XSOUND-1.4.6.apk
    reproductor en segundo plano y para avisar de versiones nuevas.
 
 Requiere Android 7.0 o superior y conexión a internet para buscar y escuchar.
+
+Desde la **1.7.1** las actualizaciones se leen directamente de GitHub
+(`raw.githubusercontent.com/NaickerG9/XSOUND/main/web/version.json`). El
+repositorio debe ser **público** para que el teléfono pueda consultar el
+manifiesto y descargar el APK sin iniciar sesión. Si es privado, cambia su
+visibilidad en GitHub: *Settings → General → Danger Zone → Change visibility*.
 
 ### Instalar en iPhone (.ipa firmado con ESign)
 
@@ -644,6 +674,22 @@ Instalar con cable:
 ```bash
 adb install -r build/app/outputs/flutter-apk/app-release.apk
 ```
+
+### Publicar una actualización (GitHub)
+
+1. Sube `version` y `build` en `app/pubspec.yaml` (el `build` debe ser mayor
+   que el instalado en el teléfono).
+2. Compila el APK y copia el resultado a la raíz como
+   `XSOUND-<versión>.apk`.
+3. Actualiza `web/version.json`: `version`, `build`, las `notes` exactas, el
+   nombre del `apk`, su `sha256`, su `size` y `url`.
+4. Haz commit y `git push` a `main`. La app lee el manifiesto desde
+   `raw.githubusercontent.com/NaickerG9/XSOUND/main/web/version.json` y
+   descarga el APK indicado en el campo `apk`.
+
+No hace falta publicar nada en Netlify ni en otro hosting: GitHub es la única
+fuente de actualizaciones. El repositorio debe ser público (raw no sirve
+archivos de repositorios privados sin token).
 
 ### IPA sin firmar (para ESign)
 

@@ -146,6 +146,13 @@ class _SettingsDialogState extends State<SettingsDialog> {
                       ),
                       const SizedBox(height: 8),
                       _SettingSwitch(
+                        title: 'Memoria de escucha',
+                        subtitle: 'Cada canción sigue donde la dejaste, también al cerrar la app. Inicio te enseña las que quedaron a medias.',
+                        value: library.resumeEnabled,
+                        onChanged: library.setResumeEnabled,
+                      ),
+                      const SizedBox(height: 8),
+                      _SettingSwitch(
                         title: 'Crossfade',
                         subtitle: 'Las canciones se solapan: baja la que termina mientras sube la siguiente.',
                         value: library.crossfade,
@@ -1069,7 +1076,7 @@ class _UpdateRowState extends State<_UpdateRow> {
   void initState() {
     super.initState();
     // Al abrir Ajustes traemos la versión instalada y, de paso, miramos si la
-    // web ya tiene una más nueva (sin esperar al siguiente arranque).
+    // GitHub ya tiene una más nueva (sin esperar al siguiente arranque).
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
       final service = context.read<UpdateService>();
@@ -1137,7 +1144,7 @@ class _UpdateRowState extends State<_UpdateRow> {
               ),
               Text(
                 service.checking || !_checked
-                    ? 'Comprobando en la web…'
+                    ? 'Comprobando en GitHub…'
                     : update != null
                     ? (service.updateReady
                           ? 'Descargada · lista para instalar'
