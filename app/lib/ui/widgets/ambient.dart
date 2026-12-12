@@ -197,13 +197,13 @@ class _AmbientBackgroundState extends State<AmbientBackground> {
         : (track?.thumbnail ?? '');
 
     // Al fondo se le aplica un desenfoque muy fuerte, así que no hace falta
-    // decodificar la portada a tamaño completo: con ~420 px sobra y ahorra
+    // decodificar la portada a tamaño completo: una versión pequeña ahorra
     // memoria y tiempo de decodificación en cada cambio de canción.
     ImageProvider? provider = cover != null
         ? FileImage(cover)
         : (url.isNotEmpty ? NetworkImage(url) : null);
     if (provider != null) {
-      provider = ResizeImage.resizeIfNeeded(300, null, provider);
+      provider = ResizeImage.resizeIfNeeded(220, null, provider);
     }
     _image = provider;
 
@@ -220,7 +220,7 @@ class _AmbientBackgroundState extends State<AmbientBackground> {
   @override
   Widget build(BuildContext context) {
     // Modo negro mate: ni portada difuminada ni degradados, solo negro sólido.
-    if (context.watch<LibraryStore>().matteMode) {
+    if (context.select<LibraryStore, bool>((l) => l.matteMode)) {
       return const RepaintBoundary(child: ColoredBox(color: XC.bg));
     }
     final base = _tint ?? Artwork.colorFor(widget.fallbackSeed);
@@ -268,8 +268,8 @@ class _AmbientBackgroundState extends State<AmbientBackground> {
                 child: RepaintBoundary(
                   child: ImageFiltered(
                     imageFilter: ui.ImageFilter.blur(
-                      sigmaX: 28,
-                      sigmaY: 28,
+                      sigmaX: 16,
+                      sigmaY: 16,
                       tileMode: TileMode.clamp,
                     ),
                     child: AnimatedSwitcher(

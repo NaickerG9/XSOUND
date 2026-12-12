@@ -1188,7 +1188,8 @@ class _AboutText extends StatelessWidget {
     return Text(
       '$label\n'
       'Reproductor de música para Android. Busca, escucha y descarga '
-      'directamente en el teléfono, sin PC ni cuentas.',
+      'directamente en el teléfono, sin PC ni cuentas.\n\n'
+      '© Naigoatz Projects · Hecha por Naigoatz Projects',
       style: const TextStyle(fontSize: 11, height: 1.65, color: XC.textDim),
     );
   }

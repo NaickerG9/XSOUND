@@ -1,5 +1,3 @@
-import 'dart:ui' as ui;
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -65,10 +63,18 @@ class _HomeScreenState extends State<HomeScreen>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    final library = context.watch<LibraryStore>();
-    final currentTrack = context.watch<PlayerService>().current;
+    final top = context.select<LibraryStore, ArtistStat?>((l) => l.topArtist);
+    final offlineMode = context.select<LibraryStore, bool>((l) => l.offlineMode);
+    final downloadsCount =
+        context.select<LibraryStore, int>((l) => l.downloadsCount);
+    final hasResume = context
+        .select<LibraryStore, bool>((l) => l.resumePoints.isNotEmpty);
+    final downloadedTracks = context
+        .select<LibraryStore, List<Track>>((l) => l.downloadedTracks);
+    final collections = context
+        .select<LibraryStore, List<MusicCollection>>((l) => l.collections);
+    final currentTrack = context.select<PlayerService, Track?>((p) => p.current);
     final wide = MediaQuery.sizeOf(context).width > 780;
-    final top = library.topArtist;
     // El blur del Inicio sigue a lo que está sonando ahora, no a un artista
     // fijo: cambia con el color de su carátula.
     _syncTint(currentTrack ?? top?.track);
@@ -97,7 +103,7 @@ class _HomeScreenState extends State<HomeScreen>
                 child: CustomScrollView(
                   physics: const AlwaysScrollableScrollPhysics(),
                   slivers: [
-                    if (library.offlineMode)
+                    if (offlineMode)
                       SliverToBoxAdapter(
                         child: Padding(
                           padding: EdgeInsets.fromLTRB(
@@ -125,7 +131,7 @@ class _HomeScreenState extends State<HomeScreen>
                                 const SizedBox(width: 10),
                                 Expanded(
                                   child: Text(
-                                    'Modo sin conexión · ${plural(library.downloadsCount, 'canción disponible', 'canciones disponibles')}',
+                                    'Modo sin conexión · ${plural(downloadsCount, 'canción disponible', 'canciones disponibles')}',
                                     style: const TextStyle(
                                       fontSize: 12.5,
                                       fontWeight: FontWeight.w600,
@@ -133,8 +139,9 @@ class _HomeScreenState extends State<HomeScreen>
                                   ),
                                 ),
                                 TextButton(
-                                  onPressed: () =>
-                                      library.setOfflineMode(false),
+                                  onPressed: () => context
+                                      .read<LibraryStore>()
+                                      .setOfflineMode(false),
                                   style: TextButton.styleFrom(
                                     foregroundColor: _tint,
                                   ),
@@ -160,7 +167,7 @@ class _HomeScreenState extends State<HomeScreen>
                         ),
                       ),
                     ),
-                    if (library.resumePoints.isNotEmpty)
+                    if (hasResume)
                       SliverToBoxAdapter(
                         child: Padding(
                           padding: const EdgeInsets.only(top: 26),
@@ -168,8 +175,7 @@ class _HomeScreenState extends State<HomeScreen>
                         ),
                       ),
                     SliverToBoxAdapter(child: RecommendationShelf(wide: wide)),
-                    if (library.offlineMode &&
-                        library.downloadedTracks.isNotEmpty)
+                    if (offlineMode && downloadedTracks.isNotEmpty)
                       SliverToBoxAdapter(
                         child: Padding(
                           padding: const EdgeInsets.only(top: 26),
@@ -178,7 +184,7 @@ class _HomeScreenState extends State<HomeScreen>
                             onSeeAll: widget.onOpenDownloads,
                             horizontalPadding: wide ? 32 : 18,
                             child: _TrackShelf(
-                              tracks: library.downloadedTracks,
+                              tracks: downloadedTracks,
                               label: 'Descargas',
                               width: wide ? 172 : 152,
                               padding: wide ? 32 : 18,
@@ -186,7 +192,7 @@ class _HomeScreenState extends State<HomeScreen>
                           ),
                         ),
                       ),
-                    if (!library.offlineMode && library.collections.isNotEmpty)
+                    if (!offlineMode && collections.isNotEmpty)
                       SliverToBoxAdapter(
                         child: Padding(
                           padding: const EdgeInsets.only(top: 26),
@@ -201,11 +207,11 @@ class _HomeScreenState extends State<HomeScreen>
                                 padding: EdgeInsets.symmetric(
                                   horizontal: wide ? 32 : 18,
                                 ),
-                                itemCount: library.collections.take(12).length,
+                                itemCount: collections.take(12).length,
                                 separatorBuilder: (_, __) =>
                                     const SizedBox(width: 12),
                                 itemBuilder: (context, i) {
-                                  final collection = library.collections[i];
+                                  final collection = collections[i];
                                   return _CollectionCard(
                                     collection: collection,
                                     onTap: () => CollectionScreen.open(
@@ -303,16 +309,7 @@ class _Header extends StatelessWidget {
         children: [
           Row(
             children: [
-              const BrandBadge(size: 30),
-              const SizedBox(width: 8),
-              const Text(
-                'XSOUND',
-                style: TextStyle(
-                  fontSize: 19,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0.1,
-                ),
-              ),
+              const BrandMark(size: 28, showText: true, gap: 1),
               const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
@@ -416,7 +413,10 @@ class _TopArtistCardState extends State<_TopArtistCard> {
 
   @override
   Widget build(BuildContext context) {
-    final library = context.watch<LibraryStore>();
+    final allKnown =
+        context.select<LibraryStore, List<Track>>((l) => l.allKnown);
+    final topArtists =
+        context.select<LibraryStore, List<ArtistStat>>((l) => l.topArtists);
     final player = context.read<PlayerService>();
     final stat = widget.stat;
 
@@ -461,10 +461,10 @@ class _TopArtistCardState extends State<_TopArtistCard> {
       );
     }
 
-    final songs = library.allKnown
+    final songs = allKnown
         .where((t) => LibraryStore.artistKey(t.cleanArtist) == stat.key)
         .toList();
-    final totalSeconds = library.topArtists.fold<int>(
+    final totalSeconds = topArtists.fold<int>(
       0,
       (sum, item) => sum + item.seconds,
     );
@@ -472,27 +472,25 @@ class _TopArtistCardState extends State<_TopArtistCard> {
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(26),
-      child: BackdropFilter(
-        filter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-        child: Container(
-          padding: EdgeInsets.fromLTRB(
-            widget.wide ? 26 : 20,
-            22,
-            widget.wide ? 26 : 20,
-            22,
+      child: Container(
+        padding: EdgeInsets.fromLTRB(
+          widget.wide ? 26 : 20,
+          22,
+          widget.wide ? 26 : 20,
+          22,
+        ),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(26),
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              widget.tint.withValues(alpha: 0.24),
+              const Color(0xFF151519).withValues(alpha: 0.82),
+            ],
           ),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(26),
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                widget.tint.withValues(alpha: 0.20),
-                Colors.white.withValues(alpha: 0.035),
-              ],
-            ),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.11)),
-          ),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.11)),
+        ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -685,8 +683,7 @@ class _TopArtistCardState extends State<_TopArtistCard> {
             ],
           ),
         ),
-      ),
-    );
+      );
   }
 
   static String _hoursLabel(int seconds) {

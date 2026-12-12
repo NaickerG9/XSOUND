@@ -28,7 +28,7 @@ ACTUALIZACIONES DESDE GITHUB
 Repositorio: https://github.com/NaickerG9/XSOUND
 Rama: main
 Manifiesto: https://raw.githubusercontent.com/NaickerG9/XSOUND/main/web/version.json
-APK:        https://raw.githubusercontent.com/NaickerG9/XSOUND/main/XSOUND-1.7.1.apk
+APK:        https://raw.githubusercontent.com/NaickerG9/XSOUND/main/XSOUND-1.7.2.apk
 
 La app consulta ese `version.json` al arrancar, al volver del segundo plano y
 al recuperar la conexión. Si el `build` remoto es mayor que el instalado,
@@ -49,10 +49,10 @@ Para publicar una versión nueva:
 
 Contacto: naickerpr23@gmail.com
 
-Versión publicada: 1.7.1 beta (versionCode 40) · 74 MB aprox.
-SHA-256 de XSOUND-1.7.1.apk:
-  9db51303eff4f7b0c835b32dd0f5f3269be70405a53ed02f4c663a2cafd03a38
+Versión publicada: 1.7.2 beta (versionCode 41) · 75 MB aprox.
+SHA-256 de XSOUND-1.7.2.apk:
+  1e0ca000c386ae1d0e24b43716fbc6092b7f8a9a695cd587381a90569ade0f65
 
-El paquete XSOUND-web-1.7.1.zip en la raíz del proyecto contiene esta carpeta
+El paquete XSOUND-web-1.7.2.zip en la raíz del proyecto contiene esta carpeta
 completa, lista para subir a cualquier hosting estático si quieres la web.
 Recuerda que la actualización de la app no depende de ese hosting.

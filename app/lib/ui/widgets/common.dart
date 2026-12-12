@@ -225,17 +225,24 @@ class Artwork extends StatelessWidget {
   }
 }
 
-/// Logo de XSOUND.
+/// Logo de XSOUND: la X es el ícono y "SOUND" va pegado a su lado.
 class BrandMark extends StatelessWidget {
-  const BrandMark({super.key, this.size = 30, this.showText = true});
+  const BrandMark({
+    super.key,
+    this.size = 30,
+    this.showText = true,
+    this.gap = 2,
+  });
 
   final double size;
   final bool showText;
+  final double gap;
 
   @override
   Widget build(BuildContext context) {
     return Row(
       mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Image.asset(
           'assets/images/logo.png',
@@ -244,13 +251,14 @@ class BrandMark extends StatelessWidget {
           filterQuality: FilterQuality.medium,
         ),
         if (showText) ...[
-          const SizedBox(width: 7),
-          const Text(
+          SizedBox(width: gap),
+          Text(
             'SOUND',
             style: TextStyle(
-              fontSize: 18,
+              fontSize: size * 0.64,
               fontWeight: FontWeight.w800,
-              letterSpacing: 2.0,
+              letterSpacing: 0.4,
+              height: 1,
               color: XC.text,
             ),
           ),

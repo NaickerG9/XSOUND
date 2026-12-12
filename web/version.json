@@ -1,9 +1,9 @@
 {
-  "version": "1.7.1",
-  "build": 40,
-  "notes": "Actualización: corrección de bugs y mejoras, más fluidez. Actualización pequeña al bolsillo, grande a tus oídos.",
-  "url": "https://github.com/NaickerG9/XSOUND#descargar",
-  "apk": "https://raw.githubusercontent.com/NaickerG9/XSOUND/main/XSOUND-1.7.1.apk",
-  "sha256": "9db51303eff4f7b0c835b32dd0f5f3269be70405a53ed02f4c663a2cafd03a38",
-  "size": 73831201
+  "version": "1.7.2",
+  "build": 41,
+  "notes": "Actualización: corrección de bugs y mejoras, más fluidez. Actualización pequeña al bolsillo, grande a tus oídos",
+  "sha256": "1e0ca000c386ae1d0e24b43716fbc6092b7f8a9a695cd587381a90569ade0f65",
+  "size": 78369569,
+  "apk": "https://raw.githubusercontent.com/NaickerG9/XSOUND/main/XSOUND-1.7.2.apk",
+  "url": "https://github.com/NaickerG9/XSOUND/releases/latest"
 }

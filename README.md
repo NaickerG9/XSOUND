@@ -17,27 +17,21 @@ Teléfono (Flutter + just_audio + youtube_explode)  -->  YouTube
 Dispositivo A  -- archivo .json -->  Dispositivo B   (sin red, sin cuenta)
 ```
 
-## Novedades de la 1.7.1
+## Novedades de la 1.7.2
 
-- **El mismo blur en toda la app**: las cabeceras ya no llevan una capa opaca
-  encima. Son transparentes sobre el fondo difuminado, así que Inicio,
-  Biblioteca, artista, listas y álbum comparten el mismo ambiente sin bandas
-  de otro color.
-- **Biblioteca vuelve a decir «Tu biblioteca»**, tanto en la cabecera como en
-  el estado vacío.
-- **Álbum con cabecera fija de verdad**: la carátula, el nombre y todas las
-  opciones se quedan arriba. Solo la lista de canciones se desplaza por debajo,
-  en su propia capa.
-- **Memoria de escucha**, la función nueva: XSOUND recuerda el punto exacto de
-  cada canción y lo retoma al volver a ella, incluso después de cerrar la app.
-  Inicio estrena la estantería «Continúa donde lo dejaste» con el progreso de
-  cada canción. Se puede desactivar en Ajustes o reiniciar una canción desde su
-  menú. Ninguna de las apps de música habituales guarda la posición de cada
-  tema.
+- **Inicio más limpio**: la X del logo y «SOUND» van juntos, como marca real,
+  en lugar del texto «XSOUND» separado.
+- **Más fluida en gama baja**: se quitó un desenfoque pesado de la tarjeta
+  principal de Inicio, se bajó el coste del blur ambiental y se redujeron
+  recálculos innecesarios de pantalla para que se sienta más ligera sin perder
+  el look.
+- **Crédito en Ajustes**: al final de «Acerca de» aparece «© Naigoatz Projects ·
+  Hecha por Naigoatz Projects».
+- **Actualizaciones desde GitHub**: la app lee `web/version.json` del
+  repositorio y descarga el APK desde GitHub (sin Netlify). Si venías de una
+  versión con el actualizador antiguo, instala esta APK una vez para quedar en
+  el canal de GitHub.
 - **iOS sigue en su propia versión** (1.4.7 / 21). Solo cambia la APK de Android.
-- **Actualizaciones desde GitHub**: la app ya no depende de Netlify. Lee
-  `web/version.json` del repositorio y descarga el APK desde GitHub; si el
-  repositorio sigue privado, raw devuelve 404 y el móvil no puede actualizarse
   sin cuenta.
 
 ## Novedades de la 1.7.0
@@ -560,7 +554,7 @@ Dispositivo A  -- archivo .json -->  Dispositivo B   (sin red, sin cuenta)
 El APK ya compilado está en la raíz del proyecto:
 
 ```
-XSOUND-1.7.1.apk
+XSOUND-1.7.2.apk
 ```
 
 1. Copia el `.apk` al teléfono (cable, Telegram, Drive…).
