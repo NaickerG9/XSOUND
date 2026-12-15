@@ -18,6 +18,8 @@ import 'screens/library_screen.dart';
 import 'screens/search_screen.dart';
 import 'widgets/ambient.dart';
 import 'widgets/christmas_gift.dart';
+import 'widgets/travel_mode_sheet.dart';
+import 'widgets/welcome_update_sheet.dart';
 import 'widgets/common.dart';
 import 'widgets/mini_player.dart';
 import 'widgets/update_sheet.dart';
@@ -144,6 +146,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       _watcher = context.read<OnlineWatcher>()..addListener(_onOnlineChanged);
       unawaited(_bootConnectivity());
       unawaited(_maybeShowChristmasGift());
+      unawaited(_maybeShowWelcome());
     });
   }
 
@@ -160,6 +163,29 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     await Future<void>.delayed(const Duration(milliseconds: 1200));
     if (!mounted) return;
     await showChristmasGift(context, year: now.year, amount: 365);
+  }
+
+  /// Muestra la bienvenida de la actualización una sola vez por build.
+  Future<void> _maybeShowWelcome() async {
+    final update = context.read<UpdateService>();
+    final library = context.read<LibraryStore>();
+    // Espera a que UpdateService lea la versión instalada.
+    for (var i = 0; i < 20 && update.currentBuild <= 0; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+      if (!mounted) return;
+    }
+    final build = update.currentBuild;
+    if (build <= 0 || library.lastSeenBuild >= build) return;
+    // En instalación nueva no molestamos; en actualización desde versión vieja
+    // (lastSeenBuild == 0 pero ya existía estado) sí mostramos.
+    final isFreshInstall = library.lastSeenBuild == 0 && library.recents.isEmpty && library.liked.isEmpty && library.collections.isEmpty;
+    library.markWelcomeSeen(build);
+    if (isFreshInstall) return;
+    await Future<void>.delayed(const Duration(milliseconds: 1400));
+    if (!mounted) return;
+    final openTravel = await showWelcomeUpdate(context);
+    if (!mounted || !openTravel) return;
+    await showTravelModeSheet(context);
   }
 
   /// Al abrir la app comprobamos la red de inmediato (DNS). Sin conexión nos

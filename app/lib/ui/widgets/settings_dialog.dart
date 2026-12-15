@@ -15,6 +15,7 @@ import '../../services/update_service.dart';
 import 'audio_output.dart';
 import 'common.dart';
 import 'backup_sheet.dart';
+import 'travel_mode_sheet.dart';
 import 'update_sheet.dart';
 
 class SettingsDialog extends StatefulWidget {
@@ -138,6 +139,17 @@ class _SettingsDialogState extends State<SettingsDialog> {
                         onTap: () => BackupSheet.show(context),
                       ),
                       const SizedBox(height: 22),
+                      const _SectionLabel('MODO VIAJE'),
+                      const SizedBox(height: 6),
+                      _BackupTile(
+                        icon: Icons.luggage_rounded,
+                        title: 'Modo Viaje',
+                        subtitle: library.travelModeEnabled
+                            ? 'Activo · ${library.travelPlaylist?.count ?? 0} canciones listas para viajar sin conexión.'
+                            : 'Crea una playlist anclada con tus artistas favoritos para escuchar sin conexión.',
+                        onTap: () => showTravelModeSheet(context),
+                      ),
+                      const SizedBox(height: 22),
                       const _SectionLabel('AUDIO'),
                       const SizedBox(height: 6),
                       _AudioRouteTile(
@@ -147,7 +159,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
                       const SizedBox(height: 8),
                       _SettingSwitch(
                         title: 'Memoria de escucha',
-                        subtitle: 'Cada canción sigue donde la dejaste, también al cerrar la app. Inicio te enseña las que quedaron a medias.',
+                        subtitle: 'La última canción sigue donde la dejaste, incluso al cerrar la app. Inicio te la muestra para continuar.',
                         value: library.resumeEnabled,
                         onChanged: library.setResumeEnabled,
                       ),

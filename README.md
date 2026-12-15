@@ -17,20 +17,19 @@ Teléfono (Flutter + just_audio + youtube_explode)  -->  YouTube
 Dispositivo A  -- archivo .json -->  Dispositivo B   (sin red, sin cuenta)
 ```
 
-## Novedades de la 1.7.2
+## Novedades de la 1.7.3
 
-- **Inicio más limpio**: la X del logo y «SOUND» van juntos, como marca real,
-  en lugar del texto «XSOUND» separado.
-- **Más fluida en gama baja**: se quitó un desenfoque pesado de la tarjeta
-  principal de Inicio, se bajó el coste del blur ambiental y se redujeron
-  recálculos innecesarios de pantalla para que se sienta más ligera sin perder
-  el look.
-- **Crédito en Ajustes**: al final de «Acerca de» aparece «© Naigoatz Projects ·
-  Hecha por Naigoatz Projects».
-- **Actualizaciones desde GitHub**: la app lee `web/version.json` del
-  repositorio y descarga el APK desde GitHub (sin Netlify). Si venías de una
-  versión con el actualizador antiguo, instala esta APK una vez para quedar en
-  el canal de GitHub.
+- **Modo Viaje**: nueva función para escuchar sin conexión. Eliges al menos 4
+  artistas favoritos y XSOUND crea una playlist anclada “Modo Viaje” con tus
+  canciones más escuchadas y sugerencias locales afines a lo que ya oyes. La
+  lista se puede descargar para quedar guardada sin conexión y también puedes
+  agregarle canciones.
+- **Bienvenida tras actualizar**: al abrir después de una actualización, la app
+  muestra una pantalla de bienvenida y te presenta Modo Viaje.
+- **Memoria de escucha corregida**: ahora solo recuerda la **última** canción
+  escuchada (antes podía retomar varias canciones y era molesto).
+- **Actualizaciones desde GitHub** y mejoras de fluidez/ajustes visuales de la
+  1.7.2 se mantienen.
 - **iOS sigue en su propia versión** (1.4.7 / 21). Solo cambia la APK de Android.
   sin cuenta.
 
@@ -554,7 +553,7 @@ Dispositivo A  -- archivo .json -->  Dispositivo B   (sin red, sin cuenta)
 El APK ya compilado está en la raíz del proyecto:
 
 ```
-XSOUND-1.7.2.apk
+XSOUND-1.7.3.apk
 ```
 
 1. Copia el `.apk` al teléfono (cable, Telegram, Drive…).

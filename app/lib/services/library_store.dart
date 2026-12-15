@@ -96,7 +96,12 @@ class LibraryStore extends ChangeNotifier {
   bool _matteMode = false;
   String _audioRoute = 'auto';
   int _lastNotifiedBuild = 0;
+  int _lastSeenBuild = 0;
+  bool _travelModeEnabled = false;
+  List<String> _travelArtists = const [];
   List<double> _eqGains = const [0, 0, 0, 0, 0];
+
+  static const travelPlaylistId = 'xsound-travel-mode';
 
   bool get ready => _ready;
   bool get autoDownloadOnLike => _autoDownloadOnLike;
@@ -118,6 +123,14 @@ class LibraryStore extends ChangeNotifier {
 
   /// Último build por el que ya se avisó, para no repetir la notificación.
   int get lastNotifiedBuild => _lastNotifiedBuild;
+
+  /// Último build cuya pantalla de bienvenida ya se mostró.
+  int get lastSeenBuild => _lastSeenBuild;
+
+  bool get travelModeEnabled => _travelModeEnabled;
+  List<String> get travelArtists => List.unmodifiable(_travelArtists);
+  bool get travelModeReady => _travelArtists.length >= 4;
+  MusicCollection? get travelPlaylist => collectionById(travelPlaylistId);
 
   /// Monedas locales de XSOUND. Empiezan en 0 y todavía no se gastan: el
   /// regalo de Navidad y las futuras recompensas se guardan aquí.
@@ -161,45 +174,59 @@ class LibraryStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  int? resumeSecondsFor(String id) => _resume[id]?.seconds;
-
-  bool hasResume(String id) => _resume.containsKey(id);
-
-  /// Puntos ordenados del más reciente al más antiguo, para la estantería de
-  /// Inicio. Se limita a 20 para que el estado local no crezca sin control.
-  List<ResumePoint> get resumePoints {
-    final list = _resume.values.toList()
-      ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
-    return List.unmodifiable(list);
+  /// Solo la última canción escuchada tiene punto de reanudación.
+  int? resumeSecondsFor(String id) {
+    final last = _latestResume();
+    if (last == null || last.track.id != id) return null;
+    return last.seconds;
   }
 
-  /// Guarda el punto de escucha. No avisa a la interfaz por defecto: esto se
-  /// llama cada pocos segundos mientras suena la música y reconstruir toda la
-  /// app en cada tick haría daño en equipos viejos.
+  bool hasResume(String id) {
+    final last = _latestResume();
+    return last != null && last.track.id == id;
+  }
+
+  ResumePoint? _latestResume() {
+    if (_resume.isEmpty) return null;
+    return _resume.values.reduce((a, b) => a.updatedAt >= b.updatedAt ? a : b);
+  }
+
+  /// Punto más reciente: solo la última canción escuchada. Antes se guardaban
+  /// varias y al reproducir cualquiera se retomaba donde quedó, lo cual era
+  /// molesto; ahora "Continúa donde lo dejaste" es solo la última.
+  List<ResumePoint> get resumePoints {
+    if (_resume.isEmpty) return const [];
+    final last = _resume.values.reduce(
+      (a, b) => a.updatedAt >= b.updatedAt ? a : b,
+    );
+    return List.unmodifiable([last]);
+  }
+
+  /// Guarda el punto de escucha de la ÚLTIMA canción. No avisa a la interfaz
+  /// por defecto: esto se llama cada pocos segundos mientras suena la música y
+  /// reconstruir toda la app en cada tick haría daño en equipos viejos.
   void saveResumePoint(Track track, int seconds, {bool notify = false}) {
     if (!_resumeEnabled || track.id.isEmpty || seconds < 10) return;
     final previous = _resume[track.id];
     if (previous != null &&
         previous.seconds == seconds &&
-        previous.track.title == track.title) {
+        previous.track.title == track.title &&
+        _resume.length == 1) {
       return;
     }
-    final isNew = previous == null;
-    _resume[track.id] = ResumePoint(
-      track: track,
-      seconds: seconds,
-      updatedAt: DateTime.now().millisecondsSinceEpoch,
-    );
-    _metaCache[track.id] = track;
-    if (_resume.length > 20) {
-      final oldest = _resume.entries.reduce(
-        (a, b) => a.value.updatedAt <= b.value.updatedAt ? a : b,
+    final isNew = previous == null || _resume.length != 1;
+    // Solo conservamos la última canción escuchada.
+    _resume
+      ..clear()
+      ..[track.id] = ResumePoint(
+        track: track,
+        seconds: seconds,
+        updatedAt: DateTime.now().millisecondsSinceEpoch,
       );
-      _resume.remove(oldest.key);
-    }
+    _metaCache[track.id] = track;
     _scheduleSave();
-    // La primera vez sí avisamos para que la estantería de Inicio aparezca;
-    // las actualizaciones periódicas se guardan en silencio.
+    // La primera vez (o cuando cambia la canción) avisamos para que Inicio se
+    // actualice; las actualizaciones periódicas se guardan en silencio.
     if (notify || isNew) notifyListeners();
   }
 
@@ -408,6 +435,16 @@ class LibraryStore extends ChangeNotifier {
         _matteMode = data['matteMode'] as bool? ?? false;
         _audioRoute = data['audioRoute'] as String? ?? 'auto';
         _lastNotifiedBuild = (data['lastNotifiedBuild'] as num?)?.toInt() ?? 0;
+        _lastSeenBuild = (data['lastSeenBuild'] as num?)?.toInt() ?? 0;
+        _travelModeEnabled = data['travelModeEnabled'] as bool? ?? false;
+        final travelArtists = data['travelArtists'];
+        if (travelArtists is List) {
+          _travelArtists = travelArtists
+              .whereType<String>()
+              .map((e) => e.trim())
+              .where((e) => e.isNotEmpty)
+              .toList();
+        }
         _coins = (data['coins'] as num?)?.toInt() ?? 0;
         _christmasGiftYear = (data['christmasGiftYear'] as num?)?.toInt() ?? 0;
         _resumeEnabled = data['resumeEnabled'] as bool? ?? true;
@@ -428,6 +465,16 @@ class LibraryStore extends ChangeNotifier {
               _metaCache[key] = track;
             } catch (_) {}
           });
+        }
+        // Migra estados viejos: antes se guardaban varias canciones; ahora solo
+        // vale la última escuchada.
+        if (_resume.length > 1) {
+          final last = _resume.values.reduce(
+            (a, b) => a.updatedAt >= b.updatedAt ? a : b,
+          );
+          _resume
+            ..clear()
+            ..[last.track.id] = last;
         }
         final gains = data['eqGains'];
         if (gains is List && gains.isNotEmpty) {
@@ -535,6 +582,11 @@ class LibraryStore extends ChangeNotifier {
         for (final t in collection.tracks) {
           _metaCache[t.id] = t;
         }
+      }
+      final travelIndex = _collections.indexWhere((c) => c.id == travelPlaylistId);
+      if (travelIndex > 0) {
+        final travel = _collections.removeAt(travelIndex);
+        _collections.insert(0, travel);
       }
     } catch (e, st) {
       debugPrint('No se pudieron cargar las colecciones: $e\n$st');
@@ -653,6 +705,144 @@ class LibraryStore extends ChangeNotifier {
     if (_lastNotifiedBuild == build) return;
     _lastNotifiedBuild = build;
     _scheduleSave();
+  }
+
+  void markWelcomeSeen(int build) {
+    if (build <= 0 || _lastSeenBuild >= build) return;
+    _lastSeenBuild = build;
+    _scheduleSave();
+  }
+
+  void setTravelModeEnabled(bool value) {
+    _travelModeEnabled = value;
+    if (value) {
+      _ensureTravelPlaylist(notify: false);
+    }
+    _scheduleSave();
+    notifyListeners();
+  }
+
+  void setTravelArtists(List<String> artists) {
+    final clean = <String>[];
+    final seen = <String>{};
+    for (final name in artists) {
+      final trimmed = name.trim();
+      final key = artistKey(trimmed);
+      if (trimmed.isEmpty || key.isEmpty || !seen.add(key)) continue;
+      clean.add(trimmed);
+    }
+    _travelArtists = List.unmodifiable(clean);
+    _scheduleSave();
+    notifyListeners();
+  }
+
+  /// Crea o actualiza la playlist anclada de Modo Viaje con canciones
+  /// descargadas/favoritas/escuchadas que encajan con los artistas elegidos.
+  MusicCollection ensureTravelPlaylist({bool regenerate = false}) {
+    final playlist = _ensureTravelPlaylist(notify: false);
+    if (regenerate || playlist.tracks.isEmpty) {
+      final picks = buildTravelPicks(limit: 40);
+      playlist.tracks
+        ..clear()
+        ..addAll(picks);
+      if (playlist.description.isEmpty) {
+        playlist.description =
+            'Tu mezcla para viajar, lista sin conexión.';
+      }
+    }
+    _scheduleSave();
+    notifyListeners();
+    return playlist;
+  }
+
+  MusicCollection _ensureTravelPlaylist({bool notify = true}) {
+    final existing = collectionById(travelPlaylistId);
+    if (existing != null) {
+      existing.name = 'Modo Viaje';
+      if (existing.description.isEmpty) {
+        existing.description = 'Tu mezcla para viajar, lista sin conexión.';
+      }
+      return existing;
+    }
+    final playlist = MusicCollection(
+      id: travelPlaylistId,
+      name: 'Modo Viaje',
+      description: 'Tu mezcla para viajar, lista sin conexión.',
+      source: 'local',
+      tracks: const [],
+    );
+    _collections.insert(0, playlist);
+    if (notify) {
+      _scheduleSave();
+      notifyListeners();
+    }
+    return playlist;
+  }
+
+  /// Lista de artistas sugeridos para configurar Modo Viaje (los más oídos).
+  List<ArtistStat> travelArtistSuggestions({int limit = 24}) {
+    return topArtists.take(limit).toList();
+  }
+
+  /// Genera sugerencias locales para Modo Viaje: mezcla tus más escuchadas con
+  /// canciones de tus artistas favoritos y afinidad local, sin red.
+  List<Track> buildTravelPicks({int limit = 40}) {
+    final favKeys = _travelArtists.map(artistKey).toSet();
+    final known = allKnown;
+    final likedIds = _liked.map((t) => t.id).toSet();
+    final downloadedIds = _downloads.keys.where(isDownloaded).toSet();
+    final recentIds = _recents.map((t) => t.id).toSet();
+
+    final scored = <String, (Track, double)>{};
+    for (final track in known) {
+      if (track.id.isEmpty) continue;
+      final key = artistKey(track.cleanArtist);
+      var score = 0.0;
+      if (favKeys.contains(key)) score += 120;
+      if (downloadedIds.contains(track.id)) score += 45;
+      if (likedIds.contains(track.id)) score += 35;
+      if (recentIds.contains(track.id)) score += 20;
+      score += (_artistSeconds[key] ?? 0) / 90.0;
+      // También entran canciones muy escuchadas aunque no sean del artista
+      // favorito, para que la lista se sienta personal y no quede vacía.
+      if (score <= 0) continue;
+      final prev = scored[track.id];
+      if (prev == null || score > prev.$2) {
+        scored[track.id] = (track, score);
+      }
+    }
+
+    final ranked = scored.values.toList()
+      ..sort((a, b) => b.$2.compareTo(a.$2));
+
+    // Mezcla con variedad: primero artistas favoritos, luego el resto, en
+    // round-robin para no llenar la lista con un solo artista.
+    final byArtist = <String, List<Track>>{};
+    for (final entry in ranked) {
+      final track = entry.$1;
+      final key = artistKey(track.cleanArtist);
+      (byArtist[key] ??= <Track>[]).add(track);
+    }
+    final favFirst = <String>[
+      ...favKeys.where(byArtist.containsKey),
+      ...byArtist.keys.where((k) => !favKeys.contains(k)),
+    ];
+    final out = <Track>[];
+    final seen = <String>{};
+    while (out.length < limit) {
+      var added = false;
+      for (final key in favFirst) {
+        final bucket = byArtist[key];
+        if (bucket == null || bucket.isEmpty) continue;
+        final track = bucket.removeAt(0);
+        if (!seen.add(track.id)) continue;
+        out.add(track);
+        added = true;
+        if (out.length >= limit) break;
+      }
+      if (!added) break;
+    }
+    return out;
   }
 
   void setEqEnabled(bool value) {
@@ -1270,6 +1460,9 @@ class LibraryStore extends ChangeNotifier {
       'matteMode': _matteMode,
       'audioRoute': _audioRoute,
       'lastNotifiedBuild': _lastNotifiedBuild,
+      'lastSeenBuild': _lastSeenBuild,
+      'travelModeEnabled': _travelModeEnabled,
+      'travelArtists': _travelArtists,
       'coins': _coins,
       'christmasGiftYear': _christmasGiftYear,
       'resumeEnabled': _resumeEnabled,
