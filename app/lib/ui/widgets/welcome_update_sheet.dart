@@ -53,17 +53,17 @@ class _WelcomeUpdateSheetState extends State<_WelcomeUpdateSheet> {
                 onSecondary: () => Navigator.pop(context, false),
               )
             : _Step(
-                key: const ValueKey('travel'),
-                icon: Icons.luggage_rounded,
-                accent: const Color(0xFF7DD3FC),
-                eyebrow: 'NUEVA FUNCIÓN',
-                title: 'Prueba Modo Viaje',
+                key: const ValueKey('jukebox'),
+                icon: Icons.qr_code_2_rounded,
+                accent: const Color(0xFFB8AEFF),
+                eyebrow: 'NUEVA FUNCIÓN BOOM',
+                title: 'Jukebox por QR',
                 text:
-                    'Modo Viaje crea una playlist anclada con música para escuchar sin conexión. '
-                    'Elige al menos 4 artistas favoritos y XSOUND llena la lista con tus canciones más escuchadas '
-                    'y recomendaciones locales según lo que ya escuchas. También puedes agregar canciones tú mismo.\n\n'
-                    'Actívalo desde Ajustes > Modo Viaje.',
-                primary: 'Configurar ahora',
+                    'Ahora puedes crear una sesión en vivo: tus amigos escanean un QR y agregan canciones a tu cola desde su navegador, en tiempo real. '
+                    'Sin cuentas, sin apps extra: solo la misma Wi-Fi o un hotspot.\n\n'
+                    'Ábrelo desde Ajustes > Sesión en vivo > Jukebox por QR. '
+                    'También puedes ponerle portada personalizada a tus playlists (menú ⋯ de la playlist).',
+                primary: 'Abrir Jukebox',
                 onPrimary: () => Navigator.pop(context, true),
                 secondary: 'Luego',
                 onSecondary: () => Navigator.pop(context, false),

@@ -17,7 +17,7 @@ Teléfono (Flutter + just_audio + youtube_explode)  -->  YouTube
 Dispositivo A  -- archivo .json -->  Dispositivo B   (sin red, sin cuenta)
 ```
 
-## Novedades de la 1.7.4
+## Novedades de la 1.7.5
 
 - **Modo Viaje**: nueva función para escuchar sin conexión. Eliges al menos 4
   artistas favoritos y XSOUND crea una playlist anclada “Modo Viaje” con tus
@@ -553,7 +553,7 @@ Dispositivo A  -- archivo .json -->  Dispositivo B   (sin red, sin cuenta)
 El APK ya compilado está en la raíz del proyecto:
 
 ```
-XSOUND-1.7.4.apk
+XSOUND-1.7.5.apk
 ```
 
 1. Copia el `.apk` al teléfono (cable, Telegram, Drive…).

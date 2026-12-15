@@ -122,6 +122,20 @@ class PlayerService extends ChangeNotifier {
   String? _retriedTrackId;
 
   List<Track> get queue => List.unmodifiable(_queue);
+  bool get isPlaying => player.playing;
+
+  /// Agrega una canción al final de la cola (usado por Jukebox/sesiones).
+  Future<void> addToQueue(Track track) async {
+    if (track.id.isEmpty) return;
+    final wasEmpty = _queue.isEmpty || current == null;
+    _queue.add(track);
+    notifyListeners();
+    if (wasEmpty) {
+      await playQueue(List<Track>.from(_queue), startIndex: _queue.length - 1, contextLabel: 'Jukebox');
+      return;
+    }
+    unawaited(_fillRadio());
+  }
   int get index => _index;
   bool get shuffle => _shuffle;
   LoopMode get loopMode => _loop;

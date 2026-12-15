@@ -1,4 +1,8 @@
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:path/path.dart' as p;
 import 'package:provider/provider.dart';
 
 import '../../core/theme.dart';
@@ -93,6 +97,24 @@ class CollectionScreen extends StatelessWidget {
                         switch (value) {
                           case 'share':
                             await showPlaylistShareSheet(context, collection);
+                          case 'cover_gallery':
+                            final picked = await FilePicker.pickFiles(type: FileType.image);
+                            if (picked.isEmpty) return;
+                            final path = picked.first.path;
+                            if (path == null) return;
+                            final src = File(path);
+                            final dest = File(library.albumCoverPath(collection.id));
+                            await dest.parent.create(recursive: true);
+                            await src.copy(dest.path);
+                            library.notifyAlbumCoverChanged(collection.id);
+                            if (context.mounted) showToast(context, 'Portada actualizada');
+                          case 'cover_remove':
+                            final file = library.albumCoverFileOf(collection.id);
+                            if (file != null) {
+                              try { await file.delete(); } catch (_) {}
+                            }
+                            library.notifyAlbumCoverChanged(collection.id);
+                            if (context.mounted) showToast(context, 'Portada quitada');
                           case 'rename':
                             final controller = TextEditingController(
                               text: collection.name,
@@ -186,6 +208,26 @@ class CollectionScreen extends StatelessWidget {
                               Icon(Icons.share_rounded, size: 18),
                               SizedBox(width: 10),
                               Text('Compartir con QR'),
+                            ],
+                          ),
+                        ),
+                        const PopupMenuItem(
+                          value: 'cover_gallery',
+                          child: Row(
+                            children: [
+                              Icon(Icons.image_rounded, size: 18),
+                              SizedBox(width: 10),
+                              Text('Cambiar portada'),
+                            ],
+                          ),
+                        ),
+                        const PopupMenuItem(
+                          value: 'cover_remove',
+                          child: Row(
+                            children: [
+                              Icon(Icons.hide_image_outlined, size: 18),
+                              SizedBox(width: 10),
+                              Text('Quitar portada'),
                             ],
                           ),
                         ),

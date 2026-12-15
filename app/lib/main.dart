@@ -15,6 +15,7 @@ import 'services/artist_portrait_service.dart';
 import 'services/audio_handler.dart';
 import 'services/download_manager.dart';
 import 'services/library_store.dart';
+import 'services/jukebox_service.dart';
 import 'services/lyrics_service.dart';
 import 'services/player_service.dart';
 import 'services/spotify_import.dart';
@@ -103,6 +104,7 @@ Future<void> main() async {
     library: library,
     handler: audioHandler,
   );
+  final jukebox = JukeboxService(youtube: youtube, player: player);
   try {
     await player.setVolume(library.volume);
   } catch (e) {
@@ -152,6 +154,7 @@ Future<void> main() async {
         ChangeNotifierProvider<LibraryStore>.value(value: library),
         ChangeNotifierProvider<DownloadManager>.value(value: downloads),
         ChangeNotifierProvider<PlayerService>.value(value: player),
+        ChangeNotifierProvider<JukeboxService>.value(value: jukebox),
         ChangeNotifierProvider<UpdateService>(create: (_) => UpdateService()),
         ChangeNotifierProvider<OnlineWatcher>(
           create: (_) => OnlineWatcher(youtube)..start(),

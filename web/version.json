@@ -1,9 +1,9 @@
 {
-  "version": "1.7.4",
-  "build": 43,
+  "version": "1.7.5",
+  "build": 44,
   "notes": "Actualización: corrección de bugs y mejoras, más fluidez. Actualización pequeña al bolsillo, grande a tus oídos",
-  "sha256": "91da24138859fa4e93a2fc7c7a1eff3665ba39f9480296bd9503206858088bce",
-  "size": 78533901,
-  "apk": "https://raw.githubusercontent.com/NaickerG9/XSOUND/main/XSOUND-1.7.4.apk",
+  "sha256": "a351534ed424b4c0e950fc371ea3282c5ebde1700fcba14ed162a0707e6c6861",
+  "size": 78829373,
+  "apk": "https://raw.githubusercontent.com/NaickerG9/XSOUND/main/XSOUND-1.7.5.apk",
   "url": "https://github.com/NaickerG9/XSOUND/releases/latest"
 }

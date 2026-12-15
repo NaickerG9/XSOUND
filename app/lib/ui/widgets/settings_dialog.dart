@@ -16,6 +16,7 @@ import 'audio_output.dart';
 import 'common.dart';
 import 'backup_sheet.dart';
 import 'travel_mode_sheet.dart';
+import 'jukebox_sheet.dart';
 import 'update_sheet.dart';
 
 class SettingsDialog extends StatefulWidget {
@@ -148,6 +149,15 @@ class _SettingsDialogState extends State<SettingsDialog> {
                             ? 'Activo · ${library.travelPlaylist?.count ?? 0} canciones listas para viajar sin conexión.'
                             : 'Crea una playlist anclada con tus artistas favoritos para escuchar sin conexión.',
                         onTap: () => showTravelModeSheet(context),
+                      ),
+                      const SizedBox(height: 22),
+                      const _SectionLabel('SESIÓN EN VIVO'),
+                      const SizedBox(height: 6),
+                      _BackupTile(
+                        icon: Icons.qr_code_2_rounded,
+                        title: 'Jukebox por QR',
+                        subtitle: 'Tus amigos escanean un QR y agregan canciones a tu cola en tiempo real (misma Wi-Fi/hotspot).',
+                        onTap: () => showJukeboxSheet(context),
                       ),
                       const SizedBox(height: 22),
                       const _SectionLabel('AUDIO'),

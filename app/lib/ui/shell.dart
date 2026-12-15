@@ -19,6 +19,7 @@ import 'screens/search_screen.dart';
 import 'widgets/ambient.dart';
 import 'widgets/christmas_gift.dart';
 import 'widgets/travel_mode_sheet.dart';
+import 'widgets/jukebox_sheet.dart';
 import 'widgets/welcome_update_sheet.dart';
 import 'widgets/common.dart';
 import 'widgets/mini_player.dart';
@@ -183,9 +184,9 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     if (isFreshInstall) return;
     await Future<void>.delayed(const Duration(milliseconds: 1400));
     if (!mounted) return;
-    final openTravel = await showWelcomeUpdate(context);
-    if (!mounted || !openTravel) return;
-    await showTravelModeSheet(context);
+    final openFeature = await showWelcomeUpdate(context);
+    if (!mounted || !openFeature) return;
+    await showJukeboxSheet(context);
   }
 
   /// Al abrir la app comprobamos la red de inmediato (DNS). Sin conexión nos
