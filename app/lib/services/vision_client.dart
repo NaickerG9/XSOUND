@@ -536,8 +536,10 @@ class VisionClient {
     final status = (json['playabilityStatus'] as Map?)?['status'];
     final reason = (json['playabilityStatus'] as Map?)?['reason'] ?? '';
     if (status != 'OK') {
-      throw YouTubeAudioException(
-        'YouTube está bloqueando esta canción por ahora ($status $reason).',
+      // Dejamos que el respaldo (youtube_explode) lo intente; algunos clientes
+      // fallan por restricciones pero otro cliente sí entrega el audio.
+      throw _VisionError(
+        'YouTube bloqueó esta canción por ahora ($status $reason).',
       );
     }
     return json;
@@ -555,7 +557,9 @@ class VisionClient {
           (f['url'] as String?)?.isNotEmpty == true;
     }).toList();
     if (audios.isEmpty) {
-      throw YouTubeAudioException('Esta canción no tiene audio disponible.');
+      // Sin URL directa (p. ej. solo signatureCipher): dejamos que el respaldo
+      // (youtube_explode) lo intente en vez de bloquear con error definitivo.
+      throw _VisionError('Esta canción no tiene audio disponible.');
     }
     // Preferimos m4a (AAC): lo reproduce cualquier Android, Linux o iOS.
     audios.sort((a, b) {

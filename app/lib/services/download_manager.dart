@@ -163,11 +163,12 @@ class DownloadManager extends ChangeNotifier {
           await file.delete();
         } catch (_) {}
       }
+      final msg = e is YouTubeException ? e.message : e.toString();
       library.setDownload(
         track,
-        DownloadInfo(status: DownloadStatus.error, error: e.toString()),
+        DownloadInfo(status: DownloadStatus.error, error: msg),
       );
-      onStatus?.call('No se pudo descargar "${track.title}"', error: true);
+      onStatus?.call('No se pudo descargar "${track.title}": $msg', error: true);
     } finally {
       _tokens.remove(track.id);
       notifyListeners();
